@@ -126,7 +126,8 @@
       );
     });
     let changed = false;
-    const yieldToUI = () => new Promise(resolve => requestAnimationFrame(resolve));
+    // Timer-task yields continue without depending on animation frames, which pause in hidden tabs.
+    const yieldToUI = () => new Promise(resolve => setTimeout(resolve, 0));
 
     for (let i = 0; i < pending.length; i += 2) {
       await Promise.all(pending.slice(i, i + 2).map(async track => {
@@ -352,7 +353,8 @@
       if (progressPercent) progressPercent.textContent = safe + "%";
       if (progressText && message) progressText.textContent = message;
     };
-    const yieldToUI = () => new Promise(resolve => requestAnimationFrame(resolve));
+    // Timer-task yields continue without depending on animation frames, which pause in hidden tabs.
+    const yieldToUI = () => new Promise(resolve => setTimeout(resolve, 0));
     const closeProgress = () => {
       if (!progressEl) return;
       updateProgress(100, "読み込み完了");

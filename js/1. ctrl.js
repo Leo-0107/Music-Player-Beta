@@ -1,19 +1,19 @@
 // ctrl.js
 (() => {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=7.5.55-r55', { updateViaCache: 'none' }).catch(err => { console.error('Service Worker registration failed:', err); window.__musicPlayerReportError?.('SW', 'registration', err); });
+    navigator.serviceWorker.register('./sw.js?v=7.5.56-r56', { updateViaCache: 'none' }).catch(err => { console.error('Service Worker registration failed:', err); window.__musicPlayerReportError?.('SW', 'registration', err); });
   }
 
   const base = new URL('.', document.currentScript?.src || 'js/1.%20ctrl.js');
   const files = [
-    '3. storage.js?v=7.5.55-r55',
-    '2. state.js?v=7.5.55-r55',
-    '7. audio.js?v=7.5.55-r55',
-    '11. audio-output.js?v=7.5.55-r55',
-    '9. buffered-playback-engine.js?v=7.5.55-r55',
-    '4. library.js?v=7.5.55-r55',
-    '6. ui.js?v=7.5.55-r55',
-    '5. youtube.js?v=7.5.55-r55'
+    '3. storage.js?v=7.5.56-r56',
+    '2. state.js?v=7.5.56-r56',
+    '7. audio.js?v=7.5.56-r56',
+    '11. audio-output.js?v=7.5.56-r56',
+    '9. buffered-playback-engine.js?v=7.5.56-r56',
+    '4. library.js?v=7.5.56-r56',
+    '6. ui.js?v=7.5.56-r56',
+    '5. youtube.js?v=7.5.56-r56'
   ];
 
   const LOAD_TIMEOUT_MS = 20000;
