@@ -379,7 +379,7 @@
     if (directMediaFiles.length > MAX_MEDIA_FILES) initialWarnings.push("読み込み件数目安（500件）を超える直接メディア：" + directMediaFiles.length + "件");
     if (initialWarnings.length) {
       initialWarnings.push("続行するとメモリ不足でブラウザが停止したり、読み込みに時間がかかる可能性があります。");
-      if (!window.confirm("大きなファイルの読み込み警告\\n\\n" + initialWarnings.join("\\n") + "\\n\\n続行して読み込みますか？")) {
+      if (!window.confirm("大きなファイルの読み込み警告\n\n" + initialWarnings.join("\n") + "\n\n続行して読み込みますか？")) {
         toast("ファイルの読み込みをキャンセルしました");
         closeProgress();
         return;
@@ -437,7 +437,7 @@
         if (incoming.length + mediaEntries.length > MAX_MEDIA_FILES) archiveWarnings.push("読み込み件数目安（500件）を超える見込みです");
         if (archiveWarnings.length) {
           archiveWarnings.push("続行するとメモリ不足でブラウザが停止したり、読み込みに時間がかかる可能性があります。");
-          if (!window.confirm("ZIP展開サイズの警告\\n\\n" + archiveWarnings.join("\\n") + "\\n\\nこのZIPの読み込みを続行しますか？")) {
+          if (!window.confirm("ZIP展開サイズの警告\n\n" + archiveWarnings.join("\n") + "\n\nこのZIPの読み込みを続行しますか？")) {
             zip = null;
             continue;
           }
