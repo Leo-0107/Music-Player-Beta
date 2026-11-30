@@ -8,7 +8,7 @@
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
 <title>Music Player v7.5.52</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=7.5.56-r56">
+<link rel="stylesheet" href="style.css?v=7.5.57-r57">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -983,12 +983,12 @@
 (() => {
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
-  const APP_VERSION = "v7.5.56";
-  const BUILD_REVISION = 56
+  const APP_VERSION = "v7.5.57";
+  const BUILD_REVISION = 57
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
-  const BUILD_COMMIT_ID = "8d1683e9a6693807ed7074689b3e0bb8d6e2c6dc";
+  const BUILD_COMMIT_ID = "0572037b9141a5f55f542b43f93a9ad7c26429ac";
   // Source snapshot on main used for this release; distinct from the implementation commit above.
-  const BUILD_SOURCE_BASE_COMMIT_ID = "90501694d746a73c3b4bbcbcc485d64318687140";
+  const BUILD_SOURCE_BASE_COMMIT_ID = "f3c1aaeec2dcc4121bbb05ed7ccc85f9afa6bb7e";
   let notice = document.getElementById("mpErrorNotice");
   let codeNode = document.getElementById("mpErrorCode");
   let summaryNode = document.getElementById("mpErrorSummary");
@@ -1431,7 +1431,7 @@
 })();;
 </script>
 
-<script src="js/1. ctrl.js?v=7.5.56-r56"></script>
+<script src="js/1. ctrl.js?v=7.5.57-r57"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {
