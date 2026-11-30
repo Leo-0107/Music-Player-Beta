@@ -5381,9 +5381,9 @@ test("BR55 Android default sinkchange triggers safe routing refresh and recovers
 
 test("BR56 file import uses timer-task yields instead of animation-frame waits", () => {
   const start = librarySource.indexOf("async function loadFiles(fileList)");
-  const end = librarySource.indexOf("\\n  const folderDirectoryInput", start);
+  const end = librarySource.indexOf("\n  const folderDirectoryInput", start);
   assert.ok(start >= 0 && end > start, "file import routine must exist");
   const importSource = librarySource.slice(start, end);
-  assert.match(importSource, /setTimeout\\(resolve, 0\\)/);
-  assert.doesNotMatch(importSource, /requestAnimationFrame\\(resolve\\)/);
+  assert.match(importSource, /setTimeout\(resolve, 0\)/);
+  assert.doesNotMatch(importSource, /requestAnimationFrame\(resolve\)/);
 });
