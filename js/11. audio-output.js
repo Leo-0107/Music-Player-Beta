@@ -20,12 +20,16 @@
   }
 
   async function setOutputSinkId(target, sinkId, role) {
+    window.__musicPlayerAppSinkChangeRequestPending = true;
+    window.__musicPlayerAppSinkChangeSuppressionAtMs = Date.now();
     try {
       await target.setSinkId(sinkId);
       recordOutputSinkChange(role, "success", sinkId);
     } catch (error) {
       recordOutputSinkChange(role, "failure", sinkId, error);
       throw error;
+    } finally {
+      window.__musicPlayerAppSinkChangeRequestPending = false;
     }
   }
 
@@ -2709,7 +2713,9 @@
         outputDeviceChangeOriginalBlocked = state.speakerSettings?.outputRoutingBlocked === true;
       }
       const wasBlockedBeforeChange = outputDeviceChangeOriginalBlocked;
+      const defaultSinkChangePending = window.__musicPlayerDefaultSinkChangePending === true;
       const selectedMainOutputIdBeforeChange = state.mainOutputDeviceId || "";
+      if (defaultSinkChangePending) pausePlaybackForOutputDeviceChange();
       const hadOutputDeviceBaseline = hasOutputDeviceBaseline;
       const previousDefaultWasExternal = getOutputDevicePriority(lastSystemDefaultOutputDevice) === 0;
       const previousDefaultIdentityUnresolved =
@@ -2756,11 +2762,16 @@
 
         const defaultPhysical = getDefaultPhysicalOutput(outputs);
         const nextDefaultId = defaultPhysical?.deviceId || "";
-        const defaultChanged = lastSystemDefaultOutputDeviceId !== null &&
-          nextDefaultId !== lastSystemDefaultOutputDeviceId;
+        const defaultChanged = (lastSystemDefaultOutputDeviceId !== null &&
+          nextDefaultId !== lastSystemDefaultOutputDeviceId) || defaultSinkChangePending;
         const nextDefaultIdentityUnresolved = isDefaultOutputIdentityUnresolved(outputs);
+        const audioContextDefaultSinkConfirmed = defaultSinkChangePending &&
+          !selectedMainOutputIdBeforeChange &&
+          !isMultipleOutputEnabled() &&
+          (audioCtx?.sinkId === "" || audioCtx?.sinkId === "default");
         const unresolvedDefaultDeviceChange = !selectedMainOutputIdBeforeChange &&
-          (lastSystemDefaultOutputIdentityUnresolved || nextDefaultIdentityUnresolved);
+          (lastSystemDefaultOutputIdentityUnresolved || nextDefaultIdentityUnresolved) &&
+          !audioContextDefaultSinkConfirmed;
 
         if (disconnectedSelectedMainOutputId || defaultChanged || unresolvedDefaultDeviceChange) {
           // devicechangeで既定出力が切り替わった場合も、メディア再生を停止してから出力先を確定する。
@@ -2770,13 +2781,14 @@
             !disconnectedSelectedMainOutputId &&
             !unresolvedDefaultDeviceChange &&
             !selectedMainOutputIdBeforeChange &&
-            !wasBlockedBeforeChange &&
-            !isMultipleOutputEnabled()
+            !isMultipleOutputEnabled() &&
+            (!wasBlockedBeforeChange || audioContextDefaultSinkConfirmed)
           ) {
             // アプリ内でsinkを固定していない場合はOS既定出力を確認して遮断解除。
             // 再生intentは停止済みのため、切替先へ自動再生しない。
             const defaultOutputConfirmed = await setMainOutputDevice("", { failClosed: true });
             if (defaultOutputConfirmed) {
+              window.__musicPlayerDefaultSinkChangePending = false;
               toast("出力機器が変更されたため再生を停止しました。再生ボタンで再開できます");
             }
           } else {
@@ -2816,12 +2828,16 @@
         await syncAdditionalOutputRuntimes();
         if (sequence === outputDeviceChangeSequence) {
           renderAdditionalOutputSpeakers();
+          if (defaultSinkChangePending) window.__musicPlayerDefaultSinkChangePending = false;
           outputDeviceChangeOriginalBlocked = null;
         }
       }).catch(error => {
         // ルーティング状態が不明な場合は必ず遮断したままにする。
         muteAllAppOutputsForRoutingFailure(state.mainOutputDeviceId || selectedMainOutputIdBeforeChange);
-        if (sequence === outputDeviceChangeSequence) outputDeviceChangeOriginalBlocked = null;
+        if (sequence === outputDeviceChangeSequence) {
+          if (defaultSinkChangePending) window.__musicPlayerDefaultSinkChangePending = false;
+          outputDeviceChangeOriginalBlocked = null;
+        }
         console.warn("Music Player output device change processing failed:", error);
       });
     });
