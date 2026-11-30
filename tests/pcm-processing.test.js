@@ -5366,3 +5366,16 @@ test("Bluetooth output change pauses media, clears playback intent, and only unb
   assert.match(outputSource, /pausePlaybackForOutputDeviceChange\(\);[\s\S]*?muteAllAppOutputsForRoutingFailure/);
   assert.match(outputSource, /再生ボタンで再開できます/);
 });
+ 
+test("BR55 Android default sinkchange triggers safe routing refresh and recovers stale default block", () => {
+  assert.match(audioSource, /isDefaultSink = sinkId === "" \|\| sinkId === "default"/);
+  assert.match(audioSource, /__musicPlayerAppSinkChangeRequestPending === true[\s\S]*?Date\.now\(\) - appSinkChangeAtMs < 1500/);
+  assert.match(audioSource, /__musicPlayerDefaultSinkChangePending = true[\s\S]*?navigator\.mediaDevices\?\.dispatchEvent\(new Event\("devicechange"\)\)/);
+  assert.match(outputSource, /const defaultSinkChangePending = window\.__musicPlayerDefaultSinkChangePending === true/);
+  assert.match(outputSource, /audioContextDefaultSinkConfirmed = defaultSinkChangePending[\s\S]*?!isMultipleOutputEnabled\(\)[\s\S]*?audioCtx\?\.sinkId === ""/);
+  assert.match(outputSource, /\(!wasBlockedBeforeChange \|\| audioContextDefaultSinkConfirmed\)/);
+  assert.match(outputSource, /await setMainOutputDevice\("", \{ failClosed: true \}\)/);
+  assert.match(outputSource, /window\.__musicPlayerDefaultSinkChangePending = false/);
+  assert.match(outputSource, /__musicPlayerAppSinkChangeRequestPending = true[\s\S]*?finally[\s\S]*?__musicPlayerAppSinkChangeRequestPending = false/);
+});
+
