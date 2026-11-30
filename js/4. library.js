@@ -369,20 +369,28 @@
     const directMediaFiles=files.filter(f=>f.type.startsWith("audio/")||f.type.startsWith("video/")||/\.(mp3|m4a|wav|ogg|opus|flac|aac|mp4|webm)$/i.test(f.name));
     const zipFiles=files.filter(f=>/\.zip$/i.test(f.name));
     const incoming=[];
+    const initialWarnings = [];
+    const oversizedDirectFiles = directMediaFiles.filter(file => Number(file.size) > MAX_DIRECT_FILE_BYTES);
+    if (oversizedDirectFiles.length) initialWarnings.push("端末メモリ目安による直接ファイル上限を超えるファイル：" + oversizedDirectFiles.length + "件");
+    const oversizedZipFiles = zipFiles.filter(file => Number(file.size) > MAX_ZIP_BYTES);
+    if (oversizedZipFiles.length) initialWarnings.push("ZIP圧縮サイズ目安（128MB）を超えるZIP：" + oversizedZipFiles.length + "件");
+    const parseBudgetZipFiles = zipFiles.filter(file => Math.ceil(Number(file.size) * 2) + 24 * 1024 * 1024 > IMPORT_MEMORY_BUDGET_BYTES);
+    if (parseBudgetZipFiles.length) initialWarnings.push("ZIP解析の推定メモリが端末予算を超えるZIP：" + parseBudgetZipFiles.length + "件");
+    if (directMediaFiles.length > MAX_MEDIA_FILES) initialWarnings.push("読み込み件数目安（500件）を超える直接メディア：" + directMediaFiles.length + "件");
+    if (initialWarnings.length) {
+      initialWarnings.push("続行するとメモリ不足でブラウザが停止したり、読み込みに時間がかかる可能性があります。");
+      if (!window.confirm("大きなファイルの読み込み警告\\n\\n" + initialWarnings.join("\\n") + "\\n\\n続行して読み込みますか？")) {
+        toast("ファイルの読み込みをキャンセルしました");
+        closeProgress();
+        return;
+      }
+    }
+
     let extractedBytes = 0;
     let processedMediaFiles = 0;
     updateProgress(0, "ファイルを確認しています...");
 
     for(const f of directMediaFiles) {
-      if (incoming.length >= MAX_MEDIA_FILES) {
-        toast("追加できるファイル数の上限（500件）に達しました");
-        break;
-      }
-      if (Number(f.size) > MAX_DIRECT_FILE_BYTES) {
-        const maxMb = Math.floor(MAX_DIRECT_FILE_BYTES / (1024 * 1024));
-        toast(`ファイルが大きすぎるため読み込みを停止しました（端末メモリに応じた1ファイル上限${maxMb}MB）`);
-        continue;
-      }
       const directFile = /\.opus$/i.test(f.name)
         ? new File([f], f.name, { type: "audio/ogg; codecs=opus" })
         : f;
@@ -393,18 +401,7 @@
     }
 
     for(const zipFile of zipFiles){
-      if (zipFile.size > MAX_ZIP_BYTES) {
-        const maxZipMb = Math.round(MAX_ZIP_BYTES / (1024 * 1024));
-        toast(`ZIPが大きすぎるため読み込みを停止しました（上限${maxZipMb}MB）`);
-        continue;
-      }
       if(typeof JSZip==="undefined"){toast("Zipライブラリが見つかりません");continue;}
-      const estimatedArchiveParseBytes = Math.ceil(zipFile.size * 2) + 24 * 1024 * 1024;
-      if (estimatedArchiveParseBytes > IMPORT_MEMORY_BUDGET_BYTES) {
-        const budgetMb = Math.floor(IMPORT_MEMORY_BUDGET_BYTES / (1024 * 1024));
-        toast(`ZIPの解析に必要な推定メモリが端末予算（約${budgetMb}MB）を超えています`);
-        continue;
-      }
       try{
         updateProgress(Math.min(25, processedMediaFiles / Math.max(1, directMediaFiles.length) * 20 + 5), "ZIPを解析しています...");
         let zip = await JSZip.loadAsync(zipFile);
@@ -414,39 +411,39 @@
         // 展開前に中央ディレクトリのサイズを検証し、全件展開せずメタデータだけをqueueへ積む。
         let zipExpandedBytes = 0;
         let largestEntryBytes = 0;
-        let preflightFailed = false;
+        let invalidDeclaredSize = false;
+        let oversizedEntryCount = 0;
         for (const filename of mediaEntries) {
           const entry = zip.files[filename];
           const declaredSize = Number(entry?._data?.uncompressedSize);
-          if (!Number.isFinite(declaredSize) || declaredSize < 0 ||
-              declaredSize > MAX_SINGLE_EXTRACTED_BYTES) {
-            preflightFailed = true;
+          if (!Number.isFinite(declaredSize) || declaredSize < 0) {
+            invalidDeclaredSize = true;
             break;
           }
+          if (declaredSize > MAX_SINGLE_EXTRACTED_BYTES) oversizedEntryCount++;
           zipExpandedBytes += declaredSize;
           largestEntryBytes = Math.max(largestEntryBytes, declaredSize);
-          if (zipExpandedBytes > MAX_EXTRACTED_BYTES ||
-              extractedBytes + zipExpandedBytes > MAX_EXTRACTED_BYTES) {
-            preflightFailed = true;
-            break;
-          }
         }
-        const estimatedPeakBytes = Math.ceil(zipFile.size * 1.25) +
-          largestEntryBytes + 24 * 1024 * 1024;
-        if (estimatedPeakBytes > IMPORT_MEMORY_BUDGET_BYTES) preflightFailed = true;
-        if (preflightFailed) {
-          const budgetMb = Math.floor(IMPORT_MEMORY_BUDGET_BYTES / (1024 * 1024));
-          toast(`ZIP内の展開予定容量または推定ピークメモリが端末予算（約${budgetMb}MB）を超えています`);
+        if (invalidDeclaredSize) {
+          toast("ZIP内のファイルサイズ情報が不正なため、このZIPをスキップしました");
           zip = null;
           continue;
         }
-
+        const estimatedPeakBytes = Math.ceil(zipFile.size * 1.25) + largestEntryBytes + 24 * 1024 * 1024;
+        const archiveWarnings = [];
+        if (oversizedEntryCount) archiveWarnings.push("1ファイルの展開サイズ目安（64MB）を超えるメディア：" + oversizedEntryCount + "件");
+        if (zipExpandedBytes > MAX_EXTRACTED_BYTES || extractedBytes + zipExpandedBytes > MAX_EXTRACTED_BYTES) archiveWarnings.push("ZIP内メディアの累計展開サイズ目安（128MB）を超えています");
+        if (estimatedPeakBytes > IMPORT_MEMORY_BUDGET_BYTES) archiveWarnings.push("推定ピークメモリが端末予算を超えています");
+        if (incoming.length + mediaEntries.length > MAX_MEDIA_FILES) archiveWarnings.push("読み込み件数目安（500件）を超える見込みです");
+        if (archiveWarnings.length) {
+          archiveWarnings.push("続行するとメモリ不足でブラウザが停止したり、読み込みに時間がかかる可能性があります。");
+          if (!window.confirm("ZIP展開サイズの警告\\n\\n" + archiveWarnings.join("\\n") + "\\n\\nこのZIPの読み込みを続行しますか？")) {
+            zip = null;
+            continue;
+          }
+        }
         extractedBytes += zipExpandedBytes;
         for(let entryIndex=0; entryIndex<mediaEntries.length; entryIndex++){
-          if(incoming.length >= MAX_MEDIA_FILES) {
-            toast("追加できるファイル数の上限（500件）に達したため、残りのZIP内ファイルを停止しました");
-            break;
-          }
           const filename=mediaEntries[entryIndex];
           const entry=zip.files[filename];
           const declaredSize = Number(entry?._data?.uncompressedSize);
@@ -486,7 +483,6 @@
     let failedSaveCount = 0;
     let activeZipFile = null;
     let activeZip = null;
-    let actualExtractedBytes = 0;
     for(let index=0;index<incoming.length;index++){
       const item=incoming[index];
       const conflictNo=conflictIndex.get(index);
@@ -505,12 +501,9 @@
           const entry = activeZip?.files?.[item.entryName];
           if (!entry) throw new Error("ZIP entry disappeared before extraction");
           blob = await entry.async("blob");
-          if (blob.size !== item.declaredSize ||
-              blob.size > MAX_SINGLE_EXTRACTED_BYTES ||
-              actualExtractedBytes + blob.size > MAX_EXTRACTED_BYTES) {
+          if (blob.size !== item.declaredSize) {
             throw new Error("ZIP extracted size differs from preflight");
           }
-          actualExtractedBytes += blob.size;
           const zipMediaInfo = getMediaInfo({name:item.storageName,type:blob.type});
           f = new File([blob], item.storageName, {
             type:/\.opus$/i.test(item.storageName)
