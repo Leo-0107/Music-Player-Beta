@@ -50,10 +50,11 @@ test("Android installed PWA uses app-colored system bars and maskable launcher i
   }
 });
 
-test("ZIP size rejection message is derived from the enforced limit", () => {
-  assert.match(librarySource, /const maxZipMb = Math\.round\(MAX_ZIP_BYTES \/ \(1024 \* 1024\)\)/);
-  assert.match(librarySource, /上限\$\{maxZipMb\}MB/);
-  assert.doesNotMatch(librarySource, /上限512MB/);
+test("ZIP size thresholds warn and allow explicit continuation instead of rejecting", () => {
+  assert.match(librarySource, /oversizedZipFiles = zipFiles\\.filter/);
+  assert.match(librarySource, /window\\.confirm\\("大きなファイルの読み込み警告/);
+  assert.match(librarySource, /続行して読み込みますか/);
+  assert.doesNotMatch(librarySource, /ZIPが大きすぎるため読み込みを停止しました/);
 });
 
 test("permanently disposed additional output runtimes disconnect every audio stage", () => {
@@ -241,8 +242,8 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.ok(styleSource.includes("::-moz-range-track"));
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-webkit-slider-thumb\s*\{[^}]*background:\s*transparent;/);
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-moz-range-thumb\s*\{[^}]*background:\s*transparent;/);
-  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.56";'));
-  assert.ok(indexSource.includes("const BUILD_REVISION = 56"));
+  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.57";'));
+  assert.ok(indexSource.includes("const BUILD_REVISION = 57"));
   assert.ok(indexSource.includes("temporary-load-dummy"));
   // The artwork placeholder and application diagnostics share the same BR.
   assert.match(indexSource, /\.fileLoadProgress\s*\{[^}]*position:\s*fixed/);
@@ -251,12 +252,12 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.match(indexSource, /right:max\(10px,env\(safe-area-inset-right,0px\)\)/);
   assert.ok(librarySource.includes("miniPlayerEl?.getBoundingClientRect().top"));
   assert.ok(librarySource.includes("new ResizeObserver(syncProgressPosition)"));
-  assert.ok(audioSource.includes("const BUILD_REVISION = 56;"));
-  assert.ok(manifestSource.includes("Music Player v7.5.56"));
-  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.56-r56'));
-  assert.ok(indexSource.includes("7.5.56-r56"));
-  assert.ok(controllerSource.includes("7.5.56-r56"));
-  assert.ok(rootServiceWorkerSource.includes("7.5.56-r56"));
+  assert.ok(audioSource.includes("const BUILD_REVISION = 57;"));
+  assert.ok(manifestSource.includes("Music Player v7.5.57"));
+  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.57-r57'));
+  assert.ok(indexSource.includes("7.5.57-r57"));
+  assert.ok(controllerSource.includes("7.5.57-r57"));
+  assert.ok(rootServiceWorkerSource.includes("7.5.57-r57"));
   assert.match(styleSource, /@media \(max-width: 700px\)[\s\S]*?\.settingsTools:first-child \.settingsToolRow \{\s*grid-template-columns: minmax\(0, 1fr\);/);
   assert.doesNotMatch(styleSource, /@media \(max-width: 420px\)[\s\S]*?settingsDataTools \.settingsTools:first-child \.settingsToolRow \{\s*grid-template-columns: repeat\(2/);
 });
@@ -493,14 +494,14 @@ test("JavaScript files are numbered and grouped by responsibility with all paths
   for (const file of expectedFiles) {
     assert.ok(serviceWorkerSource.includes(`"./js/${file}"`), `Service Worker cache list must include ${file}`);
   }
-  assert.ok(controllerSource.includes("3. storage.js?v=7.5.56-r56"));
-  assert.ok(controllerSource.includes("2. state.js?v=7.5.56-r56"));
-  assert.ok(controllerSource.includes("7. audio.js?v=7.5.56-r56"));
-  assert.ok(controllerSource.includes("11. audio-output.js?v=7.5.56-r56"));
+  assert.ok(controllerSource.includes("3. storage.js?v=7.5.57-r57"));
+  assert.ok(controllerSource.includes("2. state.js?v=7.5.57-r57"));
+  assert.ok(controllerSource.includes("7. audio.js?v=7.5.57-r57"));
+  assert.ok(controllerSource.includes("11. audio-output.js?v=7.5.57-r57"));
   assert.ok(engineSource.includes("js/10. pcm-processing-worker.js"));
   assert.ok(audioSource.includes("js/8. pitch-worklet.js"));
   assert.ok(outputSource.includes("js/12. speaker-delay-worklet.js"));
-  assert.ok(rootServiceWorkerSource.includes("./js/13. sw.js?v=7.5.56-r56"));
+  assert.ok(rootServiceWorkerSource.includes("./js/13. sw.js?v=7.5.57-r57"));
 });
 
 
@@ -4855,7 +4856,7 @@ test("Service Worker activation deletes only obsolete Music Player cache namespa
     caches: {
       keys: async () => [
         "music-player-app-v7.5.16-r16",
-        "music-player-app-v7.5.56-r56",
+        "music-player-app-v7.5.57-r57",
         "music-player-app-v7.5.31-r31",
         "another-app-cache",
         "shared-site-cache"
@@ -5086,20 +5087,21 @@ test("persisted output routes clamp gains and reject non-boolean enabled flags",
   assert.match(stateSource, /currentRightVolumeTarget = .*Math\.max\(0, Math\.min\(2,/);
 });
 
-test("ZIP importer bounds extracted data and releases consumed JSZip entries", () => {
-  assert.match(librarySource, /const MAX_EXTRACTED_BYTES = 128 \* 1024 \* 1024/);
-  assert.match(librarySource, /const MAX_SINGLE_EXTRACTED_BYTES = 64 \* 1024 \* 1024/);
-  assert.match(librarySource, /delete activeZip\.files\[item\.entryName\]/);
+test("ZIP expanded-size thresholds warn before extraction and continue on confirmation", () => {
+  assert.match(librarySource, /const MAX_EXTRACTED_BYTES = 128 \\* 1024 \\* 1024/);
+  assert.match(librarySource, /const MAX_SINGLE_EXTRACTED_BYTES = 64 \\* 1024 \\* 1024/);
+  assert.match(librarySource, /oversizedEntryCount/);
+  assert.match(librarySource, /ZIP展開サイズの警告/);
+  assert.match(librarySource, /delete activeZip\\.files\\[item\\.entryName\\]/);
+  assert.doesNotMatch(librarySource, /actualExtractedBytes \\+ blob\\.size > MAX_EXTRACTED_BYTES/);
 });
 
-
-
-
-test("ZIP import rejects archives whose parse-time memory estimate exceeds device budget before JSZip load", () => {
-  const preflight = librarySource.indexOf("const estimatedArchiveParseBytes = Math.ceil(zipFile.size * 2)");
+test("ZIP parse-memory thresholds warn before JSZip parsing and permit continuation", () => {
+  const preflight = librarySource.indexOf("parseBudgetZipFiles");
+  const confirm = librarySource.indexOf("window.confirm", preflight);
   const load = librarySource.indexOf("JSZip.loadAsync(zipFile)");
-  assert.ok(preflight >= 0 && load > preflight, "parse-time memory preflight must run before JSZip parses the archive");
-  assert.match(librarySource, /estimatedArchiveParseBytes > IMPORT_MEMORY_BUDGET_BYTES/);
+  assert.ok(preflight >= 0 && confirm > preflight && load > confirm, "memory warning must appear before JSZip parses the archive");
+  assert.match(librarySource, /Math.ceil\\(Number\\(file\\.size\\) \\* 2\\) \\+ 24 \\* 1024 \\* 1024 > IMPORT_MEMORY_BUDGET_BYTES/);
 });
 
 test("nested output route storage is normalized to a strict schema and safe gain range", () => {
@@ -5209,17 +5211,17 @@ test("AudioContext error listener flag is set only after successful registration
 });
 
 test("Worker and Worklet assets enforce matching versioned protocols", () => {
-  assert.match(engineSource, /new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.56-r56"/);
-  assert.match(engineSource, /new Worker\(new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.56-r56"/);
+  assert.match(engineSource, /new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.56-r57"/);
+  assert.match(engineSource, /new Worker\(new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.56-r57"/);
   assert.match(engineSource, /PCM_WORKER_PROTOCOL_VERSION = 1/);
   assert.match(engineSource, /protocolVersion: PCM_WORKER_PROTOCOL_VERSION/);
   assert.match(workerSource, /message\.protocolVersion !== PCM_WORKER_PROTOCOL_VERSION/);
   assert.match(workerSource, /protocolVersion: PCM_WORKER_PROTOCOL_VERSION/);
-  assert.match(audioSource, /js\/8\. pitch-worklet\.js\?v=7\.5\.56-r56/);
+  assert.match(audioSource, /js\/8\. pitch-worklet\.js\?v=7\.5\.56-r57/);
   assert.match(audioSource, /processorOptions: \{ protocolVersion: PITCH_WORKLET_PROTOCOL_VERSION \}/);
   assert.match(audioSource, /type: "hello", protocolVersion: PITCH_WORKLET_PROTOCOL_VERSION/);
   assert.match(pitchWorkletSource, /Pitch Worklet protocol version mismatch/);
-  assert.match(outputSource, /js\/12\. speaker-delay-worklet\.js\?v=7\.5\.56-r56/);
+  assert.match(outputSource, /js\/12\. speaker-delay-worklet\.js\?v=7\.5\.56-r57/);
   assert.match(outputSource, /processorOptions: \{ protocolVersion: SPEAKER_DELAY_WORKLET_PROTOCOL_VERSION \}/);
   assert.match(outputSource, /type: "hello",[\s\S]*?protocolVersion: SPEAKER_DELAY_WORKLET_PROTOCOL_VERSION/);
   assert.match(delayWorkletSource, /Speaker delay Worklet protocol version mismatch/);
@@ -5311,7 +5313,7 @@ test("C6-14 Vercel config sets Permissions-Policy response header", () => {
 test("BR47 True Peak ScriptProcessor uses a larger block to reduce callback frequency", () => {
   assert.match(audioSource, /createScriptProcessor\(callbackFrames, 2, 2\)/);
   assert.match(audioSource, /const lookaheadFrames = 128/);
-  assert.match(audioSource, /const BUILD_REVISION = 56;/);
+  assert.match(audioSource, /const BUILD_REVISION = 57;/);
 });
 
 test("button-origin vertical touch gestures retain browser pan behavior", () => {
@@ -5323,8 +5325,8 @@ test("BR49 startup watchdog offers retry and continue actions", () => {
   assert.ok(indexSource.includes("startupRecoveryActions"));
   assert.ok(indexSource.includes("再読み込みして再試行"));
   assert.ok(indexSource.includes("読み込み済みの画面を表示"));
-  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.56";'));
-  assert.ok(indexSource.includes("const BUILD_REVISION = 56"));
+  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.57";'));
+  assert.ok(indexSource.includes("const BUILD_REVISION = 57"));
 });
 
 test("BR46 Integrated LUFS measurement and optional normalization are wired", () => {
