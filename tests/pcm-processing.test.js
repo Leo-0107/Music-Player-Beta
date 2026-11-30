@@ -149,12 +149,12 @@ test("JSZip CDN asset uses the verified v3.10.1 SRI hash", () => {
 test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () => {
   assert.match(indexSource, /BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit/);
   assert.match(indexSource, /const BUILD_COMMIT_ID = "[0-9a-f]{40}"/);
-  assert.ok(indexSource.includes('const BUILD_COMMIT_ID = "8d1683e9a6693807ed7074689b3e0bb8d6e2c6dc"'));
+  assert.ok(indexSource.includes('const BUILD_COMMIT_ID = "0572037b9141a5f55f542b43f93a9ad7c26429ac"'));
 });
 
 test("Build implementation commit and main source base commit are separately reported", () => {
   assert.match(indexSource, /const BUILD_SOURCE_BASE_COMMIT_ID = "[0-9a-f]{40}"/);
-  assert.ok(indexSource.includes('const BUILD_SOURCE_BASE_COMMIT_ID = "90501694d746a73c3b4bbcbcc485d64318687140"'));
+  assert.ok(indexSource.includes('const BUILD_SOURCE_BASE_COMMIT_ID = "f3c1aaeec2dcc4121bbb05ed7ccc85f9afa6bb7e"'));
   assert.match(indexSource, /Build implementation commit: " \+ BUILD_COMMIT_ID/);
   assert.match(indexSource, /Build source base commit: " \+ BUILD_SOURCE_BASE_COMMIT_ID/);
   assert.match(indexSource, /previousBuildId !== BUILD_SOURCE_BASE_COMMIT_ID/);
@@ -5381,7 +5381,7 @@ test("BR55 Android default sinkchange triggers safe routing refresh and recovers
   assert.match(outputSource, /__musicPlayerAppSinkChangeRequestPending = true[\s\S]*?finally[\s\S]*?__musicPlayerAppSinkChangeRequestPending = false/);
 });
 
-test("BR56 file import uses timer-task yields instead of animation-frame waits", () => {
+test("BR57 file import uses timer-task yields instead of animation-frame waits", () => {
   const start = librarySource.indexOf("async function loadFiles(fileList)");
   const end = librarySource.indexOf("\n  const folderDirectoryInput", start);
   assert.ok(start >= 0 && end > start, "file import routine must exist");
