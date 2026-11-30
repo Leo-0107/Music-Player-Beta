@@ -51,10 +51,10 @@ test("Android installed PWA uses app-colored system bars and maskable launcher i
 });
 
 test("ZIP size thresholds warn and allow explicit continuation instead of rejecting", () => {
-  assert.match(librarySource, /oversizedZipFiles = zipFiles\\.filter/);
-  assert.match(librarySource, /window\\.confirm\\("大きなファイルの読み込み警告/);
-  assert.match(librarySource, /続行して読み込みますか/);
-  assert.doesNotMatch(librarySource, /ZIPが大きすぎるため読み込みを停止しました/);
+  assert.ok(librarySource.includes("oversizedZipFiles = zipFiles.filter"));
+  assert.ok(librarySource.includes('window.confirm("大きなファイルの読み込み警告'));
+  assert.ok(librarySource.includes("続行して読み込みますか"));
+  assert.ok(!librarySource.includes("ZIPが大きすぎるため読み込みを停止しました"));
 });
 
 test("permanently disposed additional output runtimes disconnect every audio stage", () => {
@@ -5088,12 +5088,12 @@ test("persisted output routes clamp gains and reject non-boolean enabled flags",
 });
 
 test("ZIP expanded-size thresholds warn before extraction and continue on confirmation", () => {
-  assert.match(librarySource, /const MAX_EXTRACTED_BYTES = 128 \\* 1024 \\* 1024/);
-  assert.match(librarySource, /const MAX_SINGLE_EXTRACTED_BYTES = 64 \\* 1024 \\* 1024/);
-  assert.match(librarySource, /oversizedEntryCount/);
-  assert.match(librarySource, /ZIP展開サイズの警告/);
-  assert.match(librarySource, /delete activeZip\\.files\\[item\\.entryName\\]/);
-  assert.doesNotMatch(librarySource, /actualExtractedBytes \\+ blob\\.size > MAX_EXTRACTED_BYTES/);
+  assert.ok(librarySource.includes("const MAX_EXTRACTED_BYTES = 128 * 1024 * 1024"));
+  assert.ok(librarySource.includes("const MAX_SINGLE_EXTRACTED_BYTES = 64 * 1024 * 1024"));
+  assert.ok(librarySource.includes("oversizedEntryCount"));
+  assert.ok(librarySource.includes("ZIP展開サイズの警告"));
+  assert.ok(librarySource.includes("delete activeZip.files[item.entryName]"));
+  assert.ok(!librarySource.includes("actualExtractedBytes + blob.size > MAX_EXTRACTED_BYTES"));
 });
 
 test("ZIP parse-memory thresholds warn before JSZip parsing and permit continuation", () => {
@@ -5101,7 +5101,7 @@ test("ZIP parse-memory thresholds warn before JSZip parsing and permit continuat
   const confirm = librarySource.indexOf("window.confirm", preflight);
   const load = librarySource.indexOf("JSZip.loadAsync(zipFile)");
   assert.ok(preflight >= 0 && confirm > preflight && load > confirm, "memory warning must appear before JSZip parses the archive");
-  assert.match(librarySource, /Math.ceil\\(Number\\(file\\.size\\) \\* 2\\) \\+ 24 \\* 1024 \\* 1024 > IMPORT_MEMORY_BUDGET_BYTES/);
+  assert.ok(librarySource.includes("Math.ceil(Number(file.size) * 2) + 24 * 1024 * 1024 > IMPORT_MEMORY_BUDGET_BYTES"));
 });
 
 test("nested output route storage is normalized to a strict schema and safe gain range", () => {
