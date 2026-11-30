@@ -5345,3 +5345,24 @@ test("BR47 True Peak estimate limiter is wired to main and additional output", (
   assert.ok(indexSource.includes('id="truePeakLimiterEnabled"'));
   assert.ok(stateSource.includes('truePeakLimiterEnabled: loadBool(STORAGE.truePeakLimiterEnabled, true)'));
 });
+
+test("Bluetooth output change pauses media, clears playback intent, and only unblocks a confirmed default sink without auto-resuming", () => {
+  const start = outputSource.indexOf("  function pausePlaybackForOutputDeviceChange()");
+  const end = outputSource.indexOf("\\n  function muteAllAppOutputsForRoutingFailure", start);
+  assert.ok(start >= 0 && end > start, "output-change pause helper must exist");
+  const helperSource = outputSource.slice(start, end);
+  let playbackIntent = true;
+  let pauseCalls = 0;
+  const sandbox = {
+    audio: { paused: false, pause() { this.paused = true; pauseCalls++; } },
+    setPlaybackIntent(value) { playbackIntent = value; }
+  };
+  vm.runInNewContext(helperSource + "\\nthis.pauseForOutputChange = pausePlaybackForOutputDeviceChange;", sandbox);
+  sandbox.pauseForOutputChange();
+  assert.equal(playbackIntent, false);
+  assert.equal(sandbox.audio.paused, true);
+  assert.equal(pauseCalls, 1);
+  assert.match(outputSource, /defaultChanged[\\s\\S]*?!isMultipleOutputEnabled\\(\\)[\\s\\S]*?await setMainOutputDevice\\(\\"\\", \\{ failClosed: true \\}\\)/);
+  assert.match(outputSource, /pausePlaybackForOutputDeviceChange\\(\\);[\\s\\S]*?muteAllAppOutputsForRoutingFailure/);
+  assert.match(outputSource, /再生ボタンで再開できます/);
+});
