@@ -1692,6 +1692,11 @@
     for (const deviceId of additionalOutputRuntimes.keys()) disconnectAdditionalOutputRuntime(deviceId);
   }
 
+  function pausePlaybackForOutputDeviceChange() {
+    try { setPlaybackIntent(false); } catch (error) {}
+    try { audio.pause(); } catch (error) {}
+  }
+
   function muteAllAppOutputsForRoutingFailure(targetDeviceId = state.mainOutputDeviceId || "") {
     if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
     state.speakerSettings.outputRoutingBlocked = true;
@@ -2712,6 +2717,8 @@
       const preemptiveFailClosed = !wasBlockedBeforeChange &&
         (!!selectedMainOutputIdBeforeChange || previousDefaultWasExternal || previousDefaultIdentityUnresolved);
       if (preemptiveFailClosed) {
+        // 出力先変更時は無音のまま曲が進まないよう、まず再生自体を停止する。
+        pausePlaybackForOutputDeviceChange();
         // enumerateDevices()が返る前に遮断し、OSの既定出力切替との競合を防ぐ。
         muteAllAppOutputsForRoutingFailure(selectedMainOutputIdBeforeChange);
       }
@@ -2756,8 +2763,26 @@
           (lastSystemDefaultOutputIdentityUnresolved || nextDefaultIdentityUnresolved);
 
         if (disconnectedSelectedMainOutputId || defaultChanged || unresolvedDefaultDeviceChange) {
-          muteAllAppOutputsForRoutingFailure(disconnectedSelectedMainOutputId || selectedMainOutputIdBeforeChange);
-          toast("出力機器またはOSの既定出力が変更されたため、音漏れ防止のため音声出力を停止しました。出力先を選び直してください");
+          // devicechangeで既定出力が切り替わった場合も、メディア再生を停止してから出力先を確定する。
+          pausePlaybackForOutputDeviceChange();
+          if (
+            defaultChanged &&
+            !disconnectedSelectedMainOutputId &&
+            !unresolvedDefaultDeviceChange &&
+            !selectedMainOutputIdBeforeChange &&
+            !wasBlockedBeforeChange &&
+            !isMultipleOutputEnabled()
+          ) {
+            // アプリ内でsinkを固定していない場合はOS既定出力を確認して遮断解除。
+            // 再生intentは停止済みのため、切替先へ自動再生しない。
+            const defaultOutputConfirmed = await setMainOutputDevice("", { failClosed: true });
+            if (defaultOutputConfirmed) {
+              toast("出力機器が変更されたため再生を停止しました。再生ボタンで再開できます");
+            }
+          } else {
+            muteAllAppOutputsForRoutingFailure(disconnectedSelectedMainOutputId || selectedMainOutputIdBeforeChange);
+            toast("出力機器またはOSの既定出力が変更されたため、音漏れ防止のため音声出力を停止しました。出力先を選び直してください");
+          }
         } else if (wasBlockedBeforeChange) {
           // 明示的に遮断済みの出力は機器変化だけで解除しない。
         } else if (preemptiveFailClosed) {
