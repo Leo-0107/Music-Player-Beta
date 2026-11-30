@@ -148,7 +148,7 @@ test("JSZip CDN asset uses the verified v3.10.1 SRI hash", () => {
 test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () => {
   assert.match(indexSource, /BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit/);
   assert.match(indexSource, /const BUILD_COMMIT_ID = "[0-9a-f]{40}"/);
-  assert.ok(indexSource.includes('const BUILD_COMMIT_ID = "f265e1ed80f9207b932f6c7db67733c861a805a7"'));
+  assert.ok(indexSource.includes('const BUILD_COMMIT_ID = "064c749229626f755ea7ce0622961e2ac0acb7a1"'));
 });
 
 test("Build implementation commit and main source base commit are separately reported", () => {
@@ -253,7 +253,7 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.ok(librarySource.includes("new ResizeObserver(syncProgressPosition)"));
   assert.ok(audioSource.includes("const BUILD_REVISION = 54;"));
   assert.ok(manifestSource.includes("Music Player v7.5.54"));
-  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.54-r53'));
+  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.54-r54'));
   assert.ok(indexSource.includes("7.5.54-r54"));
   assert.ok(controllerSource.includes("7.5.54-r54"));
   assert.ok(rootServiceWorkerSource.includes("7.5.54-r54"));
@@ -4855,7 +4855,7 @@ test("Service Worker activation deletes only obsolete Music Player cache namespa
     caches: {
       keys: async () => [
         "music-player-app-v7.5.16-r16",
-        "music-player-app-v7.5.54-r53",
+        "music-player-app-v7.5.54-r54",
         "music-player-app-v7.5.31-r31",
         "another-app-cache",
         "shared-site-cache"
