@@ -819,7 +819,24 @@ let mainOutputUsesNativeDestination = false;
             diagnostics.lastEventSinkKind = typeof sinkId === "object"
               ? (sinkId?.type === "none" ? "none" : "other")
               : (sinkId ? "explicit" : "default");
+            const isDefaultSink = sinkId === "" || sinkId === "default";
+            const appSinkChangeAtMs = Number(window.__musicPlayerAppSinkChangeSuppressionAtMs) || 0;
+            const appSinkChangeRecentlyRequested = window.__musicPlayerAppSinkChangeRequestPending === true ||
+              (appSinkChangeAtMs > 0 && Date.now() - appSinkChangeAtMs < 1500);
+            diagnostics.lastEventRecoveryRequested = isDefaultSink && !appSinkChangeRecentlyRequested;
             window.__musicPlayerSinkChangeDiagnostics = diagnostics;
+            if (isDefaultSink && !appSinkChangeRecentlyRequested) {
+              // Android Chrome may emit AudioContext sinkchange without mediaDevices.devicechange.
+              // Forward OS-default changes into the serialized output-routing verification path.
+              window.__musicPlayerDefaultSinkChangePending = true;
+              try {
+                if (navigator.mediaDevices?.dispatchEvent && typeof Event === "function") {
+                  navigator.mediaDevices.dispatchEvent(new Event("devicechange"));
+                }
+              } catch (dispatchError) {
+                console.warn("Music Player could not refresh output routing after sinkchange:", dispatchError);
+              }
+            }
           });
           audioCtx._musicPlayerSinkChangeListenerInstalled = true;
           if (!audioCtx._musicPlayerAudioContextErrorListenerInstalled) {
