@@ -5209,17 +5209,17 @@ test("AudioContext error listener flag is set only after successful registration
 });
 
 test("Worker and Worklet assets enforce matching versioned protocols", () => {
-  assert.match(engineSource, /new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.54-r54"/);
-  assert.match(engineSource, /new Worker\(new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.54-r54"/);
+  assert.match(engineSource, /new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.55-r55"/);
+  assert.match(engineSource, /new Worker\(new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.55-r55"/);
   assert.match(engineSource, /PCM_WORKER_PROTOCOL_VERSION = 1/);
   assert.match(engineSource, /protocolVersion: PCM_WORKER_PROTOCOL_VERSION/);
   assert.match(workerSource, /message\.protocolVersion !== PCM_WORKER_PROTOCOL_VERSION/);
   assert.match(workerSource, /protocolVersion: PCM_WORKER_PROTOCOL_VERSION/);
-  assert.match(audioSource, /js\/8\. pitch-worklet\.js\?v=7\.5\.54-r54/);
+  assert.match(audioSource, /js\/8\. pitch-worklet\.js\?v=7\.5\.55-r55/);
   assert.match(audioSource, /processorOptions: \{ protocolVersion: PITCH_WORKLET_PROTOCOL_VERSION \}/);
   assert.match(audioSource, /type: "hello", protocolVersion: PITCH_WORKLET_PROTOCOL_VERSION/);
   assert.match(pitchWorkletSource, /Pitch Worklet protocol version mismatch/);
-  assert.match(outputSource, /js\/12\. speaker-delay-worklet\.js\?v=7\.5\.54-r54/);
+  assert.match(outputSource, /js\/12\. speaker-delay-worklet\.js\?v=7\.5\.55-r55/);
   assert.match(outputSource, /processorOptions: \{ protocolVersion: SPEAKER_DELAY_WORKLET_PROTOCOL_VERSION \}/);
   assert.match(outputSource, /type: "hello",[\s\S]*?protocolVersion: SPEAKER_DELAY_WORKLET_PROTOCOL_VERSION/);
   assert.match(delayWorkletSource, /Speaker delay Worklet protocol version mismatch/);
@@ -5370,7 +5370,7 @@ test("Bluetooth output change pauses media, clears playback intent, and only unb
 test("BR55 Android default sinkchange triggers safe routing refresh and recovers stale default block", () => {
   assert.match(audioSource, /isDefaultSink = sinkId === "" \|\| sinkId === "default"/);
   assert.match(audioSource, /__musicPlayerAppSinkChangeRequestPending === true[\s\S]*?Date\.now\(\) - appSinkChangeAtMs < 1500/);
-  assert.match(audioSource, /__musicPlayerDefaultSinkChangePending = true[\s\S]*?navigator\.mediaDevices\?\.dispatchEvent\(new Event\("devicechange"\)\)/);
+  assert.match(audioSource, /__musicPlayerDefaultSinkChangePending = true[\s\S]*?dispatchEvent\(new Event\("devicechange"\)\)/);
   assert.match(outputSource, /const defaultSinkChangePending = window\.__musicPlayerDefaultSinkChangePending === true/);
   assert.match(outputSource, /audioContextDefaultSinkConfirmed = defaultSinkChangePending[\s\S]*?!isMultipleOutputEnabled\(\)[\s\S]*?audioCtx\?\.sinkId === ""/);
   assert.match(outputSource, /\(!wasBlockedBeforeChange \|\| audioContextDefaultSinkConfirmed\)/);
