@@ -149,7 +149,7 @@ test("JSZip CDN asset uses the verified v3.10.1 SRI hash", () => {
 test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () => {
   assert.match(indexSource, /BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit/);
   assert.match(indexSource, /const BUILD_COMMIT_ID = "[0-9a-f]{40}"/);
-  assert.ok(indexSource.includes('const BUILD_COMMIT_ID = "2a6287c1359409f4e316c5356be8910f3c0c6498"'));
+  assert.ok(indexSource.includes('const BUILD_COMMIT_ID = "6d3a1880d787709fd9dae210340127a5704b0779"'));
 });
 
 test("Build implementation commit and main source base commit are separately reported", () => {
@@ -242,7 +242,7 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.ok(styleSource.includes("::-moz-range-track"));
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-webkit-slider-thumb\s*\{[^}]*background:\s*transparent;/);
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-moz-range-thumb\s*\{[^}]*background:\s*transparent;/);
-  assert.ok(indexSource.includes('<title>Music Player v7.5.58</title>'));
+  assert.ok(indexSource.includes('<title>Music Player v7.5.59</title>'));
   assert.ok(indexSource.includes('const APP_VERSION = "v7.5.59";'));
   assert.ok(indexSource.includes("const BUILD_REVISION = 59"));
   assert.ok(indexSource.includes("temporary-load-dummy"));
@@ -254,11 +254,11 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.ok(librarySource.includes("miniPlayerEl?.getBoundingClientRect().top"));
   assert.ok(librarySource.includes("new ResizeObserver(syncProgressPosition)"));
   assert.ok(audioSource.includes("const BUILD_REVISION = 59;"));
-  assert.ok(manifestSource.includes("Music Player v7.5.58"));
-  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.58-r58'));
-  assert.ok(indexSource.includes("7.5.58-r58"));
-  assert.ok(controllerSource.includes("7.5.58-r58"));
-  assert.ok(rootServiceWorkerSource.includes("7.5.58-r58"));
+  assert.ok(manifestSource.includes("Music Player v7.5.59"));
+  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.59-r59'));
+  assert.ok(indexSource.includes("7.5.59-r59"));
+  assert.ok(controllerSource.includes("7.5.59-r59"));
+  assert.ok(rootServiceWorkerSource.includes("7.5.59-r59"));
   assert.match(styleSource, /@media \(max-width: 700px\)[\s\S]*?\.settingsTools:first-child \.settingsToolRow \{\s*grid-template-columns: minmax\(0, 1fr\);/);
   assert.doesNotMatch(styleSource, /@media \(max-width: 420px\)[\s\S]*?settingsDataTools \.settingsTools:first-child \.settingsToolRow \{\s*grid-template-columns: repeat\(2/);
 });
@@ -495,14 +495,14 @@ test("JavaScript files are numbered and grouped by responsibility with all paths
   for (const file of expectedFiles) {
     assert.ok(serviceWorkerSource.includes(`"./js/${file}"`), `Service Worker cache list must include ${file}`);
   }
-  assert.ok(controllerSource.includes("3. storage.js?v=7.5.58-r58"));
-  assert.ok(controllerSource.includes("2. state.js?v=7.5.58-r58"));
-  assert.ok(controllerSource.includes("7. audio.js?v=7.5.58-r58"));
-  assert.ok(controllerSource.includes("11. audio-output.js?v=7.5.58-r58"));
+  assert.ok(controllerSource.includes("3. storage.js?v=7.5.59-r59"));
+  assert.ok(controllerSource.includes("2. state.js?v=7.5.59-r59"));
+  assert.ok(controllerSource.includes("7. audio.js?v=7.5.59-r59"));
+  assert.ok(controllerSource.includes("11. audio-output.js?v=7.5.59-r59"));
   assert.ok(engineSource.includes("js/10. pcm-processing-worker.js"));
   assert.ok(audioSource.includes("js/8. pitch-worklet.js"));
   assert.ok(outputSource.includes("js/12. speaker-delay-worklet.js"));
-  assert.ok(rootServiceWorkerSource.includes("./js/13. sw.js?v=7.5.58-r58"));
+  assert.ok(rootServiceWorkerSource.includes("./js/13. sw.js?v=7.5.59-r59"));
 });
 
 
