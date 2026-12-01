@@ -777,15 +777,14 @@ let mainOutputUsesNativeDestination = false;
       muteAllAppOutputsForRoutingFailure(targetDeviceId);
       return;
     }
+    // Keep the browser default route available if the output module is not ready.
     if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
-    state.speakerSettings.outputRoutingBlocked = true;
-    state.mainOutputDeviceId = String(targetDeviceId || "");
-    try { window.setYouTubeOutputRoutingBlocked?.(true); } catch (e) {}
-    if (mainOutputDirectGainNode?.gain) mainOutputDirectGainNode.gain.value = 0;
-    if (outputBridgeAudio) {
-      outputBridgeAudio.volume = 0;
-      try { outputBridgeAudio.pause(); } catch (e) {}
-    }
+    state.speakerSettings.outputRoutingBlocked = false;
+    state.mainOutputDeviceId = "";
+    try { window.setYouTubeOutputRoutingBlocked?.(false); } catch (e) {}
+    const targetGain = state.speakerSettings?.mainEnabled === false ? 0 : 1;
+    if (mainOutputDirectGainNode?.gain) mainOutputDirectGainNode.gain.value = targetGain;
+    if (outputBridgeAudio) outputBridgeAudio.volume = targetGain;
     saveState();
   }
 
