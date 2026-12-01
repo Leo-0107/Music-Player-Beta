@@ -149,7 +149,7 @@ test("JSZip CDN asset uses the verified v3.10.1 SRI hash", () => {
 test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () => {
   assert.match(indexSource, /BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit/);
   assert.match(indexSource, /const BUILD_COMMIT_ID = "[0-9a-f]{40}"/);
-  assert.ok(indexSource.includes('const BUILD_COMMIT_ID = "0572037b9141a5f55f542b43f93a9ad7c26429ac"'));
+  assert.ok(indexSource.includes('const BUILD_COMMIT_ID = "2a6287c1359409f4e316c5356be8910f3c0c6498"'));
 });
 
 test("Build implementation commit and main source base commit are separately reported", () => {
