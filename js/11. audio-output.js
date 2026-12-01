@@ -1817,22 +1817,41 @@
   }
 
   function muteAllAppOutputsForRoutingFailure(targetDeviceId = state.mainOutputDeviceId || "") {
+    // Compatibility wrapper: recover the main route to the browser default.
+    // Routing uncertainty must not mute all outputs or stop independent routes.
     if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
-    state.speakerSettings.outputRoutingBlocked = true;
-    state.mainOutputDeviceId = String(targetDeviceId || "");
+    state.speakerSettings.outputRoutingBlocked = false;
+    state.mainOutputDeviceId = "";
     syncExternalOutputSafety();
+    const targetGain = state.speakerSettings?.mainEnabled === false ? 0 : 1;
     if (mainOutputDirectGainNode?.gain && audioCtx) {
-      const now = audioCtx.currentTime;
+      try { mainOutputDirectGainNode.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.01); }
+      catch { mainOutputDirectGainNode.gain.value = targetGain; }
+    }
+    if (outputBridgeAudio) outputBridgeAudio.volume = targetGain;
+    const wasPlaying = !audio.paused;
+    const recoverDefaultSink = async (target, role) => {
       try {
-        mainOutputDirectGainNode.gain.cancelScheduledValues(now);
-        mainOutputDirectGainNode.gain.setValueAtTime(0, now);
-      } catch (e) {}
+        await setOutputSinkId(target, "", role);
+        if (target === audioCtx) {
+          mainOutputUsesDirectSink = true;
+          mainOutputUsesNativeDestination = false;
+          applyAllSpeakerDelayNodes();
+        } else if (wasPlaying && outputBridgeAudio) {
+          await outputBridgeAudio.play();
+        }
+      } catch (error) {
+        recordOutputRoutingDiagnostic("default-route-recovery-failed", {
+          routeRole: role,
+          lastSetMainErrorName: error?.name ? String(error.name).slice(0, 80) : "UnknownError"
+        });
+      }
+    };
+    if (mainOutputUsesDirectSink && typeof audioCtx?.setSinkId === "function" && getAudioSinkKind(audioCtx) === "explicit") {
+      void recoverDefaultSink(audioCtx, "main-default-recovery");
+    } else if (outputBridgeAudio && typeof outputBridgeAudio.setSinkId === "function" && getAudioSinkKind(outputBridgeAudio) === "explicit") {
+      void recoverDefaultSink(outputBridgeAudio, "bridge-default-recovery");
     }
-    if (outputBridgeAudio) {
-      outputBridgeAudio.volume = 0;
-      try { outputBridgeAudio.pause(); } catch (e) {}
-    }
-    stopAllAdditionalOutputRuntimes();
     saveState();
   }
 
@@ -2848,19 +2867,11 @@
       const wasBlockedBeforeChange = outputDeviceChangeOriginalBlocked;
       const defaultSinkChangePending = window.__musicPlayerDefaultSinkChangePending === true;
       const selectedMainOutputIdBeforeChange = state.mainOutputDeviceId || "";
-      if (defaultSinkChangePending) pausePlaybackForOutputDeviceChange();
       const hadOutputDeviceBaseline = hasOutputDeviceBaseline;
-      const previousDefaultWasExternal = getOutputDevicePriority(lastSystemDefaultOutputDevice) === 0;
       const previousDefaultIdentityUnresolved =
         !selectedMainOutputIdBeforeChange && (!hadOutputDeviceBaseline || lastSystemDefaultOutputIdentityUnresolved);
-      const preemptiveFailClosed = !wasBlockedBeforeChange &&
-        (!!selectedMainOutputIdBeforeChange || previousDefaultWasExternal || previousDefaultIdentityUnresolved);
-      if (preemptiveFailClosed) {
-        // 出力先変更時は無音のまま曲が進まないよう、まず再生自体を停止する。
-        pausePlaybackForOutputDeviceChange();
-        // enumerateDevices()が返る前に遮断し、OSの既定出力切替との競合を防ぐ。
-        muteAllAppOutputsForRoutingFailure(selectedMainOutputIdBeforeChange);
-      }
+      // 初回baseline未確立／default device identity不明だけでは出力を遮断しない。
+      // devicechangeの実結果を確認し、必要なmain routeだけ既定出力へ復帰させる。
       if (document.visibilityState !== "visible") {
         pendingOutputDeviceRefresh = true;
         recordOutputRoutingDiagnostic("devicechange-deferred-hidden", {
@@ -2937,43 +2948,15 @@
           canRecoverDefaultOutput
         });
 
-        if (disconnectedSelectedMainOutputId || defaultChanged || unresolvedDefaultDeviceChange) {
-          // devicechangeで既定出力が切り替わった場合も、メディア再生を停止してから出力先を確定する。
-          pausePlaybackForOutputDeviceChange();
-          if (canRecoverDefaultOutput) {
-            // 物理default deviceが外部出力と識別できる場合だけ遮断解除を試す。
-            // setMainOutputDevice内でも再enumerationして同じdeviceIdを確認する。
-            // 再生intentは停止済みのため、切替先へ自動再生しない。
-            const defaultOutputConfirmed = await setMainOutputDevice("", {
-              failClosed: true,
-              expectedDefaultOutputDeviceId: defaultPhysical.deviceId
-            });
-            if (defaultOutputConfirmed) {
-              window.__musicPlayerDefaultSinkChangePending = false;
-              toast("出力機器が変更されたため再生を停止しました。再生ボタンで再開できます");
-            }
-          } else {
-            muteAllAppOutputsForRoutingFailure(disconnectedSelectedMainOutputId || selectedMainOutputIdBeforeChange);
-            toast("出力機器またはOSの既定出力が変更されたため、音漏れ防止のため音声出力を停止しました。出力先を選び直してください");
-          }
-        } else if (wasBlockedBeforeChange) {
-          // 明示的に遮断済みの出力は機器変化だけで解除しない。
-        } else if (preemptiveFailClosed) {
-          if (isMultipleOutputEnabled() && newlyConnectedOutput) {
-            await switchToExclusiveOutputDevice(newlyConnectedOutput, outputs);
-          } else {
-            await setMainOutputDevice(selectedMainOutputIdBeforeChange, { failClosed: true });
-          }
-          if (sequence !== outputDeviceChangeSequence) {
-            muteAllAppOutputsForRoutingFailure(state.mainOutputDeviceId || selectedMainOutputIdBeforeChange);
-            return;
-          }
+        if (disconnectedSelectedMainOutputId ||
+            ((!selectedMainOutputIdBeforeChange) && (defaultChanged || defaultSinkChangePending))) {
+          // A disconnected explicit sink or a real default-route change affects
+          // only the main route. Keep playback intent and independent outputs.
+          const recovered = await setMainOutputDevice("", { failClosed: false });
+          if (!recovered) muteAllAppOutputsForRoutingFailure("");
+          window.__musicPlayerDefaultSinkChangePending = false;
         } else if (isMultipleOutputEnabled() && newlyConnectedOutput) {
           await switchToExclusiveOutputDevice(newlyConnectedOutput, outputs);
-          if (sequence !== outputDeviceChangeSequence) {
-            muteAllAppOutputsForRoutingFailure(state.mainOutputDeviceId || selectedMainOutputIdBeforeChange);
-            return;
-          }
         }
 
         lastSystemDefaultOutputDeviceId = nextDefaultId;
@@ -2998,8 +2981,7 @@
           });
         }
       }).catch(error => {
-        // ルーティング状態が不明な場合は必ず遮断したままにする。
-        muteAllAppOutputsForRoutingFailure(state.mainOutputDeviceId || selectedMainOutputIdBeforeChange);
+        // Enumeration/event failures are diagnostic only; preserve default output.
         if (sequence === outputDeviceChangeSequence) {
           if (defaultSinkChangePending) window.__musicPlayerDefaultSinkChangePending = false;
           outputDeviceChangeOriginalBlocked = null;
