@@ -4485,7 +4485,7 @@ test("routing failure keeps default output and independent outputs active", () =
 });
 
 
-test("a disconnected selected main output is detected and remains fail-closed until explicit reselection", () => {
+test("a disconnected selected main output recovers to the browser default", () => {
   const start = outputSource.indexOf("  function getDisconnectedSelectedMainOutputId(");
   const end = outputSource.indexOf("\n  let lastSystemDefaultOutputDeviceId", start);
   assert.ok(start >= 0 && end > start, "selected-output disconnect detector must exist");
@@ -5357,10 +5357,11 @@ test("BR47 True Peak estimate limiter is wired to main and additional output", (
 });
 
 test("Bluetooth/default sink changes recover the main route without pausing playback", () => {
-  assert.doesNotMatch(outputSource, /pausePlaybackForOutputDeviceChange\(\);[\s\S]*?muteAllAppOutputsForRoutingFailure/);
+  const handlerStart = outputSource.indexOf('navigator.mediaDevices.addEventListener("devicechange"');
+  const handlerEnd = outputSource.indexOf('document.addEventListener("visibilitychange"', handlerStart);
+  const handlerSource = outputSource.slice(handlerStart, handlerEnd);
+  assert.doesNotMatch(handlerSource, /pausePlaybackForOutputDeviceChange/);
   assert.ok(outputSource.includes("disconnectedSelectedMainOutputId ||") && outputSource.includes('setMainOutputDevice("", { failClosed: false })'));
-  const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");
-  const helperEnd = outputSource.indexOf("async function switchToExclusiveOutputDevice", helperStart);
   const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");
   const helperEnd = outputSource.indexOf("async function switchToExclusiveOutputDevice", helperStart);
   assert.equal(outputSource.slice(helperStart, helperEnd).includes("stopAllAdditionalOutputRuntimes();"), false);
