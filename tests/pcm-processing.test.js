@@ -4299,7 +4299,7 @@ test("persisted JSON loaders reject mismatched root container types", () => {
   assert.equal(JSON.stringify(sandbox.loadStringArray("mixedStrings")), "[\"track-a\",\"track-b\"]");
 });
 
-test("invalid persisted speaker routing settings fail closed and valid legacy settings remain usable", () => {
+test("invalid persisted speaker routing settings do not persist a global mute and valid legacy settings remain usable", () => {
   const start = stateSource.indexOf("  function isPlainObject(");
   const end = stateSource.indexOf("\n  function loadBool(", start);
   const helperSource = stateSource.slice(start, end);
@@ -4319,14 +4319,14 @@ test("invalid persisted speaker routing settings fail closed and valid legacy se
   vm.runInNewContext(helperSource + "\nthis.loadSpeakerSettings = loadSpeakerSettings;", sandbox);
   const defaults = { multipleOutputEnabled: false, outputRoutingBlocked: false, mainEnabled: true, channelMode: "stereo", autoDelayEnabled: true };
   const malformed = sandbox.loadSpeakerSettings("malformedFlag", defaults);
-  assert.equal(malformed.outputRoutingBlocked, true);
+  assert.equal(malformed.outputRoutingBlocked, false);
   assert.equal(malformed.mainDelayMs, 1000);
   assert.equal(malformed.channelMode, "stereo");
-  assert.equal(sandbox.loadSpeakerSettings("malformedRoot", defaults).outputRoutingBlocked, true);
-  assert.equal(sandbox.loadSpeakerSettings("malformedJson", defaults).outputRoutingBlocked, true);
+  assert.equal(sandbox.loadSpeakerSettings("malformedRoot", defaults).outputRoutingBlocked, false);
+  assert.equal(sandbox.loadSpeakerSettings("malformedJson", defaults).outputRoutingBlocked, false);
   const unavailableSandbox = { localStorage: { getItem() { throw new Error("storage unavailable"); } } };
   vm.runInNewContext(helperSource + "\nthis.loadSpeakerSettings = loadSpeakerSettings;", unavailableSandbox);
-  assert.equal(unavailableSandbox.loadSpeakerSettings("speaker", defaults).outputRoutingBlocked, true);
+  assert.equal(unavailableSandbox.loadSpeakerSettings("speaker", defaults).outputRoutingBlocked, false);
   const valid = sandbox.loadSpeakerSettings("validLegacy", defaults);
   assert.equal(valid.outputRoutingBlocked, false);
   assert.equal(valid.multipleOutputEnabled, true);
@@ -4453,28 +4453,32 @@ test("automatic new-speaker switch disables all saved additional routes and sele
   assert.equal(saved, 2);
 });
 
-test("routing failure mutes the main sink and bridge and persists a blocked state", () => {
+test("routing failure keeps default output and independent outputs active", () => {
   const start = outputSource.indexOf("  function muteAllAppOutputsForRoutingFailure");
   const end = outputSource.indexOf("\n  async function switchToExclusiveOutputDevice", start);
-  assert.ok(start >= 0 && end > start, "routing failure mute helper must exist");
+  assert.ok(start >= 0 && end > start, "default-route recovery helper must exist");
   const functionSource = outputSource.slice(start, end);
   let saved = 0, stopped = 0;
-  const directGain = { value: 1, cancelScheduledValues() {}, setValueAtTime(value) { this.value = value; } };
-  const bridge = { volume: 1, paused: false, pause() { this.paused = true; } };
+  const directGain = { value: 0, setTargetAtTime(value) { this.value = value; } };
+  const bridge = { volume: 0, paused: false };
   const sandbox = {
-    state: { speakerSettings: { multipleOutputEnabled: true }, mainOutputDeviceId: "old" },
-    mainOutputDirectGainNode: { gain: directGain }, audioCtx: { currentTime: 1 }, outputBridgeAudio: bridge,
-    syncExternalOutputSafety() {},
-    stopAllAdditionalOutputRuntimes() { stopped++; }, saveState() { saved++; }
+    state: { speakerSettings: { multipleOutputEnabled: true, mainEnabled: true }, mainOutputDeviceId: "old" },
+    mainOutputDirectGainNode: { gain: directGain }, audioCtx: { currentTime: 1, setSinkId: async () => {} },
+    outputBridgeAudio: bridge, audio: { paused: false },
+    mainOutputUsesDirectSink: false, mainOutputUsesNativeDestination: false,
+    syncExternalOutputSafety() {}, getAudioSinkKind() { return "default"; },
+    setOutputSinkId: async () => {}, recordOutputRoutingDiagnostic() {},
+    applyAllSpeakerDelayNodes() {}, stopAllAdditionalOutputRuntimes() { stopped++; },
+    saveState() { saved++; }
   };
   vm.runInNewContext(functionSource + "\nthis.muteAllAppOutputsForRoutingFailure = muteAllAppOutputsForRoutingFailure;", sandbox);
   sandbox.muteAllAppOutputsForRoutingFailure("new-speaker");
-  assert.equal(sandbox.state.speakerSettings.outputRoutingBlocked, true);
-  assert.equal(sandbox.state.mainOutputDeviceId, "new-speaker");
-  assert.equal(directGain.value, 0);
-  assert.equal(bridge.volume, 0);
-  assert.equal(bridge.paused, true);
-  assert.equal(stopped, 1);
+  assert.equal(sandbox.state.speakerSettings.outputRoutingBlocked, false);
+  assert.equal(sandbox.state.mainOutputDeviceId, "");
+  assert.equal(directGain.value, 1);
+  assert.equal(bridge.volume, 1);
+  assert.equal(bridge.paused, false);
+  assert.equal(stopped, 0);
   assert.equal(saved, 1);
 });
 
@@ -4512,7 +4516,7 @@ test("a disconnected selected main output is detected and remains fail-closed un
     ""
   );
   assert.match(outputSource, /if \(disconnectedSelectedMainOutputId \|\| defaultChanged \|\| unresolvedDefaultDeviceChange\) \{[\s\S]*?muteAllAppOutputsForRoutingFailure\(disconnectedSelectedMainOutputId \|\| selectedMainOutputIdBeforeChange\)/);
-  assert.match(outputSource, /const preemptiveFailClosed = !wasBlockedBeforeChange/);
+  assert.doesNotMatch(outputSource, /preemptiveFailClosed/);
   assert.match(outputSource, /if \(disconnectedSelectedMainOutputId \|\| defaultChanged \|\| unresolvedDefaultDeviceChange\)/);
   assert.match(outputSource, /canRecoverDefaultOutputRoute\(/);
   // Default-route recovery is permitted only for an identified external physical output.
@@ -5146,7 +5150,7 @@ test("output devicechange processing is serialized and ignores stale events", ()
   assert.match(outputSource, /outputDeviceChangeQueue = outputDeviceChangeQueue\.then\(async \(\) =>/);
   assert.match(outputSource, /sequence !== outputDeviceChangeSequence/);
   assert.doesNotMatch(outputSource, /selectedMainOutputDeviceIdBeforeChange/);
-  assert.match(outputSource, /muteAllAppOutputsForRoutingFailure\(state\.mainOutputDeviceId/);
+  assert.doesNotMatch(outputSource, /muteAllAppOutputsForRoutingFailure\(state\.mainOutputDeviceId/);
 });
 
 test("Pitch Worklet becomes inactive and clears stale grain state when input channels disappear", () => {
@@ -5350,28 +5354,14 @@ test("BR47 True Peak estimate limiter is wired to main and additional output", (
   assert.ok(stateSource.includes('truePeakLimiterEnabled: loadBool(STORAGE.truePeakLimiterEnabled, true)'));
 });
 
-test("Bluetooth output change pauses media, clears playback intent, and only unblocks a confirmed default sink without auto-resuming", () => {
-  const start = outputSource.indexOf("  function pausePlaybackForOutputDeviceChange()");
-  const end = outputSource.indexOf("\n  function muteAllAppOutputsForRoutingFailure", start);
-  assert.ok(start >= 0 && end > start, "output-change pause helper must exist");
-  const helperSource = outputSource.slice(start, end);
-  let playbackIntent = true;
-  let pauseCalls = 0;
-  const sandbox = {
-    audio: { paused: false, pause() { this.paused = true; pauseCalls++; } },
-    setPlaybackIntent(value) { playbackIntent = value; }
-  };
-  vm.runInNewContext(helperSource + "\nthis.pauseForOutputChange = pausePlaybackForOutputDeviceChange;", sandbox);
-  sandbox.pauseForOutputChange();
-  assert.equal(playbackIntent, false);
-  assert.equal(sandbox.audio.paused, true);
-  assert.equal(pauseCalls, 1);
-  assert.match(outputSource, /canRecoverDefaultOutputRoute\(\{[\s\S]*?defaultPhysicalOutput: defaultPhysical/);
-  assert.match(outputSource, /await setMainOutputDevice\("", \{[\s\S]*?expectedDefaultOutputDeviceId: defaultPhysical\.deviceId/);
-  assert.match(outputSource, /pausePlaybackForOutputDeviceChange\(\);[\s\S]*?muteAllAppOutputsForRoutingFailure/);
-  assert.match(outputSource, /再生ボタンで再開できます/);
+test("Bluetooth/default sink changes recover the main route without pausing playback", () => {
+  assert.doesNotMatch(outputSource, /pausePlaybackForOutputDeviceChange\(\);[\s\S]*?muteAllAppOutputsForRoutingFailure/);
+  assert.match(outputSource, /disconnectedSelectedMainOutputId \|\|[\s\S]*?setMainOutputDevice\("", \{ failClosed: false \}\)/);
+  assert.doesNotMatch(outputSource, /stopAllAdditionalOutputRuntimes\(\);/);
+  assert.match(outputSource, /state\.speakerSettings\.outputRoutingBlocked = false/);
+  assert.match(outputSource, /mainOutputDirectGainNode\.gain\.setTargetAtTime\(targetGain/);
 });
- 
+
 test("BR58 Android default sinkchange only recovers an identified external default output", () => {
   assert.match(audioSource, /isDefaultSink = sinkId === "" \|\| sinkId === "default"/);
   assert.match(audioSource, /__musicPlayerAppSinkChangeRequestPending === true[\s\S]*?Date\.now\(\) - appSinkChangeAtMs < 1500/);
