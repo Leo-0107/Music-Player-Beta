@@ -351,7 +351,7 @@
       if (audioCtx.audioWorklet && typeof AudioWorkletNode === "function") {
         try {
           if (!audioCtx._musicPlayerSpeakerDelayWorkletLoaded) {
-            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.57-r57", document.baseURI).href);
+            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.58-r58", document.baseURI).href);
             audioCtx._musicPlayerSpeakerDelayWorkletLoaded = true;
           }
           captureNode = new AudioWorkletNode(audioCtx, "speaker-delay-capture", {
@@ -1215,6 +1215,12 @@
         state.outputRoutes.splice(selectedRouteIndex, 1);
       } else {
         const outputs = await enumerateAudioOutputs();
+        if (options?.expectedDefaultOutputDeviceId) {
+          const confirmedDefaultPhysical = getDefaultPhysicalOutput(outputs);
+          if (!confirmedDefaultPhysical || confirmedDefaultPhysical.deviceId !== options.expectedDefaultOutputDeviceId) {
+            throw new Error("Default output identity changed during routing recovery");
+          }
+        }
         const current = outputs.find(device => device.deviceId === normalized);
         const defaultPhysical = getDefaultPhysicalOutput(outputs);
         newMain = {
@@ -2256,6 +2262,19 @@
     return externalPattern.test(label) ? 0 : 1;
   }
 
+  function canRecoverDefaultOutputRoute(options = {}) {
+    const defaultPhysicalOutput = options.defaultPhysicalOutput;
+    return options.defaultChanged === true &&
+      !options.disconnectedSelectedMainOutputId &&
+      options.unresolvedDefaultDeviceChange !== true &&
+      !options.selectedMainOutputIdBeforeChange &&
+      options.multipleOutputEnabled !== true &&
+      (!options.wasBlockedBeforeChange || options.audioContextDefaultSinkConfirmed === true) &&
+      !!defaultPhysicalOutput?.deviceId &&
+      defaultPhysicalOutput.deviceId !== "default" &&
+      getOutputDevicePriority(defaultPhysicalOutput) === 0;
+  }
+
   async function renderOutputDevicePicker() {
     if (!el.outputDeviceList || !navigator.mediaDevices?.enumerateDevices) return;
     try {
@@ -2772,21 +2791,28 @@
         const unresolvedDefaultDeviceChange = !selectedMainOutputIdBeforeChange &&
           (lastSystemDefaultOutputIdentityUnresolved || nextDefaultIdentityUnresolved) &&
           !audioContextDefaultSinkConfirmed;
+        const canRecoverDefaultOutput = canRecoverDefaultOutputRoute({
+          defaultChanged,
+          disconnectedSelectedMainOutputId,
+          unresolvedDefaultDeviceChange,
+          selectedMainOutputIdBeforeChange,
+          multipleOutputEnabled: isMultipleOutputEnabled(),
+          wasBlockedBeforeChange,
+          audioContextDefaultSinkConfirmed,
+          defaultPhysicalOutput: defaultPhysical
+        });
 
         if (disconnectedSelectedMainOutputId || defaultChanged || unresolvedDefaultDeviceChange) {
           // devicechangeで既定出力が切り替わった場合も、メディア再生を停止してから出力先を確定する。
           pausePlaybackForOutputDeviceChange();
-          if (
-            defaultChanged &&
-            !disconnectedSelectedMainOutputId &&
-            !unresolvedDefaultDeviceChange &&
-            !selectedMainOutputIdBeforeChange &&
-            !isMultipleOutputEnabled() &&
-            (!wasBlockedBeforeChange || audioContextDefaultSinkConfirmed)
-          ) {
-            // アプリ内でsinkを固定していない場合はOS既定出力を確認して遮断解除。
+          if (canRecoverDefaultOutput) {
+            // 物理default deviceが外部出力と識別できる場合だけ遮断解除を試す。
+            // setMainOutputDevice内でも再enumerationして同じdeviceIdを確認する。
             // 再生intentは停止済みのため、切替先へ自動再生しない。
-            const defaultOutputConfirmed = await setMainOutputDevice("", { failClosed: true });
+            const defaultOutputConfirmed = await setMainOutputDevice("", {
+              failClosed: true,
+              expectedDefaultOutputDeviceId: defaultPhysical.deviceId
+            });
             if (defaultOutputConfirmed) {
               window.__musicPlayerDefaultSinkChangePending = false;
               toast("出力機器が変更されたため再生を停止しました。再生ボタンで再開できます");

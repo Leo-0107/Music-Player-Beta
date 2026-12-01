@@ -154,7 +154,7 @@ test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () =>
 
 test("Build implementation commit and main source base commit are separately reported", () => {
   assert.match(indexSource, /const BUILD_SOURCE_BASE_COMMIT_ID = "[0-9a-f]{40}"/);
-  assert.ok(indexSource.includes('const BUILD_SOURCE_BASE_COMMIT_ID = "f3c1aaeec2dcc4121bbb05ed7ccc85f9afa6bb7e"'));
+  assert.ok(indexSource.includes('const BUILD_SOURCE_BASE_COMMIT_ID = "5754e790efb636ad63895d416cc199b7c829417f"'));
   assert.match(indexSource, /Build implementation commit: " \+ BUILD_COMMIT_ID/);
   assert.match(indexSource, /Build source base commit: " \+ BUILD_SOURCE_BASE_COMMIT_ID/);
   assert.match(indexSource, /previousBuildId !== BUILD_SOURCE_BASE_COMMIT_ID/);
@@ -242,8 +242,9 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.ok(styleSource.includes("::-moz-range-track"));
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-webkit-slider-thumb\s*\{[^}]*background:\s*transparent;/);
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-moz-range-thumb\s*\{[^}]*background:\s*transparent;/);
-  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.57";'));
-  assert.ok(indexSource.includes("const BUILD_REVISION = 57"));
+  assert.ok(indexSource.includes('<title>Music Player v7.5.58</title>'));
+  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.58";'));
+  assert.ok(indexSource.includes("const BUILD_REVISION = 58"));
   assert.ok(indexSource.includes("temporary-load-dummy"));
   // The artwork placeholder and application diagnostics share the same BR.
   assert.match(indexSource, /\.fileLoadProgress\s*\{[^}]*position:\s*fixed/);
@@ -252,12 +253,12 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.match(indexSource, /right:max\(10px,env\(safe-area-inset-right,0px\)\)/);
   assert.ok(librarySource.includes("miniPlayerEl?.getBoundingClientRect().top"));
   assert.ok(librarySource.includes("new ResizeObserver(syncProgressPosition)"));
-  assert.ok(audioSource.includes("const BUILD_REVISION = 57;"));
-  assert.ok(manifestSource.includes("Music Player v7.5.57"));
-  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.57-r57'));
-  assert.ok(indexSource.includes("7.5.57-r57"));
-  assert.ok(controllerSource.includes("7.5.57-r57"));
-  assert.ok(rootServiceWorkerSource.includes("7.5.57-r57"));
+  assert.ok(audioSource.includes("const BUILD_REVISION = 58;"));
+  assert.ok(manifestSource.includes("Music Player v7.5.58"));
+  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.58-r58'));
+  assert.ok(indexSource.includes("7.5.58-r58"));
+  assert.ok(controllerSource.includes("7.5.58-r58"));
+  assert.ok(rootServiceWorkerSource.includes("7.5.58-r58"));
   assert.match(styleSource, /@media \(max-width: 700px\)[\s\S]*?\.settingsTools:first-child \.settingsToolRow \{\s*grid-template-columns: minmax\(0, 1fr\);/);
   assert.doesNotMatch(styleSource, /@media \(max-width: 420px\)[\s\S]*?settingsDataTools \.settingsTools:first-child \.settingsToolRow \{\s*grid-template-columns: repeat\(2/);
 });
@@ -494,14 +495,14 @@ test("JavaScript files are numbered and grouped by responsibility with all paths
   for (const file of expectedFiles) {
     assert.ok(serviceWorkerSource.includes(`"./js/${file}"`), `Service Worker cache list must include ${file}`);
   }
-  assert.ok(controllerSource.includes("3. storage.js?v=7.5.57-r57"));
-  assert.ok(controllerSource.includes("2. state.js?v=7.5.57-r57"));
-  assert.ok(controllerSource.includes("7. audio.js?v=7.5.57-r57"));
-  assert.ok(controllerSource.includes("11. audio-output.js?v=7.5.57-r57"));
+  assert.ok(controllerSource.includes("3. storage.js?v=7.5.58-r58"));
+  assert.ok(controllerSource.includes("2. state.js?v=7.5.58-r58"));
+  assert.ok(controllerSource.includes("7. audio.js?v=7.5.58-r58"));
+  assert.ok(controllerSource.includes("11. audio-output.js?v=7.5.58-r58"));
   assert.ok(engineSource.includes("js/10. pcm-processing-worker.js"));
   assert.ok(audioSource.includes("js/8. pitch-worklet.js"));
   assert.ok(outputSource.includes("js/12. speaker-delay-worklet.js"));
-  assert.ok(rootServiceWorkerSource.includes("./js/13. sw.js?v=7.5.57-r57"));
+  assert.ok(rootServiceWorkerSource.includes("./js/13. sw.js?v=7.5.58-r58"));
 });
 
 
@@ -4513,7 +4514,8 @@ test("a disconnected selected main output is detected and remains fail-closed un
   assert.match(outputSource, /if \(disconnectedSelectedMainOutputId \|\| defaultChanged \|\| unresolvedDefaultDeviceChange\) \{[\s\S]*?muteAllAppOutputsForRoutingFailure\(disconnectedSelectedMainOutputId \|\| selectedMainOutputIdBeforeChange\)/);
   assert.match(outputSource, /const preemptiveFailClosed = !wasBlockedBeforeChange/);
   assert.match(outputSource, /if \(disconnectedSelectedMainOutputId \|\| defaultChanged \|\| unresolvedDefaultDeviceChange\)/);
-  // Default-route changes must remain blocked until an explicit output selection.
+  assert.match(outputSource, /canRecoverDefaultOutputRoute\(/);
+  // Default-route recovery is permitted only for an identified external physical output.
   assert.match(outputSource, /lastSystemDefaultOutputDevice = defaultPhysical/);
   assert.match(audioSource, /document\.visibilityState === "visible" && pendingOutputDeviceRefresh[\s\S]*?dispatchEvent\?\.\(new Event\("devicechange"\)\)/);
 });
@@ -4856,7 +4858,7 @@ test("Service Worker activation deletes only obsolete Music Player cache namespa
     caches: {
       keys: async () => [
         "music-player-app-v7.5.16-r16",
-        "music-player-app-v7.5.57-r57",
+        "music-player-app-v7.5.58-r58",
         "music-player-app-v7.5.31-r31",
         "another-app-cache",
         "shared-site-cache"
@@ -5313,7 +5315,7 @@ test("C6-14 Vercel config sets Permissions-Policy response header", () => {
 test("BR47 True Peak ScriptProcessor uses a larger block to reduce callback frequency", () => {
   assert.match(audioSource, /createScriptProcessor\(callbackFrames, 2, 2\)/);
   assert.match(audioSource, /const lookaheadFrames = 128/);
-  assert.match(audioSource, /const BUILD_REVISION = 57;/);
+  assert.match(audioSource, /const BUILD_REVISION = 58;/);
 });
 
 test("button-origin vertical touch gestures retain browser pan behavior", () => {
@@ -5325,8 +5327,8 @@ test("BR49 startup watchdog offers retry and continue actions", () => {
   assert.ok(indexSource.includes("startupRecoveryActions"));
   assert.ok(indexSource.includes("再読み込みして再試行"));
   assert.ok(indexSource.includes("読み込み済みの画面を表示"));
-  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.57";'));
-  assert.ok(indexSource.includes("const BUILD_REVISION = 57"));
+  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.58";'));
+  assert.ok(indexSource.includes("const BUILD_REVISION = 58"));
 });
 
 test("BR46 Integrated LUFS measurement and optional normalization are wired", () => {
@@ -5369,16 +5371,53 @@ test("Bluetooth output change pauses media, clears playback intent, and only unb
   assert.match(outputSource, /再生ボタンで再開できます/);
 });
  
-test("BR55 Android default sinkchange triggers safe routing refresh and recovers stale default block", () => {
+test("BR58 Android default sinkchange only recovers an identified external default output", () => {
   assert.match(audioSource, /isDefaultSink = sinkId === "" \|\| sinkId === "default"/);
   assert.match(audioSource, /__musicPlayerAppSinkChangeRequestPending === true[\s\S]*?Date\.now\(\) - appSinkChangeAtMs < 1500/);
   assert.match(audioSource, /__musicPlayerDefaultSinkChangePending = true[\s\S]*?dispatchEvent\(new Event\("devicechange"\)\)/);
   assert.match(outputSource, /const defaultSinkChangePending = window\.__musicPlayerDefaultSinkChangePending === true/);
   assert.match(outputSource, /audioContextDefaultSinkConfirmed = defaultSinkChangePending[\s\S]*?!isMultipleOutputEnabled\(\)[\s\S]*?audioCtx\?\.sinkId === ""/);
-  assert.match(outputSource, /\(!wasBlockedBeforeChange \|\| audioContextDefaultSinkConfirmed\)/);
-  assert.match(outputSource, /await setMainOutputDevice\("", \{ failClosed: true \}\)/);
+  assert.match(outputSource, /canRecoverDefaultOutputRoute\(/);
+  assert.doesNotMatch(outputSource, /\(!wasBlockedBeforeChange \|\| audioContextDefaultSinkConfirmed\)/);
+  assert.match(outputSource, /expectedDefaultOutputDeviceId: defaultPhysical\.deviceId/);
+  assert.match(outputSource, /Default output identity changed during routing recovery/);
   assert.match(outputSource, /window\.__musicPlayerDefaultSinkChangePending = false/);
   assert.match(outputSource, /__musicPlayerAppSinkChangeRequestPending = true[\s\S]*?finally[\s\S]*?__musicPlayerAppSinkChangeRequestPending = false/);
+});
+
+test("BR58 default-route recovery policy rejects internal, unknown, unresolved, and explicitly selected outputs", () => {
+  const start = outputSource.indexOf("  function getOutputDevicePriority(");
+  const end = outputSource.indexOf("\n  async function renderOutputDevicePicker", start);
+  assert.ok(start >= 0 && end > start, "default-output recovery policy must exist");
+  const helperSource = outputSource.slice(start, end);
+  const sandbox = {};
+  vm.runInNewContext(helperSource + "\nthis.canRecoverDefaultOutputRoute = canRecoverDefaultOutputRoute;", sandbox);
+  const base = {
+    defaultChanged: true,
+    disconnectedSelectedMainOutputId: "",
+    unresolvedDefaultDeviceChange: false,
+    selectedMainOutputIdBeforeChange: "",
+    multipleOutputEnabled: false,
+    wasBlockedBeforeChange: false,
+    audioContextDefaultSinkConfirmed: false
+  };
+  const bluetooth = { deviceId: "bt-1", label: "Bluetooth Headset" };
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth }), true);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { deviceId: "hdmi-1", label: "HDMI Display Audio" } }), true);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { deviceId: "speaker-1", label: "Built-in Speaker" } }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { deviceId: "unknown-1", label: "Speaker" } }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: null }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { deviceId: "default", label: "Bluetooth" } }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth, multipleOutputEnabled: true }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth, selectedMainOutputIdBeforeChange: "explicit-1" }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth, disconnectedSelectedMainOutputId: "old-1" }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth, unresolvedDefaultDeviceChange: true }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth, defaultChanged: false }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth, wasBlockedBeforeChange: true }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth, wasBlockedBeforeChange: true, audioContextDefaultSinkConfirmed: true }), true);
+  const guard = outputSource.indexOf("if (options?.expectedDefaultOutputDeviceId)");
+  const unblock = outputSource.indexOf("state.speakerSettings.outputRoutingBlocked = false", guard);
+  assert.ok(guard >= 0 && unblock > guard, "post-switch default identity must be checked before unblocking");
 });
 
 test("BR57 file import uses timer-task yields instead of animation-frame waits", () => {
