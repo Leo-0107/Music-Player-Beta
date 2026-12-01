@@ -759,23 +759,21 @@
     try {
       raw = localStorage.getItem(k);
     } catch {
-      return { ...fallback, outputRoutingBlocked: true };
+      return { ...fallback, outputRoutingBlocked: false };
     }
-    if (raw === null || raw === "") return { ...fallback };
+    if (raw === null || raw === "") return { ...fallback, outputRoutingBlocked: false };
     let stored;
     try {
       stored = JSON.parse(raw);
     } catch {
-      return { ...fallback, outputRoutingBlocked: true };
+      return { ...fallback, outputRoutingBlocked: false };
     }
-    if (!isPlainObject(stored)) return { ...fallback, outputRoutingBlocked: true };
+    if (!isPlainObject(stored)) return { ...fallback, outputRoutingBlocked: false };
 
     const settings = { ...fallback, ...stored };
-    if (Object.prototype.hasOwnProperty.call(stored, "outputRoutingBlocked")) {
-      settings.outputRoutingBlocked = typeof stored.outputRoutingBlocked === "boolean"
-        ? stored.outputRoutingBlocked
-        : true;
-    }
+    // A prior route-resolution failure must not persist as a global mute.
+    // The actual sink is verified by the runtime routing initialization.
+    settings.outputRoutingBlocked = false;
     if (typeof stored.multipleOutputEnabled !== "boolean") settings.multipleOutputEnabled = fallback.multipleOutputEnabled;
     if (typeof stored.mainEnabled !== "boolean") settings.mainEnabled = fallback.mainEnabled;
     if (typeof stored.autoDelayEnabled !== "boolean") settings.autoDelayEnabled = fallback.autoDelayEnabled;
