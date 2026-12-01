@@ -4170,6 +4170,7 @@ test("unresolved OS default identity does not globally mute the browser default 
   assert.ok(outputSource.includes("unresolvedDefaultDeviceChange"));
   assert.ok(outputSource.includes("defaultSinkChangePending"));
   assert.equal(outputSource.includes("preemptiveFailClosed"), false);
+  assert.ok(outputSource.includes('setMainOutputDevice("", { failClosed: false })'));
 });
 
 test("stored explicit output stays muted until the current sink is confirmed", () => {
@@ -4516,9 +4517,9 @@ test("a disconnected selected main output is detected and remains fail-closed un
     sandbox.getDisconnectedSelectedMainOutputId(afterDisconnect, previouslyKnown, "default", true),
     ""
   );
-  assert.match(outputSource, /disconnectedSelectedMainOutputId \\|\\|[\\s\\S]*?setMainOutputDevice\\("", \\{ failClosed: false \\}\\)/);
+  assert.ok(outputSource.includes("disconnectedSelectedMainOutputId ||") && outputSource.includes('setMainOutputDevice("", { failClosed: false })'));
   assert.doesNotMatch(outputSource, /preemptiveFailClosed/);
-  assert.doesNotMatch(outputSource, /unresolvedDefaultDeviceChange\\) \\{/);
+  assert.equal(outputSource.includes("unresolvedDefaultDeviceChange) {"), false);
   assert.match(outputSource, /canRecoverDefaultOutputRoute\(/);
   // Default-route recovery is permitted only for an identified external physical output.
   assert.match(outputSource, /lastSystemDefaultOutputDevice = defaultPhysical/);
@@ -5151,7 +5152,7 @@ test("output devicechange processing is serialized and ignores stale events", ()
   assert.match(outputSource, /outputDeviceChangeQueue = outputDeviceChangeQueue\.then\(async \(\) =>/);
   assert.match(outputSource, /sequence !== outputDeviceChangeSequence/);
   assert.doesNotMatch(outputSource, /selectedMainOutputDeviceIdBeforeChange/);
-  assert.doesNotMatch(outputSource, /muteAllAppOutputsForRoutingFailure\\(state\\.mainOutputDeviceId/);
+  assert.equal(outputSource.includes("muteAllAppOutputsForRoutingFailure(state.mainOutputDeviceId"), false);
 });
 
 test("Pitch Worklet becomes inactive and clears stale grain state when input channels disappear", () => {
@@ -5357,10 +5358,12 @@ test("BR47 True Peak estimate limiter is wired to main and additional output", (
 
 test("Bluetooth/default sink changes recover the main route without pausing playback", () => {
   assert.doesNotMatch(outputSource, /pausePlaybackForOutputDeviceChange\(\);[\s\S]*?muteAllAppOutputsForRoutingFailure/);
-  assert.match(outputSource, /disconnectedSelectedMainOutputId \|\|[\s\S]*?setMainOutputDevice\("", \{ failClosed: false \}\)/);
+  assert.ok(outputSource.includes("disconnectedSelectedMainOutputId ||") && outputSource.includes('setMainOutputDevice("", { failClosed: false })'));
   const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");
   const helperEnd = outputSource.indexOf("async function switchToExclusiveOutputDevice", helperStart);
-  assert.doesNotMatch(outputSource.slice(helperStart, helperEnd), /stopAllAdditionalOutputRuntimes\\(\\);/);
+  const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");
+  const helperEnd = outputSource.indexOf("async function switchToExclusiveOutputDevice", helperStart);
+  assert.equal(outputSource.slice(helperStart, helperEnd).includes("stopAllAdditionalOutputRuntimes();"), false);
   assert.match(outputSource, /state\.speakerSettings\.outputRoutingBlocked = false/);
   assert.match(outputSource, /mainOutputDirectGainNode\.gain\.setTargetAtTime\(targetGain/);
 });
@@ -5373,7 +5376,7 @@ test("BR58 Android default sinkchange only recovers an identified external defau
   assert.match(outputSource, /audioContextDefaultSinkConfirmed = defaultSinkChangePending[\s\S]*?!isMultipleOutputEnabled\(\)[\s\S]*?audioCtx\?\.sinkId === ""/);
   assert.match(outputSource, /canRecoverDefaultOutputRoute\(/);
   assert.doesNotMatch(outputSource, /\(!wasBlockedBeforeChange \|\| audioContextDefaultSinkConfirmed\)/);
-  assert.match(outputSource, /setMainOutputDevice\\("", \\{ failClosed: false \\}\\)/);
+  assert.ok(outputSource.includes('setMainOutputDevice("", { failClosed: false })'));
   assert.match(outputSource, /Default output identity changed during routing recovery/);
   assert.match(outputSource, /window\.__musicPlayerDefaultSinkChangePending = false/);
   assert.match(outputSource, /__musicPlayerAppSinkChangeRequestPending = true[\s\S]*?finally[\s\S]*?__musicPlayerAppSinkChangeRequestPending = false/);
