@@ -4168,7 +4168,8 @@ test("unresolved OS default identity does not globally mute the browser default 
   assert.ok(outputSource.includes("hadOutputDeviceBaseline"));
   assert.ok(outputSource.includes("!hadOutputDeviceBaseline || lastSystemDefaultOutputIdentityUnresolved"));
   assert.ok(outputSource.includes("unresolvedDefaultDeviceChange"));
-  assert.ok(outputSource.includes("defaultSinkChangePending"));\n  assert.equal(outputSource.includes("preemptiveFailClosed"), false);
+  assert.ok(outputSource.includes("defaultSinkChangePending"));
+  assert.equal(outputSource.includes("preemptiveFailClosed"), false);
 });
 
 test("stored explicit output stays muted until the current sink is confirmed", () => {
@@ -5357,7 +5358,9 @@ test("BR47 True Peak estimate limiter is wired to main and additional output", (
 test("Bluetooth/default sink changes recover the main route without pausing playback", () => {
   assert.doesNotMatch(outputSource, /pausePlaybackForOutputDeviceChange\(\);[\s\S]*?muteAllAppOutputsForRoutingFailure/);
   assert.match(outputSource, /disconnectedSelectedMainOutputId \|\|[\s\S]*?setMainOutputDevice\("", \{ failClosed: false \}\)/);
-  const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");\n  const helperEnd = outputSource.indexOf("async function switchToExclusiveOutputDevice", helperStart);\n  assert.doesNotMatch(outputSource.slice(helperStart, helperEnd), /stopAllAdditionalOutputRuntimes\\(\\);/);
+  const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");
+  const helperEnd = outputSource.indexOf("async function switchToExclusiveOutputDevice", helperStart);
+  assert.doesNotMatch(outputSource.slice(helperStart, helperEnd), /stopAllAdditionalOutputRuntimes\\(\\);/);
   assert.match(outputSource, /state\.speakerSettings\.outputRoutingBlocked = false/);
   assert.match(outputSource, /mainOutputDirectGainNode\.gain\.setTargetAtTime\(targetGain/);
 });
