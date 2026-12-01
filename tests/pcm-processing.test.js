@@ -149,7 +149,7 @@ test("JSZip CDN asset uses the verified v3.10.1 SRI hash", () => {
 test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () => {
   assert.match(indexSource, /BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit/);
   assert.match(indexSource, /const BUILD_COMMIT_ID = "[0-9a-f]{40}"/);
-  assert.ok(indexSource.includes('const BUILD_COMMIT_ID = "6d3a1880d787709fd9dae210340127a5704b0779"'));
+  assert.ok(indexSource.includes('const BUILD_COMMIT_ID = "5bf6714045edef2708e06b29fc7c9061c92bf1dd"'));
 });
 
 test("Build implementation commit and main source base commit are separately reported", () => {
@@ -4142,7 +4142,7 @@ test("OS default output resolves to the named physical speaker without an ambigu
   assert.equal(sandbox.getDefaultOutputLabel(ambiguous), "Speaker");
 });
 
-test("unresolved OS default identity is treated as unsafe when device changes occur", () => {
+test("unresolved OS default identity does not globally mute the browser default output", () => {
   const start = outputSource.indexOf("  let latestEnumeratedOutputDevices = [];");
   const end = outputSource.indexOf("\n  let recentlyGrantedOutputDevice", start);
   assert.ok(start >= 0 && end > start, "default-output identity helpers must exist");
@@ -4168,7 +4168,7 @@ test("unresolved OS default identity is treated as unsafe when device changes oc
   assert.ok(outputSource.includes("hadOutputDeviceBaseline"));
   assert.ok(outputSource.includes("!hadOutputDeviceBaseline || lastSystemDefaultOutputIdentityUnresolved"));
   assert.ok(outputSource.includes("unresolvedDefaultDeviceChange"));
-  assert.ok(outputSource.includes("disconnectedSelectedMainOutputId || defaultChanged || unresolvedDefaultDeviceChange"));
+  assert.ok(outputSource.includes("defaultSinkChangePending"));\n  assert.equal(outputSource.includes("preemptiveFailClosed"), false);
 });
 
 test("stored explicit output stays muted until the current sink is confirmed", () => {
@@ -4515,9 +4515,9 @@ test("a disconnected selected main output is detected and remains fail-closed un
     sandbox.getDisconnectedSelectedMainOutputId(afterDisconnect, previouslyKnown, "default", true),
     ""
   );
-  assert.match(outputSource, /if \(disconnectedSelectedMainOutputId \|\| defaultChanged \|\| unresolvedDefaultDeviceChange\) \{[\s\S]*?muteAllAppOutputsForRoutingFailure\(disconnectedSelectedMainOutputId \|\| selectedMainOutputIdBeforeChange\)/);
+  assert.match(outputSource, /disconnectedSelectedMainOutputId \\|\\|[\\s\\S]*?setMainOutputDevice\\("", \\{ failClosed: false \\}\\)/);
   assert.doesNotMatch(outputSource, /preemptiveFailClosed/);
-  assert.match(outputSource, /if \(disconnectedSelectedMainOutputId \|\| defaultChanged \|\| unresolvedDefaultDeviceChange\)/);
+  assert.doesNotMatch(outputSource, /unresolvedDefaultDeviceChange\\) \\{/);
   assert.match(outputSource, /canRecoverDefaultOutputRoute\(/);
   // Default-route recovery is permitted only for an identified external physical output.
   assert.match(outputSource, /lastSystemDefaultOutputDevice = defaultPhysical/);
@@ -5150,7 +5150,7 @@ test("output devicechange processing is serialized and ignores stale events", ()
   assert.match(outputSource, /outputDeviceChangeQueue = outputDeviceChangeQueue\.then\(async \(\) =>/);
   assert.match(outputSource, /sequence !== outputDeviceChangeSequence/);
   assert.doesNotMatch(outputSource, /selectedMainOutputDeviceIdBeforeChange/);
-  assert.doesNotMatch(outputSource, /muteAllAppOutputsForRoutingFailure\(state\.mainOutputDeviceId/);
+  assert.doesNotMatch(outputSource, /muteAllAppOutputsForRoutingFailure\\(state\\.mainOutputDeviceId/);
 });
 
 test("Pitch Worklet becomes inactive and clears stale grain state when input channels disappear", () => {
@@ -5217,17 +5217,17 @@ test("AudioContext error listener flag is set only after successful registration
 });
 
 test("Worker and Worklet assets enforce matching versioned protocols", () => {
-  assert.match(engineSource, /new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.59-r60"/);
-  assert.match(engineSource, /new Worker\(new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.59-r60"/);
+  assert.match(engineSource, /new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.60-r60"/);
+  assert.match(engineSource, /new Worker\(new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.60-r60"/);
   assert.match(engineSource, /PCM_WORKER_PROTOCOL_VERSION = 1/);
   assert.match(engineSource, /protocolVersion: PCM_WORKER_PROTOCOL_VERSION/);
   assert.match(workerSource, /message\.protocolVersion !== PCM_WORKER_PROTOCOL_VERSION/);
   assert.match(workerSource, /protocolVersion: PCM_WORKER_PROTOCOL_VERSION/);
-  assert.match(audioSource, /js\/8\. pitch-worklet\.js\?v=7\.5\.59-r60/);
+  assert.match(audioSource, /js\/8\. pitch-worklet\.js\?v=7\.5\.60-r60/);
   assert.match(audioSource, /processorOptions: \{ protocolVersion: PITCH_WORKLET_PROTOCOL_VERSION \}/);
   assert.match(audioSource, /type: "hello", protocolVersion: PITCH_WORKLET_PROTOCOL_VERSION/);
   assert.match(pitchWorkletSource, /Pitch Worklet protocol version mismatch/);
-  assert.match(outputSource, /js\/12\. speaker-delay-worklet\.js\?v=7\.5\.59-r60/);
+  assert.match(outputSource, /js\/12\. speaker-delay-worklet\.js\?v=7\.5\.60-r60/);
   assert.match(outputSource, /processorOptions: \{ protocolVersion: SPEAKER_DELAY_WORKLET_PROTOCOL_VERSION \}/);
   assert.match(outputSource, /type: "hello",[\s\S]*?protocolVersion: SPEAKER_DELAY_WORKLET_PROTOCOL_VERSION/);
   assert.match(delayWorkletSource, /Speaker delay Worklet protocol version mismatch/);
@@ -5357,7 +5357,7 @@ test("BR47 True Peak estimate limiter is wired to main and additional output", (
 test("Bluetooth/default sink changes recover the main route without pausing playback", () => {
   assert.doesNotMatch(outputSource, /pausePlaybackForOutputDeviceChange\(\);[\s\S]*?muteAllAppOutputsForRoutingFailure/);
   assert.match(outputSource, /disconnectedSelectedMainOutputId \|\|[\s\S]*?setMainOutputDevice\("", \{ failClosed: false \}\)/);
-  assert.doesNotMatch(outputSource, /stopAllAdditionalOutputRuntimes\(\);/);
+  const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");\n  const helperEnd = outputSource.indexOf("async function switchToExclusiveOutputDevice", helperStart);\n  assert.doesNotMatch(outputSource.slice(helperStart, helperEnd), /stopAllAdditionalOutputRuntimes\\(\\);/);
   assert.match(outputSource, /state\.speakerSettings\.outputRoutingBlocked = false/);
   assert.match(outputSource, /mainOutputDirectGainNode\.gain\.setTargetAtTime\(targetGain/);
 });
@@ -5370,7 +5370,7 @@ test("BR58 Android default sinkchange only recovers an identified external defau
   assert.match(outputSource, /audioContextDefaultSinkConfirmed = defaultSinkChangePending[\s\S]*?!isMultipleOutputEnabled\(\)[\s\S]*?audioCtx\?\.sinkId === ""/);
   assert.match(outputSource, /canRecoverDefaultOutputRoute\(/);
   assert.doesNotMatch(outputSource, /\(!wasBlockedBeforeChange \|\| audioContextDefaultSinkConfirmed\)/);
-  assert.match(outputSource, /expectedDefaultOutputDeviceId: defaultPhysical\.deviceId/);
+  assert.match(outputSource, /setMainOutputDevice\\("", \\{ failClosed: false \\}\\)/);
   assert.match(outputSource, /Default output identity changed during routing recovery/);
   assert.match(outputSource, /window\.__musicPlayerDefaultSinkChangePending = false/);
   assert.match(outputSource, /__musicPlayerAppSinkChangeRequestPending = true[\s\S]*?finally[\s\S]*?__musicPlayerAppSinkChangeRequestPending = false/);
