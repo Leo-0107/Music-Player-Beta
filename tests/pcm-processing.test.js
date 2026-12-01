@@ -243,8 +243,8 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-webkit-slider-thumb\s*\{[^}]*background:\s*transparent;/);
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-moz-range-thumb\s*\{[^}]*background:\s*transparent;/);
   assert.ok(indexSource.includes('<title>Music Player v7.5.58</title>'));
-  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.58";'));
-  assert.ok(indexSource.includes("const BUILD_REVISION = 58"));
+  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.59";'));
+  assert.ok(indexSource.includes("const BUILD_REVISION = 59"));
   assert.ok(indexSource.includes("temporary-load-dummy"));
   // The artwork placeholder and application diagnostics share the same BR.
   assert.match(indexSource, /\.fileLoadProgress\s*\{[^}]*position:\s*fixed/);
@@ -253,7 +253,7 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.match(indexSource, /right:max\(10px,env\(safe-area-inset-right,0px\)\)/);
   assert.ok(librarySource.includes("miniPlayerEl?.getBoundingClientRect().top"));
   assert.ok(librarySource.includes("new ResizeObserver(syncProgressPosition)"));
-  assert.ok(audioSource.includes("const BUILD_REVISION = 58;"));
+  assert.ok(audioSource.includes("const BUILD_REVISION = 59;"));
   assert.ok(manifestSource.includes("Music Player v7.5.58"));
   assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.58-r58'));
   assert.ok(indexSource.includes("7.5.58-r58"));
@@ -5315,7 +5315,7 @@ test("C6-14 Vercel config sets Permissions-Policy response header", () => {
 test("BR47 True Peak ScriptProcessor uses a larger block to reduce callback frequency", () => {
   assert.match(audioSource, /createScriptProcessor\(callbackFrames, 2, 2\)/);
   assert.match(audioSource, /const lookaheadFrames = 128/);
-  assert.match(audioSource, /const BUILD_REVISION = 58;/);
+  assert.match(audioSource, /const BUILD_REVISION = 59;/);
 });
 
 test("button-origin vertical touch gestures retain browser pan behavior", () => {
@@ -5327,8 +5327,8 @@ test("BR49 startup watchdog offers retry and continue actions", () => {
   assert.ok(indexSource.includes("startupRecoveryActions"));
   assert.ok(indexSource.includes("再読み込みして再試行"));
   assert.ok(indexSource.includes("読み込み済みの画面を表示"));
-  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.58";'));
-  assert.ok(indexSource.includes("const BUILD_REVISION = 58"));
+  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.59";'));
+  assert.ok(indexSource.includes("const BUILD_REVISION = 59"));
 });
 
 test("BR46 Integrated LUFS measurement and optional normalization are wired", () => {
@@ -5428,4 +5428,43 @@ test("BR57 file import uses timer-task yields instead of animation-frame waits",
   const importSource = librarySource.slice(start, end);
   assert.match(importSource, /setTimeout\(resolve, 0\)/);
   assert.doesNotMatch(importSource, /requestAnimationFrame\(resolve\)/);
+});
+
+test("BR59 output routing diagnostics record privacy-safe sink, policy, enumeration, recovery, and switch outcomes", () => {
+  assert.match(outputSource, /function getAudioSinkKind\(target\)/);
+  assert.match(outputSource, /function getSpeakerSelectionPolicyState\(\)/);
+  assert.match(outputSource, /function recordOutputRoutingDiagnostic\(eventName, details = \{\}\)/);
+  assert.match(outputSource, /function summarizeOutputEnumeration\(outputs\)/);
+  assert.match(outputSource, /defaultIdentityResolved: !!defaultPhysical/);
+  assert.match(outputSource, /permissionsPolicy: getSpeakerSelectionPolicyState\(\)/);
+  assert.match(outputSource, /lastSetMainResult: "success"/);
+  assert.match(outputSource, /lastSetMainResult: "failure"/);
+  assert.match(outputSource, /lastSetMainErrorName/);
+  assert.match(outputSource, /canRecoverDefaultOutput/);
+  assert.match(outputSource, /deviceChangeEventCount/);
+  assert.match(outputSource, /deviceChangeProcessedCount/);
+  assert.match(outputSource, /outputRouteEnvironment/);
+  assert.match(outputSource, /audioContextSinkKind: getAudioSinkKind\(audioCtx\)/);
+  assert.match(outputSource, /bridgeSinkKind: getAudioSinkKind\(outputBridgeAudio\)/);
+  const start = outputSource.indexOf("  function getAudioSinkKind(target)");
+  const end = outputSource.indexOf("  function summarizeOutputEnumeration", start);
+  assert.ok(start >= 0 && end > start);
+  const helperSource = outputSource.slice(start, end);
+  const sandbox = {
+    window: {},
+    document: { permissionsPolicy: { allowsFeature: name => name === "speaker-selection" } },
+    Date
+  };
+  vm.runInNewContext(helperSource + "\nthis.getAudioSinkKind = getAudioSinkKind; this.getSpeakerSelectionPolicyState = getSpeakerSelectionPolicyState; this.recordOutputRoutingDiagnostic = recordOutputRoutingDiagnostic;", sandbox);
+  assert.equal(sandbox.getAudioSinkKind(null), "unavailable");
+  assert.equal(sandbox.getAudioSinkKind({}), "unsupported");
+  assert.equal(sandbox.getAudioSinkKind({ sinkId: "" }), "default");
+  assert.equal(sandbox.getAudioSinkKind({ sinkId: "default" }), "default");
+  assert.equal(sandbox.getAudioSinkKind({ sinkId: "private-device-id" }), "explicit");
+  assert.equal(sandbox.getAudioSinkKind({ sinkId: { type: "none" } }), "none");
+  assert.equal(sandbox.getSpeakerSelectionPolicyState(), "allowed");
+  sandbox.recordOutputRoutingDiagnostic("devicechange-event", { outputRoutingBlockedAtEvent: true });
+  assert.equal(sandbox.window.__musicPlayerOutputRoutingDiagnostics.deviceChangeEventCount, 1);
+  assert.equal(sandbox.window.__musicPlayerOutputRoutingDiagnostics.outputRoutingBlockedAtEvent, true);
+  assert.equal(JSON.stringify(sandbox.window.__musicPlayerOutputRoutingDiagnostics).includes("private-device-id"), false);
 });

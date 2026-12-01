@@ -33,6 +33,64 @@
     }
   }
 
+  function getAudioSinkKind(target) {
+    if (!target) return "unavailable";
+    try {
+      if (!("sinkId" in target)) return "unsupported";
+      const sinkId = target.sinkId;
+      if (sinkId && typeof sinkId === "object") return sinkId.type === "none" ? "none" : "object";
+      if (typeof sinkId !== "string") return "unknown";
+      return !sinkId || sinkId === "default" ? "default" : "explicit";
+    } catch (error) {
+      return "unavailable";
+    }
+  }
+
+  function getSpeakerSelectionPolicyState() {
+    const policy = document.permissionsPolicy || document.featurePolicy;
+    if (!policy || typeof policy.allowsFeature !== "function") return "unsupported";
+    try {
+      return policy.allowsFeature("speaker-selection") ? "allowed" : "blocked";
+    } catch (error) {
+      return "unknown";
+    }
+  }
+
+  function recordOutputRoutingDiagnostic(eventName, details = {}) {
+    const diagnostics = window.__musicPlayerOutputRoutingDiagnostics || {
+      deviceChangeEventCount: 0,
+      deviceChangeProcessedCount: 0,
+      enumerationCount: 0,
+      setMainAttemptCount: 0
+    };
+    if (eventName === "devicechange-event") diagnostics.deviceChangeEventCount++;
+    if (eventName === "devicechange-processed") diagnostics.deviceChangeProcessedCount++;
+    if (eventName.startsWith("enumeration")) diagnostics.enumerationCount++;
+    if (eventName === "set-main-start") diagnostics.setMainAttemptCount++;
+    Object.assign(diagnostics, details);
+    diagnostics.lastEvent = eventName;
+    diagnostics.lastAtMs = Date.now();
+    window.__musicPlayerOutputRoutingDiagnostics = diagnostics;
+    return diagnostics;
+  }
+
+  function summarizeOutputEnumeration(outputs) {
+    const defaultAlias = outputs.find(device => device?.kind === "audiooutput" && device.deviceId === "default");
+    const defaultPhysical = getDefaultPhysicalOutput(outputs);
+    const physicalOutputs = outputs.filter(device =>
+      device?.kind === "audiooutput" && device.deviceId && device.deviceId !== "default"
+    );
+    return {
+      outputDeviceCount: outputs.length,
+      physicalOutputCount: physicalOutputs.length,
+      defaultAliasPresent: !!defaultAlias,
+      defaultIdentityResolved: !!defaultPhysical,
+      defaultIdentityUnresolved: isDefaultOutputIdentityUnresolved(outputs),
+      defaultLabelPresent: !!String(defaultAlias?.label || "").trim(),
+      defaultLooksExternal: !!defaultPhysical && getOutputDevicePriority(defaultPhysical) === 0
+    };
+  }
+
   function isMultipleOutputEnabled() {
     return state.speakerSettings?.multipleOutputEnabled === true;
   }
@@ -351,7 +409,7 @@
       if (audioCtx.audioWorklet && typeof AudioWorkletNode === "function") {
         try {
           if (!audioCtx._musicPlayerSpeakerDelayWorkletLoaded) {
-            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.58-r58", document.baseURI).href);
+            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.59-r59", document.baseURI).href);
             audioCtx._musicPlayerSpeakerDelayWorkletLoaded = true;
           }
           captureNode = new AudioWorkletNode(audioCtx, "speaker-delay-capture", {
@@ -964,12 +1022,22 @@
       }
 
       latestEnumeratedOutputDevices = outputs.slice();
+      recordOutputRoutingDiagnostic("enumeration", {
+        ...summarizeOutputEnumeration(outputs),
+        permissionsPolicy: getSpeakerSelectionPolicyState(),
+        lastEnumerationErrorName: null
+      });
       return outputs;
     } catch (e) {
       const fallbackOutputs = recentlyGrantedOutputDevice?.deviceId && Date.now() < recentlyGrantedOutputDeviceUntil
         ? [recentlyGrantedOutputDevice]
         : [];
       latestEnumeratedOutputDevices = fallbackOutputs.slice();
+      recordOutputRoutingDiagnostic("enumeration-failed", {
+        ...summarizeOutputEnumeration(fallbackOutputs),
+        permissionsPolicy: getSpeakerSelectionPolicyState(),
+        lastEnumerationErrorName: e?.name ? String(e.name).slice(0, 80) : "UnknownError"
+      });
       return fallbackOutputs;
     }
   }
@@ -1139,6 +1207,20 @@
       right: currentRightVolumeTarget,
       delayMs: getMainOutputDelay()
     };
+    const routeAttempt = mainOutputUsesNativeDestination && !normalized
+      ? "native-default"
+      : typeof audioCtx?.setSinkId === "function"
+        ? "audio-context-setSinkId"
+        : outputBridgeAudio && typeof outputBridgeAudio.setSinkId === "function"
+          ? "media-element-setSinkId"
+          : "unsupported";
+    recordOutputRoutingDiagnostic("set-main-start", {
+      requestedSinkKind: normalized ? "explicit" : "default",
+      previousSinkKind: mainOutputUsesDirectSink ? getAudioSinkKind(audioCtx) : getAudioSinkKind(outputBridgeAudio),
+      routeAttempt,
+      wasBlockedBeforeAttempt: state.speakerSettings?.outputRoutingBlocked === true,
+      audioContextStateBeforeAttempt: audioCtx?.state || "unavailable"
+    });
 
     try {
       await runOutputTransition(async () => {
@@ -1268,9 +1350,27 @@
       await updateOutputDeviceName();
       renderAdditionalOutputSpeakers();
       renderOutputDevicePicker();
+      recordOutputRoutingDiagnostic("set-main-success", {
+        lastSetMainResult: "success",
+        lastSetMainRoute: routeAttempt,
+        outputRoutingBlockedAfterAttempt: state.speakerSettings?.outputRoutingBlocked === true,
+        audioContextSinkKindAfterAttempt: getAudioSinkKind(audioCtx),
+        bridgeSinkKindAfterAttempt: getAudioSinkKind(outputBridgeAudio),
+        directGainAfterAttempt: Number.isFinite(Number(mainOutputDirectGainNode?.gain?.value))
+          ? Number(mainOutputDirectGainNode.gain.value) : null,
+        bridgePausedAfterAttempt: outputBridgeAudio ? !!outputBridgeAudio.paused : null,
+        audioContextStateAfterAttempt: audioCtx?.state || "unavailable"
+      });
       return true;
     } catch (e) {
       if (options?.failClosed === true) {
+        recordOutputRoutingDiagnostic("set-main-failure", {
+          lastSetMainResult: "failure",
+          lastSetMainRoute: routeAttempt,
+          lastSetMainErrorName: e?.name ? String(e.name).slice(0, 80) : "UnknownError",
+          failClosedRequested: true,
+          outputRoutingBlockedAfterAttempt: state.speakerSettings?.outputRoutingBlocked === true
+        });
         muteAllAppOutputsForRoutingFailure(normalized);
         toast("出力先を確定できなかったため、音漏れ防止のためアプリの音声出力を停止しました");
         renderAdditionalOutputSpeakers();
@@ -1301,6 +1401,15 @@
       } else if (outputBridgeAudio?.sinkId === "") {
         state.mainOutputDeviceId = "";
       }
+      recordOutputRoutingDiagnostic("set-main-failure", {
+        lastSetMainResult: "failure",
+        lastSetMainRoute: routeAttempt,
+        lastSetMainErrorName: e?.name ? String(e.name).slice(0, 80) : "UnknownError",
+        failClosedRequested: false,
+        outputRoutingBlockedAfterAttempt: state.speakerSettings?.outputRoutingBlocked === true,
+        audioContextSinkKindAfterAttempt: getAudioSinkKind(audioCtx),
+        bridgeSinkKindAfterAttempt: getAudioSinkKind(outputBridgeAudio)
+      });
       if (e?.name === "NotAllowedError") {
         toast("この出力機器を選ぶには、ブラウザの機器選択許可が必要です。「ブラウザの機器選択を許可」を押してください。");
       } else if (e?.name === "NotFoundError") {
@@ -2728,6 +2837,11 @@
   if (navigator.mediaDevices?.addEventListener) {
     navigator.mediaDevices.addEventListener("devicechange", () => {
       const sequence = ++outputDeviceChangeSequence;
+      recordOutputRoutingDiagnostic("devicechange-event", {
+        defaultSinkChangePending: window.__musicPlayerDefaultSinkChangePending === true,
+        outputRoutingBlockedAtEvent: state.speakerSettings?.outputRoutingBlocked === true,
+        documentVisibleAtEvent: document.visibilityState === "visible"
+      });
       if (outputDeviceChangeOriginalBlocked === null) {
         outputDeviceChangeOriginalBlocked = state.speakerSettings?.outputRoutingBlocked === true;
       }
@@ -2749,6 +2863,9 @@
       }
       if (document.visibilityState !== "visible") {
         pendingOutputDeviceRefresh = true;
+        recordOutputRoutingDiagnostic("devicechange-deferred-hidden", {
+          pendingOutputDeviceRefresh: true
+        });
         return;
       }
 
@@ -2757,6 +2874,12 @@
         if (sequence !== outputDeviceChangeSequence) return;
         const outputs = await enumerateAudioOutputs();
         if (sequence !== outputDeviceChangeSequence) return;
+        recordOutputRoutingDiagnostic("devicechange-processing", {
+          ...summarizeOutputEnumeration(outputs),
+          permissionsPolicy: getSpeakerSelectionPolicyState(),
+          audioContextSinkKind: getAudioSinkKind(audioCtx),
+          bridgeSinkKind: getAudioSinkKind(outputBridgeAudio)
+        });
 
         const disconnectedSelectedMainOutputId = getDisconnectedSelectedMainOutputId(
           outputs,
@@ -2800,6 +2923,18 @@
           wasBlockedBeforeChange,
           audioContextDefaultSinkConfirmed,
           defaultPhysicalOutput: defaultPhysical
+        });
+        recordOutputRoutingDiagnostic("recovery-decision", {
+          defaultChanged,
+          selectedOutputDisconnected: !!disconnectedSelectedMainOutputId,
+          unresolvedDefaultDeviceChange,
+          selectedMainOutputExplicitBeforeChange: !!selectedMainOutputIdBeforeChange,
+          multipleOutputEnabled: isMultipleOutputEnabled(),
+          wasBlockedBeforeChange,
+          audioContextDefaultSinkConfirmed,
+          defaultIdentityResolved: !!defaultPhysical,
+          defaultLooksExternal: !!defaultPhysical && getOutputDevicePriority(defaultPhysical) === 0,
+          canRecoverDefaultOutput
         });
 
         if (disconnectedSelectedMainOutputId || defaultChanged || unresolvedDefaultDeviceChange) {
@@ -2856,6 +2991,11 @@
           renderAdditionalOutputSpeakers();
           if (defaultSinkChangePending) window.__musicPlayerDefaultSinkChangePending = false;
           outputDeviceChangeOriginalBlocked = null;
+          recordOutputRoutingDiagnostic("devicechange-processed", {
+            outputRoutingBlockedAfterProcessing: state.speakerSettings?.outputRoutingBlocked === true,
+            audioContextSinkKindAfterProcessing: getAudioSinkKind(audioCtx),
+            bridgeSinkKindAfterProcessing: getAudioSinkKind(outputBridgeAudio)
+          });
         }
       }).catch(error => {
         // ルーティング状態が不明な場合は必ず遮断したままにする。
@@ -2864,6 +3004,10 @@
           if (defaultSinkChangePending) window.__musicPlayerDefaultSinkChangePending = false;
           outputDeviceChangeOriginalBlocked = null;
         }
+        recordOutputRoutingDiagnostic("devicechange-processing-failed", {
+          lastDeviceChangeErrorName: error?.name ? String(error.name).slice(0, 80) : "UnknownError",
+          outputRoutingBlockedAfterProcessing: state.speakerSettings?.outputRoutingBlocked === true
+        });
         console.warn("Music Player output device change processing failed:", error);
       });
     });
@@ -2952,6 +3096,19 @@
     const audioContextErrorDiagnostics = window.__musicPlayerAudioContextErrorDiagnostics
       ? { ...window.__musicPlayerAudioContextErrorDiagnostics }
       : { count: 0, lastAtMs: null, lastErrorName: null, lastErrorMessage: null };
+    const outputRoutingDiagnostics = window.__musicPlayerOutputRoutingDiagnostics
+      ? { ...window.__musicPlayerOutputRoutingDiagnostics }
+      : {
+          deviceChangeEventCount: 0,
+          deviceChangeProcessedCount: 0,
+          enumerationCount: 0,
+          setMainAttemptCount: 0
+        };
+    const outputRouteEnvironment = {
+      audioContextSinkKind: getAudioSinkKind(audioCtx),
+      bridgeSinkKind: getAudioSinkKind(outputBridgeAudio),
+      permissionsPolicy: getSpeakerSelectionPolicyState()
+    };
     const apiCapabilities = {
       audioContextSetSinkId: typeof AudioContext !== "undefined" && typeof AudioContext.prototype.setSinkId === "function",
       mediaElementSetSinkId: typeof HTMLMediaElement !== "undefined" && typeof HTMLMediaElement.prototype.setSinkId === "function",
@@ -2961,7 +3118,13 @@
       audioContextSinkChangeListenerInstalled: !!audioCtx?._musicPlayerSinkChangeListenerInstalled,
       audioContextErrorListener: !!audioCtx?._musicPlayerAudioContextErrorListenerInstalled
     };
-    if (!audioCtx) return { available: false, apiCapabilities, audioContextErrorDiagnostics };
+    if (!audioCtx) return {
+      available: false,
+      apiCapabilities,
+      audioContextErrorDiagnostics,
+      outputRouteEnvironment,
+      outputRoutingDiagnostics
+    };
     const baseLatency = Number.isFinite(Number(audioCtx.baseLatency)) ? Number(audioCtx.baseLatency) : null;
     const outputLatency = Number.isFinite(Number(audioCtx.outputLatency)) ? Number(audioCtx.outputLatency) : null;
     const manualDelay = Number(mainDelayNode?.delayTime?.value) || 0;
@@ -2982,6 +3145,8 @@
       available: true,
       apiCapabilities,
       audioContextErrorDiagnostics,
+      outputRouteEnvironment,
+      outputRoutingDiagnostics,
       sampleRate: Number(audioCtx.sampleRate) || null,
       baseLatencyMs: baseLatency == null ? null : Math.round(baseLatency * 1000 * 10) / 10,
       outputLatencyMs: outputLatency == null ? null : Math.round(outputLatency * 1000 * 10) / 10,
