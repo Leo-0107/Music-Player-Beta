@@ -1283,6 +1283,65 @@
 
   window.__musicPlayerRefreshDiagnostics = renderDiagnosticLogList;
 
+  const AUDIO_DIAGNOSTIC_BASELINE_KEY = "mp_audio_diagnostic_baseline_v1";
+  const AUDIO_DIAGNOSTIC_IMPORTANT_PATH = /(?:audioSignal|postLimiterSignal|rms|peak|signalDetected|contextState|playbackIntent|activeLocalPlayback|paused|mainOutput|directGain|outputRoutingBlocked|route|sink|bridge|pcmQueue|underrun|deviceChange|recovery|setMainResult|defaultSinkChangePending|audioContextDefaultSinkConfirmed|canRecoverDefaultOutput|physicalOutputCount|errorCode|readyState|networkState|volume)/i;
+  const AUDIO_DIAGNOSTIC_ALWAYS_PATH = /(?:audioSignal\.(?:contextState|signalDetected|postLimiterSignal\.(?:rms|peak))|playbackStats\.(?:playbackIntent|activeLocalPlayback)|mainOutput\.(?:route|directGain|outputRoutingBlocked)|outputRoutingDiagnostics\.(?:audioContextSinkKind|bridgeSinkKind|lastSetMainResult|canRecoverDefaultOutput)|pcmQueue\.(?:active|underrun))/i;
+
+  function flattenAudioDiagnostic(value, prefix = "", result = {}) {
+    if (value == null || typeof value !== "object") {
+      if (prefix && AUDIO_DIAGNOSTIC_IMPORTANT_PATH.test(prefix)) result[prefix] = value;
+      return result;
+    }
+    if (Array.isArray(value)) {
+      if (prefix && value.length && AUDIO_DIAGNOSTIC_IMPORTANT_PATH.test(prefix)) {
+        result[prefix] = value.length > 8 ? value.slice(-8) : value;
+      }
+      return result;
+    }
+    Object.keys(value).forEach(key => {
+      // Do not export device IDs, names, labels, URLs, or arbitrary track metadata.
+      if (/deviceId|deviceName|label|url|filename|title|songName|trackName|stack/i.test(key)) return;
+      const path = prefix ? prefix + "." + key : key;
+      flattenAudioDiagnostic(value[key], path, result);
+    });
+    return result;
+  }
+
+  function compactAudioDiagnostic(snapshot, previous = null) {
+    const flattened = flattenAudioDiagnostic(snapshot);
+    const keys = Object.keys(flattened).sort();
+    const current = {};
+    keys.slice(0, 64).forEach(key => { current[key] = flattened[key]; });
+    const changed = {};
+    keys.forEach(key => {
+      if (!previous || JSON.stringify(previous[key]) !== JSON.stringify(current[key])) {
+        changed[key] = current[key];
+      }
+    });
+    // Keep a small always-present status set so a diff can be interpreted without
+    // reopening the previous report. Missing fields are intentionally not invented.
+    const status = {};
+    keys.filter(key => AUDIO_DIAGNOSTIC_ALWAYS_PATH.test(key)).slice(0, 12).forEach(key => {
+      status[key] = current[key];
+    });
+    return {
+      mode: previous ? "delta" : "baseline",
+      status,
+      changed,
+      omittedUnchangedCount: previous ? Math.max(0, keys.length - Object.keys(changed).length) : 0,
+      fieldCount: keys.length
+    };
+  }
+
+  function readAudioDiagnosticBaseline() {
+    try {
+      const value = JSON.parse(localStorage.getItem(AUDIO_DIAGNOSTIC_BASELINE_KEY) || "null");
+      return value && typeof value === "object" ? value : null;
+    } catch {
+      return null;
+    }
+  }
+
   function captureAudioDiagnostics() {
     const now = new Date();
     sequence += 1;
@@ -1305,28 +1364,26 @@
     ];
     collectors.forEach(([key, getter]) => {
       try {
-        if (typeof getter !== "function") {
-          snapshot[key] = { available: false, reason: "診断API未初期化" };
-          return;
-        }
+        if (typeof getter !== "function") return;
         const value = getter();
-        snapshot[key] = value == null
-          ? { available: false, reason: "診断値なし" }
-          : JSON.parse(JSON.stringify(value));
-      } catch (error) {
-        snapshot[key] = { available: false, reason: sanitize(error && error.message ? error.message : error) };
-      }
+        if (value != null) snapshot[key] = JSON.parse(JSON.stringify(value));
+      } catch {}
     });
+
+    const previous = readAudioDiagnosticBaseline();
+    const compact = compactAudioDiagnostic(snapshot, previous);
+    const flattened = flattenAudioDiagnostic(snapshot);
+    try { localStorage.setItem(AUDIO_DIAGNOSTIC_BASELINE_KEY, JSON.stringify(flattened)); } catch {}
 
     const record = {
       code: "MP-AUDIO-" + stamp + "-" + String(sequence).padStart(2, "0"),
       category: "音声診断",
       stage: "manual-snapshot",
-      message: "音声状態を手動取得しました（エラーではありません）",
+      message: "音声状態を差分形式で取得しました（エラーではありません）",
       time: now.toISOString(),
       version: APP_VERSION,
       revision: BUILD_REVISION,
-      audioDiagnostics: snapshot
+      audioDiagnostics: compact
     };
     entries.push(record);
     entries = entries.slice(-10);
@@ -1335,39 +1392,44 @@
     return record;
   }
 
+  function summarizeLiveAudioDiagnostics(value) {
+    if (!value) return null;
+    const flat = flattenAudioDiagnostic(value);
+    const result = {};
+    Object.keys(flat).sort().slice(0, 24).forEach(key => { result[key] = flat[key]; });
+    return result;
+  }
+
   function getDiagnosticText() {
     const recent = entries.slice(-5);
     const lines = [
-      "Music Player 診断情報",
-      "診断レポート作成時Version: " + APP_VERSION,
-      "診断レポート作成時BUILD_REVISION: " + BUILD_REVISION,
-      "診断レポート作成時Build implementation commit: " + BUILD_COMMIT_ID,
-      "診断レポート作成時Build source base commit: " + BUILD_SOURCE_BASE_COMMIT_ID,
+      "Music Player 診断情報（差分・要点形式）",
+      "Version: " + APP_VERSION + " / BR: " + BUILD_REVISION,
+      "Build commit: " + BUILD_COMMIT_ID,
+      "Source base: " + BUILD_SOURCE_BASE_COMMIT_ID,
       "Browser: " + sanitize(navigator.userAgent),
       "Page: " + location.pathname,
+      "診断方式: 初回は基準値、以降は変化項目＋短い現在状態。固定情報・不変項目・個人機器識別子は省略。",
       ""
     ];
-    const networkStatus = window.__musicPlayerNetworkStatus;
-    if (networkStatus) lines.push("NetworkStatus: " + networkStatus);
-    const audioSignalDiagnostics = window.__musicPlayerGetAudioSignalDiagnostics?.();
-    if (audioSignalDiagnostics) lines.push("AudioSignal: " + JSON.stringify(audioSignalDiagnostics));
-    const playbackStats = window.__musicPlayerGetPlaybackStats?.();
-    if (playbackStats) lines.push("PlaybackStats: " + JSON.stringify(playbackStats));
-    const youtubePlaybackStats = window.__musicPlayerGetYoutubePlaybackStats?.();
-    if (youtubePlaybackStats) lines.push("YouTubePlayback: " + JSON.stringify(youtubePlaybackStats));
-    const visualizerPerformance = window.__musicPlayerGetVisualizerPerformanceStats?.();
-    if (visualizerPerformance) lines.push("VisualizerPerformance: " + JSON.stringify(visualizerPerformance));
-    const outputLatencyDiagnostics = window.__musicPlayerGetOutputLatencyDiagnostics?.();
-    if (outputLatencyDiagnostics) lines.push("OutputLatency: " + JSON.stringify(outputLatencyDiagnostics));
+    const live = {
+      audioSignal: window.__musicPlayerGetAudioSignalDiagnostics?.(),
+      playbackStats: window.__musicPlayerGetPlaybackStats?.(),
+      youtubePlaybackStats: window.__musicPlayerGetYoutubePlaybackStats?.(),
+      outputLatency: window.__musicPlayerGetOutputLatencyDiagnostics?.()
+    };
+    const liveSummary = summarizeLiveAudioDiagnostics(live);
+    if (liveSummary && Object.keys(liveSummary).length) {
+      lines.push("現在状態（重要項目）: " + JSON.stringify(liveSummary));
+    }
+    if (window.__musicPlayerNetworkStatus) lines.push("Network: " + window.__musicPlayerNetworkStatus);
     lines.push("");
     recent.forEach(entry => {
-      lines.push("[" + entry.time + "] " + entry.code + " ／ エラー発生時BR: " + (entry.revision ?? "不明"));
-      lines.push("アプリ: " + (entry.version || "不明"));
-      lines.push("機能: " + entry.category + " / 段階: " + entry.stage);
-      lines.push("内容: " + entry.message);
+      lines.push("[" + entry.time + "] " + entry.code + " / BR " + (entry.revision ?? "不明"));
+      lines.push(entry.category + " / " + entry.stage + ": " + entry.message);
       if (entry.file) lines.push("場所: " + entry.file + ":" + entry.line + ":" + entry.column);
       if (entry.stack) lines.push("Stack: " + entry.stack);
-      if (entry.audioDiagnostics) lines.push("音声診断snapshot: " + JSON.stringify(entry.audioDiagnostics, null, 2));
+      if (entry.audioDiagnostics) lines.push("音声診断（status／changed）: " + JSON.stringify(entry.audioDiagnostics));
       lines.push("");
     });
     return lines.join("\n");
