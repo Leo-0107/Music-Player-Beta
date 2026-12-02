@@ -154,7 +154,7 @@ test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () =>
 
 test("Build implementation commit and main source base commit are separately reported", () => {
   assert.match(indexSource, /const BUILD_SOURCE_BASE_COMMIT_ID = "[0-9a-f]{40}"/);
-  assert.ok(indexSource.includes('const BUILD_SOURCE_BASE_COMMIT_ID = "5754e790efb636ad63895d416cc199b7c829417f"'));
+  assert.ok(indexSource.includes('const BUILD_SOURCE_BASE_COMMIT_ID = "4cc75b6023341435c58a754f176a755e8c9aa6f0"'));
   assert.match(indexSource, /Build commit: " \+ BUILD_COMMIT_ID/);
   assert.match(indexSource, /Source base: " \+ BUILD_SOURCE_BASE_COMMIT_ID/);
   assert.match(indexSource, /previousBuildId !== BUILD_SOURCE_BASE_COMMIT_ID/);
