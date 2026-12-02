@@ -2900,7 +2900,7 @@
         );
         await rebindStoredOutputRoutes(outputs);
         if (sequence !== outputDeviceChangeSequence) {
-          muteAllAppOutputsForRoutingFailure(state.mainOutputDeviceId || selectedMainOutputIdBeforeChange);
+          // A superseded devicechange result is ignored; do not mute unrelated outputs.
           return;
         }
 
@@ -2953,7 +2953,7 @@
           // A disconnected explicit sink or a real default-route change affects
           // only the main route. Keep playback intent and independent outputs.
           const recovered = await setMainOutputDevice("", { failClosed: false });
-          if (!recovered) muteAllAppOutputsForRoutingFailure("");
+          // If default-route recovery fails, preserve other outputs and playback intent.
           window.__musicPlayerDefaultSinkChangePending = false;
         } else if (isMultipleOutputEnabled() && newlyConnectedOutput) {
           await switchToExclusiveOutputDevice(newlyConnectedOutput, outputs);
