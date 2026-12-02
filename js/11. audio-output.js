@@ -1815,6 +1815,8 @@
     try { window.__musicPlayerPauseYoutubeForOutputDeviceChange?.(); } catch (error) {}
     try { setPlaybackIntent(false); } catch (error) {}
     try { audio.pause(); } catch (error) {}
+    try { updatePlayPauseUI(false); } catch (error) {}
+    try { releaseWakeLock?.(); } catch (error) {}
   }
 
   function muteAllAppOutputsForRoutingFailure(targetDeviceId = state.mainOutputDeviceId || "") {
@@ -2857,6 +2859,13 @@
   if (navigator.mediaDevices?.addEventListener) {
     navigator.mediaDevices.addEventListener("devicechange", () => {
       const sequence = ++outputDeviceChangeSequence;
+      // OS may switch its default output before async enumeration completes. Pause immediately
+      // on devicechange (also while hidden) to avoid audio leaking to a newly connected output.
+      pausePlaybackForOutputDeviceChange();
+      recordOutputRoutingDiagnostic("playback-paused-devicechange-event", {
+        playbackIntentAfterPause: false,
+        pauseReason: "audio-device-change"
+      });
       recordOutputRoutingDiagnostic("devicechange-event", {
         defaultSinkChangePending: window.__musicPlayerDefaultSinkChangePending === true,
         outputRoutingBlockedAtEvent: state.speakerSettings?.outputRoutingBlocked === true,
@@ -2913,16 +2922,6 @@
           : null;
         knownPhysicalOutputDeviceIds = new Set(physicalOutputs.map(device => device.deviceId));
         hasOutputDeviceBaseline = true;
-
-        // 新しい物理出力機器の接続は音漏れ防止のため再生中なら一時停止する。
-        // playback intentをpausedにするため、devicechange後のbackground recoveryで自動再開しない。
-        if (newlyConnectedOutput) {
-          pausePlaybackForOutputDeviceChange();
-          recordOutputRoutingDiagnostic("playback-paused-new-output", {
-            playbackIntentAfterPause: false,
-            pauseReason: "new-output-device-connected"
-          });
-        }
 
         const defaultPhysical = getDefaultPhysicalOutput(outputs);
         const nextDefaultId = defaultPhysical?.deviceId || "";
