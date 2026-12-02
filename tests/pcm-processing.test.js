@@ -5375,20 +5375,21 @@ test("BR47 True Peak estimate limiter is wired to main and additional output", (
   assert.ok(stateSource.includes('truePeakLimiterEnabled: loadBool(STORAGE.truePeakLimiterEnabled, true)'));
 });
 
-test("new output device connection pauses playback while default route recovery remains non-pausing", () => {
+test("devicechange pauses playback synchronously before output enumeration", () => {
   const handlerStart = outputSource.indexOf('navigator.mediaDevices.addEventListener("devicechange"');
   const handlerEnd = outputSource.indexOf('document.addEventListener("visibilitychange"', handlerStart);
   const handlerSource = outputSource.slice(handlerStart, handlerEnd);
-  const pauseConditionIndex = handlerSource.indexOf("if (newlyConnectedOutput)");
-  const recoveryIndex = handlerSource.indexOf("if (disconnectedSelectedMainOutputId ||");
-  assert.ok(pauseConditionIndex >= 0 && recoveryIndex > pauseConditionIndex);
-  assert.match(handlerSource, /pausePlaybackForOutputDeviceChange\(\);/);
+  const pauseIndex = handlerSource.indexOf("pausePlaybackForOutputDeviceChange();");
+  const enumerateIndex = handlerSource.indexOf("const outputs = await enumerateAudioOutputs();");
+  assert.ok(pauseIndex >= 0 && enumerateIndex > pauseIndex);
+  assert.match(handlerSource, /playback-paused-devicechange-event/);
   const pauseHelperStart = outputSource.indexOf("function pausePlaybackForOutputDeviceChange()");
   const pauseHelperEnd = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure", pauseHelperStart);
   const pauseHelper = outputSource.slice(pauseHelperStart, pauseHelperEnd);
   assert.match(pauseHelper, /__musicPlayerPauseYoutubeForOutputDeviceChange/);
   assert.match(pauseHelper, /setPlaybackIntent\(false\)/);
   assert.match(pauseHelper, /audio\.pause\(\)/);
+  assert.match(pauseHelper, /updatePlayPauseUI\(false\)/);
   assert.doesNotMatch(pauseHelper, /audio\.(?:src|currentTime)\s*=/);
   assert.ok(outputSource.includes("disconnectedSelectedMainOutputId ||") && outputSource.includes('setMainOutputDevice("", { failClosed: false })'));
   const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");
