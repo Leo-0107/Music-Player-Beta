@@ -5384,11 +5384,11 @@ test("new output device connection pauses playback while default route recovery 
   assert.ok(pauseConditionIndex >= 0 && recoveryIndex > pauseConditionIndex);
   assert.match(handlerSource, /pausePlaybackForOutputDeviceChange\(\);/);
   const pauseHelperStart = outputSource.indexOf("function pausePlaybackForOutputDeviceChange()");
-  const pauseHelperEnd = outputSource.indexOf("\\n  function muteAllAppOutputsForRoutingFailure", pauseHelperStart);
+  const pauseHelperEnd = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure", pauseHelperStart);
   const pauseHelper = outputSource.slice(pauseHelperStart, pauseHelperEnd);
   assert.match(pauseHelper, /setPlaybackIntent\(false\)/);
   assert.match(pauseHelper, /audio\.pause\(\)/);
-  assert.doesNotMatch(pauseHelper, /audio\.(?:src|currentTime)\\s*=/);
+  assert.doesNotMatch(pauseHelper, /audio\.(?:src|currentTime)\s*=/);
   assert.ok(outputSource.includes("disconnectedSelectedMainOutputId ||") && outputSource.includes('setMainOutputDevice("", { failClosed: false })'));
   const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");
   const helperEnd = outputSource.indexOf("async function switchToExclusiveOutputDevice", helperStart);
