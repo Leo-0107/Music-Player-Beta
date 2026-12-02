@@ -169,7 +169,7 @@ test("peak compression UI does not promise a True Peak ceiling", () => {
 test("manual audio diagnostic capture stores a snapshot without reporting an error", () => {
   assert.match(indexSource, /id="mpDiagnosticsCaptureAudio"/);
   assert.match(indexSource, /function captureAudioDiagnostics\(\)/);
-  assert.match(indexSource, /audioDiagnostics: snapshot/);
+  assert.match(indexSource, /audioDiagnostics: compact/);
   assert.match(indexSource, /音声診断snapshot/);
   assert.match(indexSource, /manual-snapshot/);
 });
