@@ -122,6 +122,8 @@
     return true;
   }
 
+  window.__musicPlayerPauseYoutubeForOutputDeviceChange = () => pauseYoutubeForBackground("device");
+
   let backgroundYoutubeAdvanceHandled = false;
 
   function advanceYoutubeForBackground() {
