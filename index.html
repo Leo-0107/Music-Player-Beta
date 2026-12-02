@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121212">
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
-<title>Music Player v7.5.61</title>
+<title>Music Player v7.5.62</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=7.5.61-r61">
+<link rel="stylesheet" href="style.css?v=7.5.62-r62">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -674,8 +674,10 @@
     </div>
 
     <div class="mainContent">
+      <div id="coverFloatingHost" hidden aria-hidden="true"></div>
       <div id="homeElements">
         <div class="homeLayout">
+          <div class="coverBox coverPlaceholder" id="nowCoverPlaceholder" hidden aria-hidden="true"></div>
           <div class="coverBox" id="nowCoverBox">
             <canvas id="nowCoverCanvas"></canvas>
             <button class="coverVideoFullscreen" id="btnVideoFullscreen" type="button" hidden aria-label="映像を全画面表示">⛶</button>
@@ -983,12 +985,12 @@
 (() => {
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
-  const APP_VERSION = "v7.5.61";
-  const BUILD_REVISION = 61;
+  const APP_VERSION = "v7.5.62";
+  const BUILD_REVISION = 62;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
   const BUILD_COMMIT_ID = "30ad059f974bb94c6930a3ca9d18bb232adf9f21";
   // Source snapshot on main used for this release; distinct from the implementation commit above.
-  const BUILD_SOURCE_BASE_COMMIT_ID = "4cc75b6023341435c58a754f176a755e8c9aa6f0";
+  const BUILD_SOURCE_BASE_COMMIT_ID = "b5a3ff390522aca30779237cf4b851d56db67486";
   let notice = document.getElementById("mpErrorNotice");
   let codeNode = document.getElementById("mpErrorCode");
   let summaryNode = document.getElementById("mpErrorSummary");
@@ -1513,7 +1515,7 @@
 })();;
 </script>
 
-<script src="js/1. ctrl.js?v=7.5.61-r61"></script>
+<script src="js/1. ctrl.js?v=7.5.62-r62"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {

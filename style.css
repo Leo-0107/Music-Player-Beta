@@ -3655,3 +3655,41 @@ body.theme-light .navTab:not(:last-child) {
 .loudnessCompressionInputRow input[type="number"] { flex:0 0 76px; width:76px; min-width:0; padding:8px 6px; text-align:center; font-variant-numeric:tabular-nums; }
 .loudnessCompressionInputRow > span { color:var(--muted); font-size:.88rem; }
 @media (max-width:520px) { .loudnessCompressionInputRow { gap:7px; } .loudnessCompressionInputRow input[type="number"] { flex-basis:68px; width:68px; } }
+
+
+/* ホームのジャケットをホーム外では右下の小型フローティング表示へ移動 */
+#coverFloatingHost[hidden] { display: none !important; }
+.coverPlaceholder[hidden] { display: none !important; }
+#coverFloatingHost {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(48px + 88px + 12px);
+  z-index: 998;
+  pointer-events: auto;
+}
+#coverFloatingHost #nowCoverBox {
+  width: 76px;
+  height: 76px;
+  min-height: 76px;
+  max-width: 76px;
+  margin: 0;
+  border-radius: 12px;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .28);
+}
+#coverFloatingHost #nowCoverCanvas {
+  width: 76px;
+  height: 76px;
+  border-radius: 12px;
+}
+#coverFloatingHost .coverVideoFullscreen {
+  right: 3px;
+  bottom: 3px;
+  width: 24px;
+  height: 24px;
+  font-size: .85rem;
+}
+@media (max-height: 520px) {
+  #coverFloatingHost { bottom: calc(48px + 64px + 8px); }
+  #coverFloatingHost #nowCoverBox,
+  #coverFloatingHost #nowCoverCanvas { width: 56px; height: 56px; min-height: 56px; max-width: 56px; }
+}

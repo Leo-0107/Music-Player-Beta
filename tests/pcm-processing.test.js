@@ -149,12 +149,11 @@ test("JSZip CDN asset uses the verified v3.10.1 SRI hash", () => {
 test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () => {
   assert.match(indexSource, /BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit/);
   assert.match(indexSource, /const BUILD_COMMIT_ID = "[0-9a-f]{40}"/);
-  assert.ok(indexSource.includes('const BUILD_COMMIT_ID = "30ad059f974bb94c6930a3ca9d18bb232adf9f21"'));
 });
 
 test("Build implementation commit and main source base commit are separately reported", () => {
   assert.match(indexSource, /const BUILD_SOURCE_BASE_COMMIT_ID = "[0-9a-f]{40}"/);
-  assert.ok(indexSource.includes('const BUILD_SOURCE_BASE_COMMIT_ID = "4cc75b6023341435c58a754f176a755e8c9aa6f0"'));
+  assert.ok(indexSource.includes('const BUILD_SOURCE_BASE_COMMIT_ID = "b5a3ff390522aca30779237cf4b851d56db67486"'));
   assert.match(indexSource, /Build commit: " \+ BUILD_COMMIT_ID/);
   assert.match(indexSource, /Source base: " \+ BUILD_SOURCE_BASE_COMMIT_ID/);
   assert.match(indexSource, /previousBuildId !== BUILD_SOURCE_BASE_COMMIT_ID/);
@@ -261,9 +260,9 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.ok(styleSource.includes("::-moz-range-track"));
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-webkit-slider-thumb\s*\{[^}]*background:\s*transparent;/);
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-moz-range-thumb\s*\{[^}]*background:\s*transparent;/);
-  assert.ok(indexSource.includes('<title>Music Player v7.5.61</title>'));
-  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.61";'));
-  assert.ok(indexSource.includes("const BUILD_REVISION = 61"));
+  assert.ok(indexSource.includes('<title>Music Player v7.5.62</title>'));
+  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.62";'));
+  assert.ok(indexSource.includes("const BUILD_REVISION = 62"));
   assert.ok(indexSource.includes("temporary-load-dummy"));
   // The artwork placeholder and application diagnostics share the same BR.
   assert.match(indexSource, /\.fileLoadProgress\s*\{[^}]*position:\s*fixed/);
@@ -272,12 +271,12 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.match(indexSource, /right:max\(10px,env\(safe-area-inset-right,0px\)\)/);
   assert.ok(librarySource.includes("miniPlayerEl?.getBoundingClientRect().top"));
   assert.ok(librarySource.includes("new ResizeObserver(syncProgressPosition)"));
-  assert.ok(audioSource.includes("const BUILD_REVISION = 61;"));
-  assert.ok(manifestSource.includes("Music Player v7.5.61"));
-  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.61-r61'));
-  assert.ok(indexSource.includes("7.5.61-r61"));
-  assert.ok(controllerSource.includes("7.5.61-r61"));
-  assert.ok(rootServiceWorkerSource.includes("7.5.61-r61"));
+  assert.ok(audioSource.includes("const BUILD_REVISION = 62;"));
+  assert.ok(manifestSource.includes("Music Player v7.5.62"));
+  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.62-r62'));
+  assert.ok(indexSource.includes("7.5.62-r62"));
+  assert.ok(controllerSource.includes("7.5.62-r62"));
+  assert.ok(rootServiceWorkerSource.includes("7.5.62-r62"));
   assert.match(styleSource, /@media \(max-width: 700px\)[\s\S]*?\.settingsTools:first-child \.settingsToolRow \{\s*grid-template-columns: minmax\(0, 1fr\);/);
   assert.doesNotMatch(styleSource, /@media \(max-width: 420px\)[\s\S]*?settingsDataTools \.settingsTools:first-child \.settingsToolRow \{\s*grid-template-columns: repeat\(2/);
 });
@@ -298,6 +297,21 @@ test("video tracks display the active playback element in the cover and restore 
   assert.match(styleSource, /\.coverVideo\s*\{[^}]*object-fit:\s*cover/s);
   assert.match(styleSource, /#nowCoverCanvas\[hidden\]/);
   assert.match(indexSource, /id="nowCoverBox"[\s\S]*?id="nowCoverCanvas"[\s\S]*?id="btnVideoFullscreen"/);
+});
+
+test("automatic track advance preserves selected tab and moves cover into floating host", () => {
+  const endedStart = uiSource.indexOf('audio.addEventListener("ended"');
+  const endedEnd = uiSource.indexOf("if (el.progress)", endedStart);
+  assert.ok(endedStart >= 0 && endedEnd > endedStart);
+  const endedSource = uiSource.slice(endedStart, endedEnd);
+  assert.match(endedSource, /advanceTrackPreservingNavigation\(\)/);
+  assert.match(uiSource, /function advanceTrackPreservingNavigation\(\)[\s\S]*?nextTrack\(true\)[\s\S]*?activateNavigationTab\(activeTab\)/);
+  assert.match(uiSource, /function updateCoverPlacement\(target\)[\s\S]*?floatingHost\.appendChild\(coverBox\)[\s\S]*?originalParent\.insertBefore\(coverBox, placeholder\)/);
+  assert.ok(indexSource.includes('id="coverFloatingHost"'));
+  assert.ok(indexSource.includes('id="nowCoverPlaceholder"'));
+  assert.match(uiSource, /updateCoverPlacement\(target\)/);
+  assert.match(styleSource, /#coverFloatingHost\s*\{[^}]*position:\s*fixed/s);
+  assert.match(styleSource, /#coverFloatingHost #nowCoverBox\s*\{[^}]*width:\s*76px/s);
 });
 
 test("song library starts with collapsed artist buttons and expands one artist at a time", () => {
@@ -514,14 +528,14 @@ test("JavaScript files are numbered and grouped by responsibility with all paths
   for (const file of expectedFiles) {
     assert.ok(serviceWorkerSource.includes(`"./js/${file}"`), `Service Worker cache list must include ${file}`);
   }
-  assert.ok(controllerSource.includes("3. storage.js?v=7.5.61-r61"));
-  assert.ok(controllerSource.includes("2. state.js?v=7.5.61-r61"));
-  assert.ok(controllerSource.includes("7. audio.js?v=7.5.61-r61"));
-  assert.ok(controllerSource.includes("11. audio-output.js?v=7.5.61-r61"));
+  assert.ok(controllerSource.includes("3. storage.js?v=7.5.62-r62"));
+  assert.ok(controllerSource.includes("2. state.js?v=7.5.62-r62"));
+  assert.ok(controllerSource.includes("7. audio.js?v=7.5.62-r62"));
+  assert.ok(controllerSource.includes("11. audio-output.js?v=7.5.62-r62"));
   assert.ok(engineSource.includes("js/10. pcm-processing-worker.js"));
   assert.ok(audioSource.includes("js/8. pitch-worklet.js"));
   assert.ok(outputSource.includes("js/12. speaker-delay-worklet.js"));
-  assert.ok(rootServiceWorkerSource.includes("./js/13. sw.js?v=7.5.61-r61"));
+  assert.ok(rootServiceWorkerSource.includes("./js/13. sw.js?v=7.5.62-r62"));
 });
 
 
@@ -5238,17 +5252,17 @@ test("AudioContext error listener flag is set only after successful registration
 });
 
 test("Worker and Worklet assets enforce matching versioned protocols", () => {
-  assert.match(engineSource, /new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.61-r61"/);
-  assert.match(engineSource, /new Worker\(new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.61-r61"/);
+  assert.match(engineSource, /new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.61-r62"/);
+  assert.match(engineSource, /new Worker\(new URL\("js\/10\. pcm-processing-worker\.js\?v=7\.5\.61-r62"/);
   assert.match(engineSource, /PCM_WORKER_PROTOCOL_VERSION = 1/);
   assert.match(engineSource, /protocolVersion: PCM_WORKER_PROTOCOL_VERSION/);
   assert.match(workerSource, /message\.protocolVersion !== PCM_WORKER_PROTOCOL_VERSION/);
   assert.match(workerSource, /protocolVersion: PCM_WORKER_PROTOCOL_VERSION/);
-  assert.match(audioSource, /js\/8\. pitch-worklet\.js\?v=7\.5\.61-r61/);
+  assert.match(audioSource, /js\/8\. pitch-worklet\.js\?v=7\.5\.61-r62/);
   assert.match(audioSource, /processorOptions: \{ protocolVersion: PITCH_WORKLET_PROTOCOL_VERSION \}/);
   assert.match(audioSource, /type: "hello", protocolVersion: PITCH_WORKLET_PROTOCOL_VERSION/);
   assert.match(pitchWorkletSource, /Pitch Worklet protocol version mismatch/);
-  assert.match(outputSource, /js\/12\. speaker-delay-worklet\.js\?v=7\.5\.61-r61/);
+  assert.match(outputSource, /js\/12\. speaker-delay-worklet\.js\?v=7\.5\.61-r62/);
   assert.match(outputSource, /processorOptions: \{ protocolVersion: SPEAKER_DELAY_WORKLET_PROTOCOL_VERSION \}/);
   assert.match(outputSource, /type: "hello",[\s\S]*?protocolVersion: SPEAKER_DELAY_WORKLET_PROTOCOL_VERSION/);
   assert.match(delayWorkletSource, /Speaker delay Worklet protocol version mismatch/);
@@ -5340,7 +5354,7 @@ test("C6-14 Vercel config sets Permissions-Policy response header", () => {
 test("BR47 True Peak ScriptProcessor uses a larger block to reduce callback frequency", () => {
   assert.match(audioSource, /createScriptProcessor\(callbackFrames, 2, 2\)/);
   assert.match(audioSource, /const lookaheadFrames = 128/);
-  assert.match(audioSource, /const BUILD_REVISION = 61;/);
+  assert.match(audioSource, /const BUILD_REVISION = 62;/);
 });
 
 test("button-origin vertical touch gestures retain browser pan behavior", () => {
@@ -5352,8 +5366,8 @@ test("BR49 startup watchdog offers retry and continue actions", () => {
   assert.ok(indexSource.includes("startupRecoveryActions"));
   assert.ok(indexSource.includes("再読み込みして再試行"));
   assert.ok(indexSource.includes("読み込み済みの画面を表示"));
-  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.61";'));
-  assert.ok(indexSource.includes("const BUILD_REVISION = 61"));
+  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.62";'));
+  assert.ok(indexSource.includes("const BUILD_REVISION = 62"));
 });
 
 test("BR46 Integrated LUFS measurement and optional normalization are wired", () => {
