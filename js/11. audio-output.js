@@ -2913,6 +2913,16 @@
         knownPhysicalOutputDeviceIds = new Set(physicalOutputs.map(device => device.deviceId));
         hasOutputDeviceBaseline = true;
 
+        // 新しい物理出力機器の接続は音漏れ防止のため再生中なら一時停止する。
+        // playback intentをpausedにするため、devicechange後のbackground recoveryで自動再開しない。
+        if (newlyConnectedOutput && !audio.paused) {
+          pausePlaybackForOutputDeviceChange();
+          recordOutputRoutingDiagnostic("playback-paused-new-output", {
+            playbackIntentAfterPause: false,
+            pauseReason: "new-output-device-connected"
+          });
+        }
+
         const defaultPhysical = getDefaultPhysicalOutput(outputs);
         const nextDefaultId = defaultPhysical?.deviceId || "";
         const defaultChanged = (lastSystemDefaultOutputDeviceId !== null &&
