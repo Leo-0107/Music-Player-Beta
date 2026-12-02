@@ -1293,14 +1293,19 @@
       return result;
     }
     if (Array.isArray(value)) {
-      if (prefix && value.length && AUDIO_DIAGNOSTIC_IMPORTANT_PATH.test(prefix)) {
-        result[prefix] = value.length > 8 ? value.slice(-8) : value;
-      }
+      value.slice(-8).forEach((item, index) => {
+        const path = prefix + "[" + Math.max(0, value.length - 8 + index) + "]";
+        if (item && typeof item === "object") {
+          flattenAudioDiagnostic(item, path, result);
+        } else if (prefix && AUDIO_DIAGNOSTIC_IMPORTANT_PATH.test(prefix)) {
+          result[path] = item;
+        }
+      });
       return result;
     }
     Object.keys(value).forEach(key => {
       // Do not export device IDs, names, labels, URLs, or arbitrary track metadata.
-      if (/deviceId|deviceName|label|url|filename|title|songName|trackName|stack/i.test(key)) return;
+      if (/deviceId|deviceName|label|url|filename|title|songName|trackName|stack|name/i.test(key)) return;
       const path = prefix ? prefix + "." + key : key;
       flattenAudioDiagnostic(value[key], path, result);
     });
