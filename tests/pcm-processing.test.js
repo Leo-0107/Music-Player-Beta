@@ -185,6 +185,10 @@ test("manual audio diagnostics emit baseline and changed fields instead of full 
   assert.match(indexSource, /AUDIO_DIAGNOSTIC_BASELINE_KEY/);
   assert.match(indexSource, /function flattenAudioDiagnostic/);
   assert.match(indexSource, /function compactAudioDiagnostic/);
+  assert.match(indexSource, /function shortenAudioDiagnosticKey/);
+  assert.match(indexSource, /changed\[shortenAudioDiagnosticKey\(key\)\]/);
+  assert.match(indexSource, /status\[shortenAudioDiagnosticKey\(key\)\]/);
+  assert.match(indexSource, /poc=physicalOutputCount/);
   assert.match(indexSource, /mode: previous \? "delta" : "baseline"/);
   assert.match(indexSource, /omittedUnchangedCount/);
   assert.match(indexSource, /changed/);
