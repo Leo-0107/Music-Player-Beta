@@ -5379,13 +5379,14 @@ test("new output device connection pauses playback while default route recovery 
   const handlerStart = outputSource.indexOf('navigator.mediaDevices.addEventListener("devicechange"');
   const handlerEnd = outputSource.indexOf('document.addEventListener("visibilitychange"', handlerStart);
   const handlerSource = outputSource.slice(handlerStart, handlerEnd);
-  const pauseConditionIndex = handlerSource.indexOf("if (newlyConnectedOutput && !audio.paused)");
+  const pauseConditionIndex = handlerSource.indexOf("if (newlyConnectedOutput)");
   const recoveryIndex = handlerSource.indexOf("if (disconnectedSelectedMainOutputId ||");
   assert.ok(pauseConditionIndex >= 0 && recoveryIndex > pauseConditionIndex);
   assert.match(handlerSource, /pausePlaybackForOutputDeviceChange\(\);/);
   const pauseHelperStart = outputSource.indexOf("function pausePlaybackForOutputDeviceChange()");
   const pauseHelperEnd = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure", pauseHelperStart);
   const pauseHelper = outputSource.slice(pauseHelperStart, pauseHelperEnd);
+  assert.match(pauseHelper, /__musicPlayerPauseYoutubeForOutputDeviceChange/);
   assert.match(pauseHelper, /setPlaybackIntent\(false\)/);
   assert.match(pauseHelper, /audio\.pause\(\)/);
   assert.doesNotMatch(pauseHelper, /audio\.(?:src|currentTime)\s*=/);
