@@ -186,6 +186,8 @@ test("manual audio diagnostics emit baseline and changed fields instead of full 
   assert.match(indexSource, /function flattenAudioDiagnostic/);
   assert.match(indexSource, /function compactAudioDiagnostic/);
   assert.match(indexSource, /function shortenAudioDiagnosticKey/);
+  assert.equal((indexSource.match(/function shortenAudioDiagnosticKey\\(/g) || []).length, 1, "diagnostic key shortener must have one canonical definition");
+  assert.match(indexSource, /result\\[shortenAudioDiagnosticKey\\(key\\)\\]/);
   assert.match(indexSource, /changed\[shortenAudioDiagnosticKey\(key\)\]/);
   assert.match(indexSource, /status\[shortenAudioDiagnosticKey\(key\)\]/);
   assert.match(indexSource, /poc=physicalOutputCount/);
