@@ -155,8 +155,8 @@ test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () =>
 test("Build implementation commit and main source base commit are separately reported", () => {
   assert.match(indexSource, /const BUILD_SOURCE_BASE_COMMIT_ID = "[0-9a-f]{40}"/);
   assert.ok(indexSource.includes('const BUILD_SOURCE_BASE_COMMIT_ID = "5754e790efb636ad63895d416cc199b7c829417f"'));
-  assert.match(indexSource, /Build implementation commit: " \+ BUILD_COMMIT_ID/);
-  assert.match(indexSource, /Build source base commit: " \+ BUILD_SOURCE_BASE_COMMIT_ID/);
+  assert.match(indexSource, /Build commit: " \+ BUILD_COMMIT_ID/);
+  assert.match(indexSource, /Source base: " \+ BUILD_SOURCE_BASE_COMMIT_ID/);
   assert.match(indexSource, /previousBuildId !== BUILD_SOURCE_BASE_COMMIT_ID/);
 });
 
@@ -375,7 +375,7 @@ test("diagnostic history is grouped under settings history and records the BR fr
   assert.ok(indexSource.includes("revision: BUILD_REVISION"));
   assert.ok(indexSource.includes('codeNode.textContent = entry.code + " ／ エラー発生時BR: " + entry.revision;'));
   assert.ok(indexSource.includes('"エラー発生時BR: " + (entry.revision ?? "不明")'));
-  assert.ok(indexSource.includes('"診断レポート作成時BUILD_REVISION: " + BUILD_REVISION'));
+  assert.ok(indexSource.includes('"Version: " + APP_VERSION + " / BR: " + BUILD_REVISION'));
 });
 
 test("accent colour is persisted and applied through shared theme tokens", () => {
@@ -5375,11 +5375,20 @@ test("BR47 True Peak estimate limiter is wired to main and additional output", (
   assert.ok(stateSource.includes('truePeakLimiterEnabled: loadBool(STORAGE.truePeakLimiterEnabled, true)'));
 });
 
-test("Bluetooth/default sink changes recover the main route without pausing playback", () => {
+test("new output device connection pauses playback while default route recovery remains non-pausing", () => {
   const handlerStart = outputSource.indexOf('navigator.mediaDevices.addEventListener("devicechange"');
   const handlerEnd = outputSource.indexOf('document.addEventListener("visibilitychange"', handlerStart);
   const handlerSource = outputSource.slice(handlerStart, handlerEnd);
-  assert.doesNotMatch(handlerSource, /pausePlaybackForOutputDeviceChange/);
+  const pauseConditionIndex = handlerSource.indexOf("if (newlyConnectedOutput && !audio.paused)");
+  const recoveryIndex = handlerSource.indexOf("if (disconnectedSelectedMainOutputId ||");
+  assert.ok(pauseConditionIndex >= 0 && recoveryIndex > pauseConditionIndex);
+  assert.match(handlerSource, /pausePlaybackForOutputDeviceChange\(\);/);
+  const pauseHelperStart = outputSource.indexOf("function pausePlaybackForOutputDeviceChange()");
+  const pauseHelperEnd = outputSource.indexOf("\\n  function muteAllAppOutputsForRoutingFailure", pauseHelperStart);
+  const pauseHelper = outputSource.slice(pauseHelperStart, pauseHelperEnd);
+  assert.match(pauseHelper, /setPlaybackIntent\(false\)/);
+  assert.match(pauseHelper, /audio\.pause\(\)/);
+  assert.doesNotMatch(pauseHelper, /audio\.(?:src|currentTime)\\s*=/);
   assert.ok(outputSource.includes("disconnectedSelectedMainOutputId ||") && outputSource.includes('setMainOutputDevice("", { failClosed: false })'));
   const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");
   const helperEnd = outputSource.indexOf("async function switchToExclusiveOutputDevice", helperStart);
