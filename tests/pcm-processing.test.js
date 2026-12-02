@@ -181,11 +181,23 @@ test("network probe failures are not classified as confirmed offline", () => {
   assert.match(styleSource, /networkStatus\.isUncertain/);
 });
 
+test("manual audio diagnostics emit baseline and changed fields instead of full unchanged dumps", () => {
+  assert.match(indexSource, /AUDIO_DIAGNOSTIC_BASELINE_KEY/);
+  assert.match(indexSource, /function flattenAudioDiagnostic/);
+  assert.match(indexSource, /function compactAudioDiagnostic/);
+  assert.match(indexSource, /mode: previous \? "delta" : "baseline"/);
+  assert.match(indexSource, /omittedUnchangedCount/);
+  assert.match(indexSource, /changed/);
+  assert.match(indexSource, /deviceId|deviceName|label|url|filename|title|songName|trackName|stack/);
+  assert.match(indexSource, /差分・要点形式/);
+  assert.doesNotMatch(indexSource, /AudioSignal: " \+ JSON\.stringify\(audioSignalDiagnostics\)/);
+});
+
 test("audio diagnostics include final signal, media state, and main output route", () => {
   assert.match(audioSource, /__musicPlayerGetAudioSignalDiagnostics/);
   assert.match(audioSource, /postLimiterSignal/);
   assert.match(audioSource, /signalDetected/);
-  assert.match(indexSource, /AudioSignal: /);
+  assert.match(indexSource, /現在状態（重要項目）/);\n  assert.match(indexSource, /summarizeLiveAudioDiagnostics/);
   assert.match(outputSource, /mainOutput: \{/);
   assert.match(outputSource, /directGain:/);
   assert.match(outputSource, /MediaStreamDestination bridge/);
