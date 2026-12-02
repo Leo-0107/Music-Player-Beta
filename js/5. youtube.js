@@ -118,7 +118,9 @@
     const status = document.getElementById("youtubeStatus");
     if (status) status.textContent = reason === "tab"
       ? "YouTube画面を離れたため、自動的に一時停止しました。"
-      : "アプリがバックグラウンドになったため、自動的に一時停止しました。";
+      : reason === "device"
+        ? "音声出力デバイスが接続されたため、一時停止しました。再生ボタンで再開できます。"
+        : "アプリがバックグラウンドになったため、自動的に一時停止しました。";
     return true;
   }
 
