@@ -1312,6 +1312,19 @@
     return result;
   }
 
+  function abbreviateAudioDiagnosticSegment(segment) {
+    if (/^\\[\\d+\\]$/.test(segment)) return segment;
+    const words = segment.match(/[A-Z]+(?=[A-Z][a-z]|[^a-z]|$)|[A-Z]?[a-z]+|[0-9]+/g) || [segment];
+    return words.map(word => word.length <= 3 ? word.toLowerCase() : word[0].toLowerCase()).join("");
+  }
+
+  function shortenAudioDiagnosticKey(key) {
+    return String(key).split(".").map(segment =>
+      segment.replace(/\\[\\d+\\]/g, index => index)
+        .replace(/[^\\[\\]]+/g, part => abbreviateAudioDiagnosticSegment(part))
+    ).join(".");
+  }
+
   function compactAudioDiagnostic(snapshot, previous = null) {
     const flattened = flattenAudioDiagnostic(snapshot);
     const keys = Object.keys(flattened).sort();
@@ -1320,14 +1333,14 @@
     const changed = {};
     keys.forEach(key => {
       if (!previous || JSON.stringify(previous[key]) !== JSON.stringify(current[key])) {
-        changed[key] = current[key];
+        changed[shortenAudioDiagnosticKey(key)] = current[key];
       }
     });
     // Keep a small always-present status set so a diff can be interpreted without
     // reopening the previous report. Missing fields are intentionally not invented.
     const status = {};
     keys.filter(key => AUDIO_DIAGNOSTIC_ALWAYS_PATH.test(key)).slice(0, 12).forEach(key => {
-      status[key] = current[key];
+      status[shortenAudioDiagnosticKey(key)] = current[key];
     });
     return {
       mode: previous ? "delta" : "baseline",
@@ -1401,7 +1414,7 @@
     if (!value) return null;
     const flat = flattenAudioDiagnostic(value);
     const result = {};
-    Object.keys(flat).sort().slice(0, 24).forEach(key => { result[key] = flat[key]; });
+    Object.keys(flat).sort().slice(0, 24).forEach(key => { result[shortenAudioDiagnosticKey(key)] = flat[key]; });
     return result;
   }
 
@@ -1415,6 +1428,7 @@
       "Browser: " + sanitize(navigator.userAgent),
       "Page: " + location.pathname,
       "診断方式: 初回は基準値、以降は変化項目＋短い現在状態。固定情報・不変項目・個人機器識別子は省略。",
+      "Key: camelCase各語の頭文字、階層は.区切り（poc=physicalOutputCount）。",
       ""
     ];
     const live = {
