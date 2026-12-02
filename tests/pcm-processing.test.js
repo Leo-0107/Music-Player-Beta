@@ -197,7 +197,8 @@ test("audio diagnostics include final signal, media state, and main output route
   assert.match(audioSource, /__musicPlayerGetAudioSignalDiagnostics/);
   assert.match(audioSource, /postLimiterSignal/);
   assert.match(audioSource, /signalDetected/);
-  assert.match(indexSource, /現在状態（重要項目）/);\n  assert.match(indexSource, /summarizeLiveAudioDiagnostics/);
+  assert.match(indexSource, /現在状態（重要項目）/);
+  assert.match(indexSource, /summarizeLiveAudioDiagnostics/);
   assert.match(outputSource, /mainOutput: \{/);
   assert.match(outputSource, /directGain:/);
   assert.match(outputSource, /MediaStreamDestination bridge/);
