@@ -107,7 +107,7 @@ const PCM_WORKER_PROTOCOL_VERSION = 1;
 class PcmProcessingWorkerSession {
   constructor(options = {}) {
     const WorkerConstructor = options.WorkerClass || Worker;
-    const workerUrl = options.workerUrl || new URL("js/10. pcm-processing-worker.js?v=7.5.62-r62", document.baseURI);
+    const workerUrl = options.workerUrl || new URL("js/10. pcm-processing-worker.js?v=7.5.63-r63", document.baseURI);
     if (typeof WorkerConstructor !== "function") throw new Error("Web Worker is unavailable");
     this.worker = new WorkerConstructor(workerUrl);
     this.requests = new Map();
@@ -1460,7 +1460,7 @@ class BufferedPlaybackEngine {
   async ensureProcessorWorker(settings = {}) {
     if (this.processorWorker && this.processorReady) return this.processorReady;
     if (typeof Worker !== "function") throw new Error("Web Worker is unavailable");
-    const worker = new Worker(new URL("js/10. pcm-processing-worker.js?v=7.5.62-r62", document.baseURI));
+    const worker = new Worker(new URL("js/10. pcm-processing-worker.js?v=7.5.63-r63", document.baseURI));
     this.processorWorker = worker;
     const failWorker = error => {
       for (const pending of this.processorRequests.values()) pending.reject(error);
@@ -1815,24 +1815,28 @@ class BufferedPlaybackEngine {
   createPlaybackPcmQueue(startFrame) {
     const userPitch = Math.pow(2, Number(state.pitchSemitones || 0) / 12);
     const compensatedPitch = userPitch / Math.max(0.1, this.playbackRate);
+    const chunkFrames = 8192;
+    const sampleRate = this.buffer?.sampleRate || 48000;
+    const capacityFrames = Math.ceil(sampleRate * 1.5 / chunkFrames) * chunkFrames;
     return this.createProcessedPcmQueue({
       concurrentSession: true,
       startFrame,
-      chunkFrames: 8192,
-      capacityFrames: 32768,
+      chunkFrames,
+      capacityFrames,
       eqGains: Array.isArray(state.eqState?.gains) ? state.eqState.gains.slice(0, 5) : [0, 0, 0, 0, 0],
       pitch: compensatedPitch
     });
   }
 
   createPcmSessionOptions(generation, sampleRate, startAtTime, startFrame = 0) {
+    const blockFrames = 8192;
     const options = {
       startFrame,
       sampleRate,
       playbackRate: this.playbackRate,
-      blockFrames: 4096,
-      startBufferFrames: 8192,
-      lookAheadSeconds: 0.25,
+      blockFrames,
+      startBufferFrames: Math.ceil(sampleRate * 0.5 / blockFrames) * blockFrames,
+      lookAheadSeconds: 0.75,
       minimumLeadSeconds: 0.03,
       onEnded: frame => {
         if (generation !== this.pcmPlaybackGeneration) return;
