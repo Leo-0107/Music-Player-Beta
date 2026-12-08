@@ -95,9 +95,52 @@
   window.setYouTubeOutputRoutingBlocked = setYouTubeOutputRoutingBlocked;
 
   function isYoutubePlaybackContextActive() {
-    const youtubeTab = document.querySelector('.navTab[data-target="youtube"]');
-    return document.visibilityState === "visible" && !!youtubeTab?.classList.contains("active");
+    return document.visibilityState === "visible";
   }
+
+  function shouldShowYoutubeMiniPlayer(playing, isYoutubeTrack, pageVisible, youtubeTabActive) {
+    return playing && isYoutubeTrack && pageVisible && !youtubeTabActive;
+  }
+
+  const YOUTUBE_MINI_PLAYER_MIN_WIDTH = 358;
+  const YOUTUBE_MINI_PLAYER_MAX_WIDTH = 720;
+
+  function clampYoutubeMiniPlayerWidth(width, viewportWidth = window.innerWidth) {
+    const maxWidth = Math.max(
+      YOUTUBE_MINI_PLAYER_MIN_WIDTH,
+      Math.min(YOUTUBE_MINI_PLAYER_MAX_WIDTH, viewportWidth - 24)
+    );
+    return Math.round(Math.max(YOUTUBE_MINI_PLAYER_MIN_WIDTH, Math.min(maxWidth, width)));
+  }
+
+  function updateYoutubeMiniPlayer() {
+    const inlineHost = document.getElementById("youtubePlayerInline");
+    const miniPlayer = document.getElementById("youtubeMiniPlayer");
+    const miniMount = document.getElementById("youtubeMiniPlayerMount");
+    if (!inlineHost || !miniPlayer || !miniMount) return;
+
+    let playing = false;
+    try {
+      playing = !!youtubePlayer && !!window.YT?.PlayerState &&
+        youtubePlayer.getPlayerState?.() === YT.PlayerState.PLAYING;
+    } catch (error) {
+      console.warn("YouTube mini-player state check failed:", error);
+    }
+
+    const youtubeTab = document.querySelector('.navTab[data-target="youtube"]');
+    const showMiniPlayer = shouldShowYoutubeMiniPlayer(
+      playing,
+      isYoutubeSong(state.currentSong),
+      document.visibilityState === "visible",
+      !!youtubeTab?.classList.contains("active")
+    );
+    miniPlayer.hidden = !showMiniPlayer;
+
+    const iframe = youtubePlayer?.getIframe?.();
+    const destination = showMiniPlayer ? miniMount : inlineHost;
+    if (iframe && iframe.parentElement !== destination) destination.appendChild(iframe);
+  }
+  window.__musicPlayerUpdateYoutubeMiniPlayer = updateYoutubeMiniPlayer;
 
   function pauseYoutubeForBackground(reason) {
     if (!isYoutubeSong(state.currentSong)) return false;
@@ -560,17 +603,19 @@
               const active = currentYoutubeItem;
               if (pendingPlayId && active && pendingPlayId === active.id && isYoutubeSong(state.currentSong)) {
                 if (!isYoutubePlaybackContextActive()) {
-                  document.visibilityState === "visible" ? pauseYoutubeForBackground("tab") : advanceYoutubeForBackground();
+                  advanceYoutubeForBackground();
                   return;
                 }
                 event.target.loadVideoById(active.id);
                 pendingPlayId = null;
               }
+              updateYoutubeMiniPlayer();
             },
             onStateChange: event => {
               if (event.data === YT.PlayerState.PLAYING && currentYoutubeItem && isYoutubeSong(state.currentSong)) {
                 if (!isYoutubePlaybackContextActive()) {
-                  document.visibilityState === "visible" ? pauseYoutubeForBackground("tab") : advanceYoutubeForBackground();
+                  advanceYoutubeForBackground();
+                  updateYoutubeMiniPlayer();
                   updatePlayPauseUI();
                   return;
                 }
@@ -595,6 +640,7 @@
                 setPlaybackIntent(false);
                 nextTrack(true);
               }
+              updateYoutubeMiniPlayer();
               updatePlayPauseUI();
               updateYoutubePlaybackControls();
             },
@@ -797,17 +843,63 @@
   }
 
   function initializeYoutubeSearch() {
-    // YouTube画面を離れた場合は停止し、戻っても自動再開しない。
-    document.querySelectorAll(".navTab").forEach(tab => {
-      tab.addEventListener("click", () => {
-        if (tab.dataset.target !== "youtube") pauseYoutubeForBackground("tab");
+    const miniPlayer = document.getElementById("youtubeMiniPlayer");
+    const resizeHandle = document.getElementById("youtubeMiniPlayerResize");
+    if (miniPlayer && resizeHandle) {
+      const applyWidth = width => {
+        const clampedWidth = clampYoutubeMiniPlayerWidth(width);
+        miniPlayer.style.width = clampedWidth + "px";
+      };
+      applyWidth(miniPlayer.getBoundingClientRect().width);
+
+      let activePointerId = null;
+      let startPointerX = 0;
+      let startPointerY = 0;
+      let startWidth = 0;
+      const finishResize = event => {
+        if (event.pointerId !== activePointerId) return;
+        activePointerId = null;
+        window.removeEventListener("pointermove", resizeWithPointer);
+        window.removeEventListener("pointerup", finishResize);
+        window.removeEventListener("pointercancel", finishResize);
+      };
+      const resizeWithPointer = event => {
+        if (event.pointerId !== activePointerId) return;
+        event.preventDefault();
+        applyWidth(startWidth + startPointerX - event.clientX + event.clientY - startPointerY);
+      };
+      resizeHandle.addEventListener("pointerdown", event => {
+        if (event.button !== undefined && event.button !== 0) return;
+        event.preventDefault();
+        activePointerId = event.pointerId;
+        startPointerX = event.clientX;
+        startPointerY = event.clientY;
+        startWidth = miniPlayer.getBoundingClientRect().width;
+        window.addEventListener("pointermove", resizeWithPointer, { passive: false });
+        window.addEventListener("pointerup", finishResize);
+        window.addEventListener("pointercancel", finishResize);
       });
+      resizeHandle.addEventListener("keydown", event => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const direction = event.key === "ArrowLeft" ? 1 : -1;
+        applyWidth(miniPlayer.getBoundingClientRect().width + direction * 16);
+      });
+      window.addEventListener("resize", () => {
+        applyWidth(miniPlayer.getBoundingClientRect().width);
+      }, { passive: true });
+    }
+
+    document.querySelectorAll(".navTab").forEach(tab => {
+      tab.addEventListener("click", updateYoutubeMiniPlayer);
     });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible") {
+        updateYoutubeMiniPlayer();
         advanceYoutubeForBackground();
       } else {
         backgroundYoutubeAdvanceHandled = false;
+        updateYoutubeMiniPlayer();
       }
     });
     window.addEventListener("pagehide", () => advanceYoutubeForBackground());
@@ -904,6 +996,7 @@
           stopYoutubePlaybackStats();
           try { youtubePlayer?.stopVideo(); } catch {}
           currentYoutubeItem = null;
+          updateYoutubeMiniPlayer();
           setPlaybackIntent(false);
           try { audio.pause(); } catch {}
           try { audio.src = ""; } catch {}
@@ -1072,7 +1165,9 @@
     const youtubeButton = document.getElementById("youtubePlayPauseBtn");
     if (youtubeButton) youtubeButton.textContent = "▶ 再生";
     // Track changes update playback only; keep the user's current page intact.
-    return originalPlaySong(song, pushHistory, options);
+    const result = originalPlaySong(song, pushHistory, options);
+    updateYoutubeMiniPlayer();
+    return result;
   };
 
   const originalGetVisibleSongs = getVisibleSongs;
@@ -1134,6 +1229,7 @@
       el.miniPlay.textContent = playing ? "❚❚" : "▶";
       el.miniPlay.classList.toggle("playing", playing);
     }
+    updateYoutubeMiniPlayer();
     const button = document.getElementById("youtubePlayPauseBtn");
     if (button) button.textContent = playing ? "❚❚ 一時停止" : "▶ 再生";
     updateYoutubePlaybackControls();

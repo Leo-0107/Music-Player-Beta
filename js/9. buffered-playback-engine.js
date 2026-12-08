@@ -126,8 +126,6 @@ class PcmProcessingWorkerSession {
         pending.reject(new Error(`Unexpected PCM worker response: expected ${pending.expectedType}, received ${String(message.type)}`));
       } else if (pending.type === "init" && message.protocolVersion !== PCM_WORKER_PROTOCOL_VERSION) {
         pending.reject(new Error("PCM worker protocol version mismatch"));
-      } else if (pending.type === "init" && message.protocolVersion !== PCM_WORKER_PROTOCOL_VERSION) {
-        pending.reject(new Error("PCM worker protocol version mismatch"));
       } else if (pending.sequence !== null && message.sequence !== pending.sequence) {
         pending.reject(new Error("PCM worker response sequence does not match the request"));
       } else {

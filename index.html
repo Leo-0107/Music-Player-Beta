@@ -759,7 +759,9 @@
         </div>
         <div class="sectionCard" style="display:grid;gap:10px;">
           <div id="youtubeCurrentTitle" style="font-weight:700;">動画を選択してください</div>
-          <div id="youtubePlayer" style="width:100%;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;"></div>
+          <div id="youtubePlayerInline" class="youtubePlayerInline">
+            <div id="youtubePlayer"></div>
+          </div>
           <div class="seekbarContainer">
             <input type="range" id="youtubeProgress" value="0" min="0" max="100" step="0.1" aria-label="YouTube動画の再生位置" disabled>
           </div>
@@ -866,6 +868,13 @@
   </div>
 </div>
     </div>
+  </div>
+</div>
+
+<div id="youtubeMiniPlayer" class="youtubeMiniPlayer" hidden aria-label="YouTubeミニプレイヤー">
+  <div id="youtubeMiniPlayerMount" class="youtubeMiniPlayerMount"></div>
+  <div class="youtubeMiniPlayerResizeRow">
+    <button id="youtubeMiniPlayerResize" class="youtubeMiniPlayerResize" type="button" aria-label="YouTubeミニプレイヤーのサイズを変更" title="ドラッグまたは左右キーでサイズ変更">↙</button>
   </div>
 </div>
 
@@ -987,6 +996,7 @@
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
   const APP_VERSION = "v7.5.63";
   const BUILD_REVISION = 63;
+  const DIAGNOSTIC_HISTORY_LIMIT = 10;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
   const BUILD_COMMIT_ID = "6c20ee2b852100ba7bb8d4caac55b44eb460c8a6";
   // Source snapshot on main used for this release; distinct from the implementation commit above.
@@ -1064,7 +1074,7 @@
 
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-    if (Array.isArray(saved)) entries = saved.slice(-10);
+    if (Array.isArray(saved)) entries = saved.slice(-DIAGNOSTIC_HISTORY_LIMIT);
   } catch {}
 
   function sanitize(value) {
@@ -1188,7 +1198,7 @@
         revision: BUILD_REVISION
       };
       entries.push(record);
-      entries = entries.slice(-10);
+      entries = entries.slice(-DIAGNOSTIC_HISTORY_LIMIT);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
         localStorage.removeItem(DISMISSED_KEY);
@@ -1407,7 +1417,7 @@
       audioDiagnostics: compact
     };
     entries.push(record);
-    entries = entries.slice(-10);
+    entries = entries.slice(-DIAGNOSTIC_HISTORY_LIMIT);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch {}
     renderDiagnosticLogList();
     return record;

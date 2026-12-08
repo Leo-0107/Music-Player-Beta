@@ -26,6 +26,7 @@ on:
       - "js/9. buffered-playback-engine.js"
       - "js/10. pcm-processing-worker.js"
       - "tests/pcm-processing.test.js"
+      - "scripts/sync-release-version.js"
       - ".github/workflows/pcm-processing-regression.yml"
 
 permissions:
@@ -49,6 +50,8 @@ jobs:
 
       - name: Check runtime JavaScript and the exact combined application bundle
         run: |
+          node scripts/sync-release-version.js --check
+          git diff --exit-code
           node --check "js/1. ctrl.js"
           node --check sw.js
           node --check "js/13. sw.js"

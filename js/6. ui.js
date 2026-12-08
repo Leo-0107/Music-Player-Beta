@@ -2145,6 +2145,7 @@ function updateSpatialAudioFromClock(isPlaying) {
     if (ytEl) ytEl.style.display = target === "youtube" ? "flex" : "none";
     if (plEl) plEl.style.display = target === "playlist" ? "flex" : "none";
     if (setEl) setEl.style.display = target === "settings" ? "block" : "none";
+    window.__musicPlayerUpdateYoutubeMiniPlayer?.();
     const activePanel = ({ home: homeEl, youtube: ytEl, playlist: plEl, settings: setEl })[target];
 
     if (swipeDirection && activePanel) {

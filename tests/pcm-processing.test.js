@@ -26,6 +26,55 @@ const serviceWorkerSource = fs.readFileSync(path.join(root, "js/13. sw.js"), "ut
 const rootServiceWorkerSource = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const workflowSource = fs.readFileSync(path.join(root, ".github/workflows/pcm-processing-regression.yml"), "utf8");
 
+test("release version synchronization and diagnostic history bound are explicit", () => {
+  assert.match(indexSource, /const APP_VERSION = "v7\.5\.63";/);
+  assert.match(indexSource, /const BUILD_REVISION = 63;/);
+  assert.match(indexSource, /const DIAGNOSTIC_HISTORY_LIMIT = 10;/);
+  assert.doesNotMatch(indexSource, /entries = entries\.slice\(-10\)/);
+  assert.match(indexSource, /entries = saved\.slice\(-DIAGNOSTIC_HISTORY_LIMIT\)/);
+  assert.ok(fs.existsSync(path.join(root, "scripts/sync-release-version.js")));
+  assert.match(workflowSource, /node scripts\/sync-release-version\.js --check/);
+  assert.match(workflowSource, /git diff --exit-code/);
+});
+
+test("YouTube shared mini-player remains a visible 16:9 official iframe only during playback", () => {
+  assert.match(indexSource, /id="youtubeMiniPlayer" class="youtubeMiniPlayer" hidden/);
+  assert.match(indexSource, /id="youtubePlayerInline" class="youtubePlayerInline"/);
+  assert.match(styleSource, /\.youtubePlayerInline,\s*\.youtubeMiniPlayerMount\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/);
+  const helperStart = youtubeSource.indexOf("  function shouldShowYoutubeMiniPlayer(");
+  const helperEnd = youtubeSource.indexOf("\n  function updateYoutubeMiniPlayer(", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "mini-player visibility policy must exist");
+  const sandbox = {};
+  vm.runInNewContext(youtubeSource.slice(helperStart, helperEnd) +
+    "\nthis.shouldShowYoutubeMiniPlayer = shouldShowYoutubeMiniPlayer;", sandbox);
+  assert.equal(sandbox.shouldShowYoutubeMiniPlayer(true, true, true, false), true);
+  assert.equal(sandbox.shouldShowYoutubeMiniPlayer(false, true, true, false), false);
+  assert.equal(sandbox.shouldShowYoutubeMiniPlayer(true, false, true, false), false);
+  assert.equal(sandbox.shouldShowYoutubeMiniPlayer(true, true, false, false), false);
+  assert.equal(sandbox.shouldShowYoutubeMiniPlayer(true, true, true, true), false);
+  assert.match(youtubeSource, /iframe && iframe\.parentElement !== destination\) destination\.appendChild\(iframe\)/);
+  assert.match(youtubeSource, /function isYoutubePlaybackContextActive\(\)\s*\{\s*return document\.visibilityState === "visible";/);
+  assert.match(uiSource, /window\.__musicPlayerUpdateYoutubeMiniPlayer\?\.\(\)/);
+});
+
+test("YouTube mini-player resize keeps the official minimum size and fixed 16:9 ratio", () => {
+  const helperStart = youtubeSource.indexOf("  function clampYoutubeMiniPlayerWidth(");
+  const helperEnd = youtubeSource.indexOf("\n  function updateYoutubeMiniPlayer(", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "mini-player width clamp must exist");
+  const sandbox = { window: { innerWidth: 1024 } };
+  vm.runInNewContext(youtubeSource.slice(helperStart, helperEnd) +
+    "\nthis.clampYoutubeMiniPlayerWidth = clampYoutubeMiniPlayerWidth;", sandbox);
+  assert.equal(sandbox.clampYoutubeMiniPlayerWidth(200), 358);
+  assert.equal(sandbox.clampYoutubeMiniPlayerWidth(900), 720);
+  assert.equal(sandbox.clampYoutubeMiniPlayerWidth(600, 500), 476);
+  assert.equal(sandbox.clampYoutubeMiniPlayerWidth(300, 320), 358);
+  assert.match(styleSource, /\.youtubeMiniPlayerMount\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/);
+  assert.match(styleSource, /\.youtubeMiniPlayer\s*\{[^}]*min-width:\s*358px/);
+  assert.match(indexSource, /id="youtubeMiniPlayerResize"[^>]*aria-label="YouTubeミニプレイヤーのサイズを変更"/);
+  assert.match(youtubeSource, /resizeHandle\.addEventListener\("pointerdown"/);
+  assert.match(youtubeSource, /resizeHandle\.addEventListener\("keydown"/);
+});
+
 
 test("PCM regression workflow covers main pushes and style-only pull requests", () => {
   assert.match(workflowSource, /push:\s*\n\s+branches:\s*\n\s+- main/);
