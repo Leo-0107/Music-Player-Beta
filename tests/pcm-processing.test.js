@@ -69,7 +69,8 @@ test("YouTube mini-player resize keeps the official minimum size and fixed 16:9 
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(600, 500), 476);
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(300, 320), 296);
   assert.match(styleSource, /\.youtubeMiniPlayerMount\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/);
-  assert.match(styleSource, /\\.youtubeMiniPlayer\\s*\\{[^}]*min-width:\\s*0/);\n  assert.match(styleSource, /width:\\s*min\\(358px,\\s*calc\\(100vw - 24px\\)\\)/);
+  assert.match(styleSource, /\.youtubeMiniPlayer\s*\{[^}]*min-width:\s*0/);
+  assert.match(styleSource, /width:\s*min\(358px,\s*calc\(100vw - 24px\)\)/);
   assert.match(indexSource, /id="youtubeMiniPlayerResize"[^>]*aria-label="YouTubeミニプレイヤーのサイズを変更"/);
   assert.match(youtubeSource, /resizeHandle\.addEventListener\("pointerdown"/);
   assert.match(youtubeSource, /resizeHandle\.addEventListener\("keydown"/);
@@ -259,7 +260,11 @@ test("audio diagnostics include final signal, media state, and main output route
 });
 
 test("audio diagnostics expose local underrun, compressor, and additional-route metrics", () => {
-  assert.match(engineSource, /__musicPlayerPcmUnderrunDiagnostics/);\n  assert.match(engineSource, /recordPumpDiagnostics/);\n  assert.match(outputSource, /pcmPump: window\\.__musicPlayerPcmPumpDiagnostics/);\n  assert.match(indexSource, /pcmPump/);\n  assert.match(workerSource, /outputBuffers/);
+  assert.match(engineSource, /__musicPlayerPcmUnderrunDiagnostics/);
+  assert.match(engineSource, /recordPumpDiagnostics/);
+  assert.match(outputSource, /pcmPump: window\.__musicPlayerPcmPumpDiagnostics/);
+  assert.match(indexSource, /pcmPump/);
+  assert.match(workerSource, /outputBuffers/);
   assert.match(outputSource, /limiterReductionDb:/);
   assert.match(outputSource, /pcmUnderrun:/);
   assert.match(outputSource, /additionalOutputRoutes:/);
