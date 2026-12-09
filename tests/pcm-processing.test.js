@@ -28,7 +28,7 @@ const workflowSource = fs.readFileSync(path.join(root, ".github/workflows/pcm-pr
 
 test("release version synchronization and diagnostic history bound are explicit", () => {
   assert.match(indexSource, /const APP_VERSION = "v7\.5\.63";/);
-  assert.match(indexSource, /const BUILD_REVISION = 63;/);
+  assert.match(indexSource, /const BUILD_REVISION = 64;/);
   assert.match(indexSource, /const DIAGNOSTIC_HISTORY_LIMIT = 10;/);
   assert.doesNotMatch(indexSource, /entries = entries\.slice\(-10\)/);
   assert.match(indexSource, /entries = saved\.slice\(-DIAGNOSTIC_HISTORY_LIMIT\)/);
@@ -58,18 +58,18 @@ test("YouTube shared mini-player remains a visible 16:9 official iframe only dur
 });
 
 test("YouTube mini-player resize keeps the official minimum size and fixed 16:9 ratio", () => {
-  const helperStart = youtubeSource.indexOf("  function clampYoutubeMiniPlayerWidth(");
+  const helperStart = youtubeSource.indexOf("  const YOUTUBE_MINI_PLAYER_MIN_WIDTH");
   const helperEnd = youtubeSource.indexOf("\n  function updateYoutubeMiniPlayer(", helperStart);
-  assert.ok(helperStart >= 0 && helperEnd > helperStart, "mini-player width clamp must exist");
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "mini-player width constants and clamp must exist");
   const sandbox = { window: { innerWidth: 1024 } };
   vm.runInNewContext(youtubeSource.slice(helperStart, helperEnd) +
     "\nthis.clampYoutubeMiniPlayerWidth = clampYoutubeMiniPlayerWidth;", sandbox);
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(200), 358);
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(900), 720);
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(600, 500), 476);
-  assert.equal(sandbox.clampYoutubeMiniPlayerWidth(300, 320), 358);
+  assert.equal(sandbox.clampYoutubeMiniPlayerWidth(300, 320), 296);
   assert.match(styleSource, /\.youtubeMiniPlayerMount\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/);
-  assert.match(styleSource, /\.youtubeMiniPlayer\s*\{[^}]*min-width:\s*358px/);
+  assert.match(styleSource, /\\.youtubeMiniPlayer\\s*\\{[^}]*min-width:\\s*0/);\n  assert.match(styleSource, /width:\\s*min\\(358px,\\s*calc\\(100vw - 24px\\)\\)/);
   assert.match(indexSource, /id="youtubeMiniPlayerResize"[^>]*aria-label="YouTubeミニプレイヤーのサイズを変更"/);
   assert.match(youtubeSource, /resizeHandle\.addEventListener\("pointerdown"/);
   assert.match(youtubeSource, /resizeHandle\.addEventListener\("keydown"/);
@@ -202,7 +202,7 @@ test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () =>
 
 test("Build implementation commit and main source base commit are separately reported", () => {
   assert.match(indexSource, /const BUILD_SOURCE_BASE_COMMIT_ID = "[0-9a-f]{40}"/);
-  assert.ok(indexSource.includes('const BUILD_SOURCE_BASE_COMMIT_ID = "b5a3ff390522aca30779237cf4b851d56db67486"'));
+  assert.ok(indexSource.includes('const BUILD_SOURCE_BASE_COMMIT_ID = "27528e906b154c6d93e90d9ccc282825792b2b1b"'));
   assert.match(indexSource, /Build commit: " \+ BUILD_COMMIT_ID/);
   assert.match(indexSource, /Source base: " \+ BUILD_SOURCE_BASE_COMMIT_ID/);
   assert.match(indexSource, /previousBuildId !== BUILD_SOURCE_BASE_COMMIT_ID/);
@@ -259,7 +259,7 @@ test("audio diagnostics include final signal, media state, and main output route
 });
 
 test("audio diagnostics expose local underrun, compressor, and additional-route metrics", () => {
-  assert.match(engineSource, /__musicPlayerPcmUnderrunDiagnostics/);
+  assert.match(engineSource, /__musicPlayerPcmUnderrunDiagnostics/);\n  assert.match(engineSource, /recordPumpDiagnostics/);\n  assert.match(outputSource, /pcmPump: window\\.__musicPlayerPcmPumpDiagnostics/);\n  assert.match(indexSource, /pcmPump/);\n  assert.match(workerSource, /outputBuffers/);
   assert.match(outputSource, /limiterReductionDb:/);
   assert.match(outputSource, /pcmUnderrun:/);
   assert.match(outputSource, /additionalOutputRoutes:/);
@@ -309,9 +309,9 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.ok(styleSource.includes("::-moz-range-track"));
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-webkit-slider-thumb\s*\{[^}]*background:\s*transparent;/);
   assert.match(styleSource, /\.miniProgressWrap input\[type="range"\]::-moz-range-thumb\s*\{[^}]*background:\s*transparent;/);
-  assert.ok(indexSource.includes('<title>Music Player v7.5.63</title>'));
-  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.63";'));
-  assert.ok(indexSource.includes("const BUILD_REVISION = 63"));
+  assert.ok(indexSource.includes('<title>Music Player v7.5.64</title>'));
+  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.64";'));
+  assert.ok(indexSource.includes("const BUILD_REVISION = 64"));
   assert.ok(indexSource.includes("temporary-load-dummy"));
   // The artwork placeholder and application diagnostics share the same BR.
   assert.match(indexSource, /\.fileLoadProgress\s*\{[^}]*position:\s*fixed/);
@@ -320,12 +320,12 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.match(indexSource, /right:max\(10px,env\(safe-area-inset-right,0px\)\)/);
   assert.ok(librarySource.includes("miniPlayerEl?.getBoundingClientRect().top"));
   assert.ok(librarySource.includes("new ResizeObserver(syncProgressPosition)"));
-  assert.ok(audioSource.includes("const BUILD_REVISION = 63;"));
-  assert.ok(manifestSource.includes("Music Player v7.5.63"));
-  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.63-r63'));
-  assert.ok(indexSource.includes("7.5.63-r63"));
-  assert.ok(controllerSource.includes("7.5.63-r63"));
-  assert.ok(rootServiceWorkerSource.includes("7.5.63-r63"));
+  assert.ok(audioSource.includes("const BUILD_REVISION = 64;"));
+  assert.ok(manifestSource.includes("Music Player v7.5.64"));
+  assert.ok(serviceWorkerSource.includes('music-player-app-v7.5.64-r64'));
+  assert.ok(indexSource.includes("7.5.64-r64"));
+  assert.ok(controllerSource.includes("7.5.64-r64"));
+  assert.ok(rootServiceWorkerSource.includes("7.5.64-r64"));
   assert.match(styleSource, /@media \(max-width: 700px\)[\s\S]*?\.settingsTools:first-child \.settingsToolRow \{\s*grid-template-columns: minmax\(0, 1fr\);/);
   assert.doesNotMatch(styleSource, /@media \(max-width: 420px\)[\s\S]*?settingsDataTools \.settingsTools:first-child \.settingsToolRow \{\s*grid-template-columns: repeat\(2/);
 });
@@ -577,14 +577,14 @@ test("JavaScript files are numbered and grouped by responsibility with all paths
   for (const file of expectedFiles) {
     assert.ok(serviceWorkerSource.includes(`"./js/${file}"`), `Service Worker cache list must include ${file}`);
   }
-  assert.ok(controllerSource.includes("3. storage.js?v=7.5.63-r63"));
-  assert.ok(controllerSource.includes("2. state.js?v=7.5.63-r63"));
-  assert.ok(controllerSource.includes("7. audio.js?v=7.5.63-r63"));
-  assert.ok(controllerSource.includes("11. audio-output.js?v=7.5.63-r63"));
+  assert.ok(controllerSource.includes("3. storage.js?v=7.5.64-r64"));
+  assert.ok(controllerSource.includes("2. state.js?v=7.5.64-r64"));
+  assert.ok(controllerSource.includes("7. audio.js?v=7.5.64-r64"));
+  assert.ok(controllerSource.includes("11. audio-output.js?v=7.5.64-r64"));
   assert.ok(engineSource.includes("js/10. pcm-processing-worker.js"));
   assert.ok(audioSource.includes("js/8. pitch-worklet.js"));
   assert.ok(outputSource.includes("js/12. speaker-delay-worklet.js"));
-  assert.ok(rootServiceWorkerSource.includes("./js/13. sw.js?v=7.5.63-r63"));
+  assert.ok(rootServiceWorkerSource.includes("./js/13. sw.js?v=7.5.64-r64"));
 });
 
 
@@ -5422,7 +5422,7 @@ test("C6-14 Vercel config sets Permissions-Policy response header", () => {
 test("BR47 True Peak ScriptProcessor uses a larger block to reduce callback frequency", () => {
   assert.match(audioSource, /createScriptProcessor\(callbackFrames, 2, 2\)/);
   assert.match(audioSource, /const lookaheadFrames = 128/);
-  assert.match(audioSource, /const BUILD_REVISION = 63;/);
+  assert.match(audioSource, /const BUILD_REVISION = 64;/);
 });
 
 test("button-origin vertical touch gestures retain browser pan behavior", () => {
@@ -5434,8 +5434,8 @@ test("BR49 startup watchdog offers retry and continue actions", () => {
   assert.ok(indexSource.includes("startupRecoveryActions"));
   assert.ok(indexSource.includes("再読み込みして再試行"));
   assert.ok(indexSource.includes("読み込み済みの画面を表示"));
-  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.63";'));
-  assert.ok(indexSource.includes("const BUILD_REVISION = 63"));
+  assert.ok(indexSource.includes('const APP_VERSION = "v7.5.64";'));
+  assert.ok(indexSource.includes("const BUILD_REVISION = 64"));
 });
 
 test("BR46 Integrated LUFS measurement and optional normalization are wired", () => {
@@ -5473,6 +5473,21 @@ test("devicechange pauses playback synchronously before output enumeration", () 
   assert.match(pauseHelper, /audio\.pause\(\)/);
   assert.match(pauseHelper, /updatePlayPauseUI\(false\)/);
   assert.doesNotMatch(pauseHelper, /audio\.(?:src|currentTime)\s*=/);
+  let playbackIntent = true;
+  const currentSong = { id: "pause-retention-test" };
+  const audioMock = { paused: false, src: "blob:pause-retention-test", currentTime: 42.5, pause() { this.paused = true; } };
+  const pauseSandbox = {
+    window: {}, audio: audioMock, state: { currentSong },
+    setPlaybackIntent(value) { playbackIntent = value; },
+    updatePlayPauseUI() {}, releaseWakeLock() {}
+  };
+  vm.runInNewContext(pauseHelper + "\nthis.runPauseForDeviceChange = pausePlaybackForOutputDeviceChange;", pauseSandbox);
+  pauseSandbox.runPauseForDeviceChange();
+  assert.equal(audioMock.paused, true);
+  assert.equal(audioMock.src, "blob:pause-retention-test");
+  assert.equal(audioMock.currentTime, 42.5);
+  assert.equal(pauseSandbox.state.currentSong, currentSong);
+  assert.equal(playbackIntent, false);
   assert.ok(outputSource.includes("disconnectedSelectedMainOutputId ||") && outputSource.includes('setMainOutputDevice("", { failClosed: false })'));
   const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");
   const helperEnd = outputSource.indexOf("async function switchToExclusiveOutputDevice", helperStart);
@@ -5582,4 +5597,23 @@ test("starting the next local song after YouTube playback does not force navigat
   assert.ok(youtubeSource.includes("const originalPlaySong = playSong;"));
   assert.ok(!youtubeSource.includes("homeTab.click()"));
   assert.ok(!youtubeSource.includes('data-target="home"'));
+});
+
+
+test("pitch processing reuses output buffers across equal-sized chunks", () => {
+  const start = workerSource.indexOf("function createPitchState()");
+  const end = workerSource.indexOf("\nfunction initialize(", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = { sampleRate: 48000, pitch: 1.2, pitchState: null };
+  vm.runInNewContext(workerSource.slice(start, end) +
+    "\nthis.createPitchState = createPitchState;\nthis.processPitch = processPitch;", sandbox);
+  sandbox.pitchState = sandbox.createPitchState();
+  const left = new Float32Array(512).fill(0.25);
+  const right = new Float32Array(512).fill(-0.25);
+  sandbox.processPitch(left, right);
+  const leftBuffer = sandbox.pitchState.outputBuffers[0];
+  const rightBuffer = sandbox.pitchState.outputBuffers[1];
+  sandbox.processPitch(left, right);
+  assert.equal(sandbox.pitchState.outputBuffers[0], leftBuffer);
+  assert.equal(sandbox.pitchState.outputBuffers[1], rightBuffer);
 });
