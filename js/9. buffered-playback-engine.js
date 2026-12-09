@@ -107,7 +107,7 @@ const PCM_WORKER_PROTOCOL_VERSION = 1;
 class PcmProcessingWorkerSession {
   constructor(options = {}) {
     const WorkerConstructor = options.WorkerClass || Worker;
-    const workerUrl = options.workerUrl || new URL("js/10. pcm-processing-worker.js?v=7.5.63-r63", document.baseURI);
+    const workerUrl = options.workerUrl || new URL("js/10. pcm-processing-worker.js?v=7.5.64-r64", document.baseURI);
     if (typeof WorkerConstructor !== "function") throw new Error("Web Worker is unavailable");
     this.worker = new WorkerConstructor(workerUrl);
     this.requests = new Map();
@@ -905,6 +905,44 @@ class PcmOutputPumpLoop {
     this.generation = 0;
     this.timer = null;
     this.pumpPromise = null;
+    this.pumpMetrics = {
+      pumpCount: 0, lastDelayMs: null, maxDelayMs: 0, latePumpCount: 0,
+      lastPumpDurationMs: null, maxPumpDurationMs: 0
+    };
+  }
+
+  getMonotonicTime() {
+    return typeof performance !== "undefined" && typeof performance.now === "function"
+      ? performance.now()
+      : Date.now();
+  }
+
+  publishPumpDiagnostics() {
+    if (typeof window === "undefined") return;
+    const metrics = this.pumpMetrics;
+    window.__musicPlayerPcmPumpDiagnostics = {
+      active: this.active === true,
+      intervalMs: this.intervalMs,
+      pumpCount: metrics.pumpCount,
+      lastDelayMs: metrics.lastDelayMs,
+      maxDelayMs: Math.round(metrics.maxDelayMs * 10) / 10,
+      latePumpCount: metrics.latePumpCount,
+      lastPumpDurationMs: metrics.lastPumpDurationMs,
+      maxPumpDurationMs: Math.round(metrics.maxPumpDurationMs * 10) / 10
+    };
+  }
+
+  recordPumpDiagnostics(scheduledAt, startedAt, finishedAt) {
+    const delayMs = Math.max(0, startedAt - scheduledAt - this.intervalMs);
+    const durationMs = Math.max(0, finishedAt - startedAt);
+    const metrics = this.pumpMetrics;
+    metrics.pumpCount++;
+    metrics.lastDelayMs = Math.round(delayMs * 10) / 10;
+    metrics.maxDelayMs = Math.max(metrics.maxDelayMs, delayMs);
+    if (delayMs >= this.intervalMs) metrics.latePumpCount++;
+    metrics.lastPumpDurationMs = Math.round(durationMs * 10) / 10;
+    metrics.maxPumpDurationMs = Math.max(metrics.maxPumpDurationMs, durationMs);
+    this.publishPumpDiagnostics();
   }
 
   async start(queue, options = {}) {
@@ -913,6 +951,8 @@ class PcmOutputPumpLoop {
     }
     const previousPump = this.pumpPromise;
     this.active = true;
+    this.pumpMetrics = { pumpCount: 0, lastDelayMs: null, maxDelayMs: 0, latePumpCount: 0, lastPumpDurationMs: null, maxPumpDurationMs: 0 };
+    this.publishPumpDiagnostics();
     const generation = ++this.generation;
     if (previousPump) {
       try { await previousPump; } catch (error) {}
@@ -926,6 +966,7 @@ class PcmOutputPumpLoop {
       initialPump = this.scheduler.start(queue, options);
     } catch (error) {
       this.active = false;
+      this.publishPumpDiagnostics();
       throw error;
     }
     const task = Promise.resolve(initialPump).then(result => {
@@ -933,6 +974,7 @@ class PcmOutputPumpLoop {
       return result;
     }, error => {
       if (generation === this.generation) this.active = false;
+      this.publishPumpDiagnostics();
       throw error;
     });
     this.pumpPromise = task;
@@ -949,20 +991,26 @@ class PcmOutputPumpLoop {
     if (generation !== this.generation) return true;
     if (!this.active || !this.scheduler.active) {
       this.active = false;
+      this.publishPumpDiagnostics();
       return true;
     }
     if (this.timer !== null) return true;
     try {
+      const scheduledAt = this.getMonotonicTime();
       this.timer = this.schedule(() => {
         this.timer = null;
         if (!this.active || generation !== this.generation) return;
+        const startedAt = this.getMonotonicTime();
         const task = Promise.resolve().then(() => this.scheduler.pump());
         this.pumpPromise = task;
         task.then(() => {
+          this.recordPumpDiagnostics(scheduledAt, startedAt, this.getMonotonicTime());
           this.scheduleNext(generation);
         }, error => {
+          this.recordPumpDiagnostics(scheduledAt, startedAt, this.getMonotonicTime());
           if (generation === this.generation) this.active = false;
           this.cancelTimer();
+          this.publishPumpDiagnostics();
           try { this.onError?.(error); } catch (ignore) {}
         }).finally(() => {
           if (this.pumpPromise === task) this.pumpPromise = null;
@@ -976,6 +1024,7 @@ class PcmOutputPumpLoop {
       this.lastError = error;
       this.active = false;
       this.generation++;
+      this.publishPumpDiagnostics();
       this.cancelTimer();
       try { this.scheduler.stop(); } catch (ignore) {}
       try { this.onError?.(error); } catch (ignore) {}
@@ -994,6 +1043,7 @@ class PcmOutputPumpLoop {
     this.active = false;
     this.generation++;
     this.cancelTimer();
+    this.publishPumpDiagnostics();
     return this.scheduler.stop();
   }
 
@@ -1001,6 +1051,7 @@ class PcmOutputPumpLoop {
     this.active = false;
     this.generation++;
     this.cancelTimer();
+    this.publishPumpDiagnostics();
     return this.scheduler.drainForHandoff();
   }
 }
@@ -1458,7 +1509,7 @@ class BufferedPlaybackEngine {
   async ensureProcessorWorker(settings = {}) {
     if (this.processorWorker && this.processorReady) return this.processorReady;
     if (typeof Worker !== "function") throw new Error("Web Worker is unavailable");
-    const worker = new Worker(new URL("js/10. pcm-processing-worker.js?v=7.5.63-r63", document.baseURI));
+    const worker = new Worker(new URL("js/10. pcm-processing-worker.js?v=7.5.64-r64", document.baseURI));
     this.processorWorker = worker;
     const failWorker = error => {
       for (const pending of this.processorRequests.values()) pending.reject(error);

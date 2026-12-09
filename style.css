@@ -581,9 +581,9 @@ input[type="range"] {
   z-index: 1200;
   left: 50%;
   bottom: calc(122px + env(safe-area-inset-bottom, 0px));
-  width: 358px;
-  min-width: 358px;
-  max-width: 720px;
+  width: min(358px, calc(100vw - 24px));
+  min-width: 0;
+  max-width: min(720px, calc(100vw - 24px));
   transform: translateX(-50%);
   display: grid;
   grid-template-rows: auto 28px;

@@ -78,6 +78,7 @@ function createPitchState() {
     hopSize: Math.floor(grainSize / 2),
     bufferLength: grainSize * 6,
     buffers: [new Float32Array(grainSize * 6), new Float32Array(grainSize * 6)],
+    outputBuffers: [new Float32Array(0), new Float32Array(0)],
     writeIndex: 0,
     spawnCountdown: 0,
     nextSlot: 0,
@@ -163,8 +164,12 @@ function readInterpolated(buffer, position) {
 function processPitch(left, right) {
   if (Math.abs(pitch - 1) < 0.0001) return;
   const state = pitchState;
-  const outLeft = new Float32Array(left.length);
-  const outRight = new Float32Array(right.length);
+  const outLeft = state.outputBuffers[0].length === left.length
+    ? state.outputBuffers[0]
+    : (state.outputBuffers[0] = new Float32Array(left.length));
+  const outRight = state.outputBuffers[1].length === right.length
+    ? state.outputBuffers[1]
+    : (state.outputBuffers[1] = new Float32Array(right.length));
   for (let i = 0; i < left.length; i++) {
     state.buffers[0][state.writeIndex] = left[i];
     state.buffers[1][state.writeIndex] = right[i];

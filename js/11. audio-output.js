@@ -409,7 +409,7 @@
       if (audioCtx.audioWorklet && typeof AudioWorkletNode === "function") {
         try {
           if (!audioCtx._musicPlayerSpeakerDelayWorkletLoaded) {
-            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.63-r63", document.baseURI).href);
+            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.64-r64", document.baseURI).href);
             audioCtx._musicPlayerSpeakerDelayWorkletLoaded = true;
           }
           captureNode = new AudioWorkletNode(audioCtx, "speaker-delay-capture", {
@@ -3165,6 +3165,9 @@
       sinkChanges: window.__musicPlayerSinkChangeDiagnostics
         ? { ...window.__musicPlayerSinkChangeDiagnostics }
         : { requestCount: 0, successCount: 0, failureCount: 0, eventCount: 0, eventObserved: false },
+      pcmPump: window.__musicPlayerPcmPumpDiagnostics
+        ? { ...window.__musicPlayerPcmPumpDiagnostics }
+        : { active: false, intervalMs: null, pumpCount: 0, lastDelayMs: null, maxDelayMs: null, latePumpCount: 0, lastPumpDurationMs: null, maxPumpDurationMs: null },
       pcmQueue: window.__musicPlayerPcmQueueDiagnostics
         ? { ...window.__musicPlayerPcmQueueDiagnostics }
         : { active: false, availableFrames: null, capacityFrames: null, fillPercent: null, queuedMs: null, scheduledAheadMs: null, sampleRate: null },
