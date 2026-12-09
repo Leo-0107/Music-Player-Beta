@@ -1007,6 +1007,7 @@ class PcmOutputPumpLoop {
           this.recordPumpDiagnostics(scheduledAt, startedAt, this.getMonotonicTime());
           if (generation === this.generation) this.active = false;
           this.cancelTimer();
+          this.publishPumpDiagnostics();
           try { this.onError?.(error); } catch (ignore) {}
         }).finally(() => {
           if (this.pumpPromise === task) this.pumpPromise = null;
