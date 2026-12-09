@@ -966,6 +966,7 @@ class PcmOutputPumpLoop {
       initialPump = this.scheduler.start(queue, options);
     } catch (error) {
       this.active = false;
+      this.publishPumpDiagnostics();
       throw error;
     }
     const task = Promise.resolve(initialPump).then(result => {
@@ -973,6 +974,7 @@ class PcmOutputPumpLoop {
       return result;
     }, error => {
       if (generation === this.generation) this.active = false;
+      this.publishPumpDiagnostics();
       throw error;
     });
     this.pumpPromise = task;
@@ -989,6 +991,7 @@ class PcmOutputPumpLoop {
     if (generation !== this.generation) return true;
     if (!this.active || !this.scheduler.active) {
       this.active = false;
+      this.publishPumpDiagnostics();
       return true;
     }
     if (this.timer !== null) return true;
