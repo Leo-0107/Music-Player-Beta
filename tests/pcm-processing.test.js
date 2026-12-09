@@ -259,6 +259,23 @@ test("audio diagnostics include final signal, media state, and main output route
   assert.match(outputSource, /MediaStreamDestination bridge/);
 });
 
+test("PCM pump diagnostics record timer delay and pump execution time", () => {
+  const start = engineSource.indexOf("class PcmOutputPumpLoop {");
+  const end = engineSource.indexOf("\nclass PcmPlaybackSessionController", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = { window: {} };
+  vm.runInNewContext(engineSource.slice(start, end) +
+    "\nthis.PcmOutputPumpLoop = PcmOutputPumpLoop;", sandbox);
+  const scheduler = { start() {}, pump() {}, stop() {}, drainForHandoff() {} };
+  const loop = new sandbox.PcmOutputPumpLoop(scheduler, { intervalMs: 50 });
+  loop.active = true;
+  loop.recordPumpDiagnostics(0, 100, 112);
+  assert.equal(sandbox.window.__musicPlayerPcmPumpDiagnostics.lastDelayMs, 50);
+  assert.equal(sandbox.window.__musicPlayerPcmPumpDiagnostics.maxDelayMs, 50);
+  assert.equal(sandbox.window.__musicPlayerPcmPumpDiagnostics.latePumpCount, 1);
+  assert.equal(sandbox.window.__musicPlayerPcmPumpDiagnostics.lastPumpDurationMs, 12);
+});
+
 test("audio diagnostics expose local underrun, compressor, and additional-route metrics", () => {
   assert.match(engineSource, /__musicPlayerPcmUnderrunDiagnostics/);
   assert.match(engineSource, /recordPumpDiagnostics/);
