@@ -1297,7 +1297,7 @@
 
   const AUDIO_DIAGNOSTIC_BASELINE_KEY = "mp_audio_diagnostic_baseline_v1";
   const AUDIO_DIAGNOSTIC_IMPORTANT_PATH = /(?:audioSignal|postLimiterSignal|rms|peak|signalDetected|contextState|playbackIntent|activeLocalPlayback|paused|mainOutput|directGain|outputRoutingBlocked|route|sink|bridge|pcmPump|pcmQueue|underrun|pumpDelay|pumpDuration|latePump|deviceChange|recovery|setMainResult|defaultSinkChangePending|audioContextDefaultSinkConfirmed|canRecoverDefaultOutput|physicalOutputCount|errorCode|readyState|networkState|volume)/i;
-  const AUDIO_DIAGNOSTIC_ALWAYS_PATH = /(?:audioSignal\.(?:contextState|signalDetected|postLimiterSignal\.(?:rms|peak))|playbackStats\.(?:playbackIntent|activeLocalPlayback)|mainOutput\.(?:route|directGain|outputRoutingBlocked)|outputRoutingDiagnostics\.(?:audioContextSinkKind|bridgeSinkKind|lastSetMainResult|canRecoverDefaultOutput)|pcmQueue\.(?:active|underrun))/i;
+  const AUDIO_DIAGNOSTIC_ALWAYS_PATH = /(?:audioSignal\.(?:contextState|signalDetected|postLimiterSignal\.(?:rms|peak))|playbackStats\.(?:playbackIntent|activeLocalPlayback)|mainOutput\.(?:route|directGain|outputRoutingBlocked)|outputRoutingDiagnostics\.(?:audioContextSinkKind|bridgeSinkKind|lastSetMainResult|canRecoverDefaultOutput)|pcmQueue\.(?:active|underrun)|pcmPump\.(?:active|pumpCount|lastDelayMs|maxDelayMs|latePumpCount|lastPumpDurationMs|maxPumpDurationMs))/i;
 
   function flattenAudioDiagnostic(value, prefix = "", result = {}) {
     if (value == null || typeof value !== "object") {
