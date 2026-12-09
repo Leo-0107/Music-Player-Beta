@@ -106,11 +106,11 @@
   const YOUTUBE_MINI_PLAYER_MAX_WIDTH = 720;
 
   function clampYoutubeMiniPlayerWidth(width, viewportWidth = window.innerWidth) {
-    const maxWidth = Math.max(
-      YOUTUBE_MINI_PLAYER_MIN_WIDTH,
-      Math.min(YOUTUBE_MINI_PLAYER_MAX_WIDTH, viewportWidth - 24)
-    );
-    return Math.round(Math.max(YOUTUBE_MINI_PLAYER_MIN_WIDTH, Math.min(maxWidth, width)));
+    const availableWidth = Math.max(1, Number(viewportWidth) || 1);
+    const maxWidth = Math.max(1, Math.min(YOUTUBE_MINI_PLAYER_MAX_WIDTH, availableWidth - 24));
+    const minWidth = Math.min(YOUTUBE_MINI_PLAYER_MIN_WIDTH, maxWidth);
+    const requestedWidth = Number.isFinite(Number(width)) ? Number(width) : minWidth;
+    return Math.round(Math.max(minWidth, Math.min(maxWidth, requestedWidth)));
   }
 
   function updateYoutubeMiniPlayer() {
