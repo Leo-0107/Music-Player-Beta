@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#121212">
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
-<title>Music Player v7.5.63</title>
+<title>Music Player v7.5.64</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=7.5.63-r63">
+<link rel="stylesheet" href="style.css?v=7.5.64-r64">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -994,13 +994,13 @@
 (() => {
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
-  const APP_VERSION = "v7.5.63";
-  const BUILD_REVISION = 63;
+  const APP_VERSION = "v7.5.64";
+  const BUILD_REVISION = 64;
   const DIAGNOSTIC_HISTORY_LIMIT = 10;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
-  const BUILD_COMMIT_ID = "6c20ee2b852100ba7bb8d4caac55b44eb460c8a6";
+  const BUILD_COMMIT_ID = "27528e906b154c6d93e90d9ccc282825792b2b1b";
   // Source snapshot on main used for this release; distinct from the implementation commit above.
-  const BUILD_SOURCE_BASE_COMMIT_ID = "b5a3ff390522aca30779237cf4b851d56db67486";
+  const BUILD_SOURCE_BASE_COMMIT_ID = "27528e906b154c6d93e90d9ccc282825792b2b1b";
   let notice = document.getElementById("mpErrorNotice");
   let codeNode = document.getElementById("mpErrorCode");
   let summaryNode = document.getElementById("mpErrorSummary");
@@ -1296,7 +1296,7 @@
   window.__musicPlayerRefreshDiagnostics = renderDiagnosticLogList;
 
   const AUDIO_DIAGNOSTIC_BASELINE_KEY = "mp_audio_diagnostic_baseline_v1";
-  const AUDIO_DIAGNOSTIC_IMPORTANT_PATH = /(?:audioSignal|postLimiterSignal|rms|peak|signalDetected|contextState|playbackIntent|activeLocalPlayback|paused|mainOutput|directGain|outputRoutingBlocked|route|sink|bridge|pcmQueue|underrun|deviceChange|recovery|setMainResult|defaultSinkChangePending|audioContextDefaultSinkConfirmed|canRecoverDefaultOutput|physicalOutputCount|errorCode|readyState|networkState|volume)/i;
+  const AUDIO_DIAGNOSTIC_IMPORTANT_PATH = /(?:audioSignal|postLimiterSignal|rms|peak|signalDetected|contextState|playbackIntent|activeLocalPlayback|paused|mainOutput|directGain|outputRoutingBlocked|route|sink|bridge|pcmPump|pcmQueue|underrun|pumpDelay|pumpDuration|latePump|deviceChange|recovery|setMainResult|defaultSinkChangePending|audioContextDefaultSinkConfirmed|canRecoverDefaultOutput|physicalOutputCount|errorCode|readyState|networkState|volume)/i;
   const AUDIO_DIAGNOSTIC_ALWAYS_PATH = /(?:audioSignal\.(?:contextState|signalDetected|postLimiterSignal\.(?:rms|peak))|playbackStats\.(?:playbackIntent|activeLocalPlayback)|mainOutput\.(?:route|directGain|outputRoutingBlocked)|outputRoutingDiagnostics\.(?:audioContextSinkKind|bridgeSinkKind|lastSetMainResult|canRecoverDefaultOutput)|pcmQueue\.(?:active|underrun))/i;
 
   function flattenAudioDiagnostic(value, prefix = "", result = {}) {
@@ -1525,7 +1525,7 @@
 })();;
 </script>
 
-<script src="js/1. ctrl.js?v=7.5.63-r63"></script>
+<script src="js/1. ctrl.js?v=7.5.64-r64"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {
