@@ -3165,6 +3165,9 @@
       sinkChanges: window.__musicPlayerSinkChangeDiagnostics
         ? { ...window.__musicPlayerSinkChangeDiagnostics }
         : { requestCount: 0, successCount: 0, failureCount: 0, eventCount: 0, eventObserved: false },
+      pcmPump: window.__musicPlayerPcmPumpDiagnostics
+        ? { ...window.__musicPlayerPcmPumpDiagnostics }
+        : { active: false, intervalMs: null, pumpCount: 0, lastDelayMs: null, maxDelayMs: null, latePumpCount: 0, lastPumpDurationMs: null, maxPumpDurationMs: null },
       pcmQueue: window.__musicPlayerPcmQueueDiagnostics
         ? { ...window.__musicPlayerPcmQueueDiagnostics }
         : { active: false, availableFrames: null, capacityFrames: null, fillPercent: null, queuedMs: null, scheduledAheadMs: null, sampleRate: null },
