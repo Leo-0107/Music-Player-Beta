@@ -26,6 +26,7 @@ const appVersion = appVersionMatch[1];
 const revision = Number(revisionMatch[1]);
 const numericVersion = appVersion.replace(/^v/, "");
 const releaseTag = `${numericVersion}-r${revision}`;
+const shortVersion = numericVersion.split(".").slice(0, 2).join(".");
 
 const replacements = {
   "index.html": [
@@ -34,7 +35,8 @@ const replacements = {
     [/js\/1\. ctrl\.js\?v=[^"]+/g, `js/1. ctrl.js?v=${releaseTag}`]
   ],
   "manifest.json": [
-    [/"name": "Music Player v[^"]+"/, `"name": "Music Player ${appVersion}"`]
+    [/"name": "Music Player v[^"]+"/, `"name": "Music Player ${appVersion}"`],
+    [/"short_name": "[^"]+"/, `"short_name": "Music Player v${shortVersion}"`]
   ],
   "sw.js": [
     [/Service Worker loader v?[^ \n]+/, `Service Worker loader v${releaseTag}`],

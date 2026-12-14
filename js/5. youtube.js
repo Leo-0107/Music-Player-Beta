@@ -114,6 +114,9 @@
   }
 
   function updateYoutubeMiniPlayer() {
+    const audioMiniPlayer = document.querySelector(".miniPlayer");
+    if (audioMiniPlayer) audioMiniPlayer.hidden = isYoutubeSong(state.currentSong);
+
     const inlineHost = document.getElementById("youtubePlayerInline");
     const miniPlayer = document.getElementById("youtubeMiniPlayer");
     const miniMount = document.getElementById("youtubeMiniPlayerMount");
@@ -1137,6 +1140,7 @@
         historyIndex = historyStack.length - 1;
       }
       state.currentSong = song;
+      updateYoutubeMiniPlayer();
       try { localStorage.setItem(STORAGE.lastSong, song.name); } catch {}
       updateNowPlayingUI(song);
       renderQueue();

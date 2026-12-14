@@ -1,6 +1,6 @@
 {
-  "name": "Music Player v7.5.63",
-  "short_name": "MusicPlayer",
+  "name": "Music Player v7.5.64",
+  "short_name": "Music Player v7.5",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#121212",

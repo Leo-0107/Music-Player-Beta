@@ -220,24 +220,6 @@
         </div>
       </div>
 
-      <!-- パネルセクション群 -->
-      <div class="panelSection" id="layoutSection">
-        <div class="sectionCard">
-          <div class="sectionTitle">ホームレイアウト</div>
-          <div style="font-size:.82rem; color:var(--muted); margin-bottom:10px;">
-            ホーム画面の配置を切り替えます。曲や再生状態、保存済みデータはそのままです。各レイアウト名の説明を参考に選んでください。
-          </div>
-          <div class="homeLayoutOptionList" id="homeLayoutSettingsBtns">
-            <button class="btn small homeLayoutOption" data-home-layout="default" type="button"><span class="homeLayoutOptionName">デフォルト</span><span class="homeLayoutOptionDescription">基本の配置で再生・曲一覧を表示</span></button>
-            <button class="btn small homeLayoutOption" data-home-layout="1" type="button"><span class="homeLayoutOptionName">レイアウト1</span><span class="homeLayoutOptionDescription">曲一覧・再生エリアを横並びに配置</span></button>
-            <button class="btn small homeLayoutOption" data-home-layout="2" type="button"><span class="homeLayoutOptionName">レイアウト2</span><span class="homeLayoutOptionDescription">再生中の曲を中心に大きく表示</span></button>
-            <button class="btn small homeLayoutOption" data-home-layout="3" type="button"><span class="homeLayoutOptionName">レイアウト3</span><span class="homeLayoutOptionDescription">再生操作と曲一覧を見やすく整理</span></button>
-            <button class="btn small homeLayoutOption" data-home-layout="4" type="button"><span class="homeLayoutOptionName">レイアウト4</span><span class="homeLayoutOptionDescription">波形・ビジュアライザーを中心に表示</span></button>
-            <button class="btn small homeLayoutOption" data-home-layout="5" type="button"><span class="homeLayoutOptionName">レイアウト5</span><span class="homeLayoutOptionDescription">波形と再生情報をまとめて表示</span></button>
-          </div>
-        </div>
-      </div>
-
       <div class="panelSection" id="optionsSection">
         <div class="sectionCard">
           <div class="sectionTitle">再生速度・ピッチ</div>
@@ -675,7 +657,7 @@
 
     <div class="mainContent">
       <div id="coverFloatingHost" hidden aria-hidden="true"></div>
-      <div id="homeElements">
+      <div id="homeElements" class="home-layout-default">
         <div class="homeLayout">
           <div class="coverBox coverPlaceholder" id="nowCoverPlaceholder" hidden aria-hidden="true"></div>
           <div class="coverBox" id="nowCoverBox">

@@ -1615,7 +1615,6 @@ function updateSpatialAudioFromClock(isPlaying) {
       items: [
         ["waveSection", "〰️", "波形", "3D・2Dを含む全10種類の波形表示から選択"],
         ["visualizerDetailSection", "📈", "ビジュアライザー詳細", "モード別設定・FPS・描画負荷"],
-        ["layoutSection", "▦", "ホームレイアウト", "デフォルト・案1〜案5から配置を選択"],
         ["themeSection", "🎨", "テーマ", "システム・ダーク・ライト・カスタムを選択"]
       ]
     },
@@ -2034,56 +2033,6 @@ function updateSpatialAudioFromClock(isPlaying) {
       if (el.btnResetSettings) el.btnResetSettings.click();
     });
   }
-
-  const HOME_LAYOUTS = ["default", "1", "2", "3", "4", "5"];
-
-  function normalizeHomeLayout(value) {
-    const mode = String(value || "default");
-    return HOME_LAYOUTS.includes(mode) ? mode : "default";
-  }
-
-  function applyHomeLayout(value, persist = true) {
-    const home = document.getElementById("homeElements");
-    const settingsButtons = document.querySelectorAll("[data-home-layout]");
-    const mode = normalizeHomeLayout(value);
-
-    if (!home) return mode;
-
-    HOME_LAYOUTS.forEach(name => {
-      home.classList.remove(name === "default" ? "home-layout-default" : "home-layout-" + name);
-    });
-    home.classList.add(mode === "default" ? "home-layout-default" : "home-layout-" + mode);
-
-    settingsButtons.forEach(button => {
-      const active = button.dataset.homeLayout === mode;
-      button.classList.toggle("active", active);
-      button.setAttribute("aria-pressed", active ? "true" : "false");
-    });
-
-    state.homeLayout = mode;
-    if (persist) {
-      try { localStorage.setItem(STORAGE.homeLayout, mode); } catch {}
-    }
-    return mode;
-  }
-
-  function setupHomeLayoutSettings() {
-    const container = document.getElementById("homeLayoutSettingsBtns");
-    if (!container) return;
-
-    container.querySelectorAll("[data-home-layout]").forEach(button => {
-      button.addEventListener("click", () => {
-        const mode = normalizeHomeLayout(button.dataset.homeLayout);
-        applyHomeLayout(mode, true);
-        const label = mode === "default" ? "デフォルト" : "レイアウト" + mode;
-        toast("ホームレイアウトを「" + label + "」に変更しました");
-      });
-    });
-
-    applyHomeLayout(state.homeLayout, false);
-  }
-
-  setupHomeLayoutSettings();
 
   const navigationTabs = Array.from(document.querySelectorAll(".navTab"));
 
