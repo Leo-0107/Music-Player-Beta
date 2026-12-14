@@ -1815,7 +1815,7 @@ class BufferedPlaybackEngine {
     const compensatedPitch = userPitch / Math.max(0.1, this.playbackRate);
     const chunkFrames = 8192;
     const sampleRate = this.buffer?.sampleRate || 48000;
-    const capacityFrames = Math.ceil(sampleRate * 1.5 / chunkFrames) * chunkFrames;
+    const capacityFrames = Math.ceil(sampleRate * 2 / chunkFrames) * chunkFrames;
     return this.createProcessedPcmQueue({
       concurrentSession: true,
       startFrame,

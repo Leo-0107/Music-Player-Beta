@@ -142,7 +142,7 @@
   }
   window.__musicPlayerUpdateYoutubeMiniPlayer = updateYoutubeMiniPlayer;
 
-  function pauseYoutubeForBackground(reason) {
+  function pauseYoutubeForOutputDeviceChange() {
     if (!isYoutubeSong(state.currentSong)) return false;
     const wasPending = !!pendingPlayId;
     const playerState = Number(youtubePlayer?.getPlayerState?.());
@@ -151,7 +151,7 @@
       playerState !== playerStates.PAUSED && playerState !== playerStates.ENDED;
     if (!wasPending && !playerIsActive) return false;
 
-    // 読み込み中の動画が、画面離脱後にonReadyで再生される競合も防ぐ。
+    // 読み込み中の動画が、出力デバイス変更後にonReadyで再生される競合も防ぐ。
     youtubeRequestSerial++;
     pendingPlayId = null;
     try { youtubePlayer?.pauseVideo?.(); } catch {}
@@ -159,15 +159,11 @@
     setPlaybackIntent(false);
     updatePlayPauseUI();
     const status = document.getElementById("youtubeStatus");
-    if (status) status.textContent = reason === "tab"
-      ? "YouTube画面を離れたため、自動的に一時停止しました。"
-      : reason === "device"
-        ? "音声出力デバイスが接続されたため、一時停止しました。再生ボタンで再開できます。"
-        : "アプリがバックグラウンドになったため、自動的に一時停止しました。";
+    if (status) status.textContent = "音声出力デバイスが接続されたため、一時停止しました。再生ボタンで再開できます。";
     return true;
   }
 
-  window.__musicPlayerPauseYoutubeForOutputDeviceChange = () => pauseYoutubeForBackground("device");
+  window.__musicPlayerPauseYoutubeForOutputDeviceChange = pauseYoutubeForOutputDeviceChange;
 
   let backgroundYoutubeAdvanceHandled = false;
 

@@ -37,7 +37,7 @@ test("release version synchronization and diagnostic history bound are explicit"
   assert.match(workflowSource, /git diff --exit-code/);
 });
 
-test("YouTube shared mini-player remains a visible 16:9 official iframe only during playback", () => {
+test("YouTube shared mini-player remains a visible 16:9 official iframe during playback on other app tabs", () => {
   assert.match(indexSource, /id="youtubeMiniPlayer" class="youtubeMiniPlayer" hidden/);
   assert.match(indexSource, /id="youtubePlayerInline" class="youtubePlayerInline"/);
   assert.match(styleSource, /\.youtubePlayerInline,\s*\.youtubeMiniPlayerMount\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/);
@@ -52,17 +52,21 @@ test("YouTube shared mini-player remains a visible 16:9 official iframe only dur
   assert.equal(sandbox.shouldShowYoutubeMiniPlayer(true, false, true, false), false);
   assert.equal(sandbox.shouldShowYoutubeMiniPlayer(true, true, false, false), false);
   assert.equal(sandbox.shouldShowYoutubeMiniPlayer(true, true, true, true), false);
+  assert.doesNotMatch(youtubeSource, /YouTube画面を離れたため、自動的に一時停止しました/);
+  assert.doesNotMatch(youtubeSource, /pauseYoutubeForBackground\("tab"\)/);
   assert.match(youtubeSource, /iframe && iframe\.parentElement !== destination\) destination\.appendChild\(iframe\)/);
   assert.match(youtubeSource, /function isYoutubePlaybackContextActive\(\)\s*\{\s*return document\.visibilityState === "visible";/);
   assert.match(uiSource, /window\.__musicPlayerUpdateYoutubeMiniPlayer\?\.\(\)/);
 });
 
 test("YouTube mini-player resize keeps the official minimum size and fixed 16:9 ratio", () => {
+  const constantsStart = youtubeSource.indexOf("  const YOUTUBE_MINI_PLAYER_MIN_WIDTH");
   const helperStart = youtubeSource.indexOf("  function clampYoutubeMiniPlayerWidth(");
   const helperEnd = youtubeSource.indexOf("\n  function updateYoutubeMiniPlayer(", helperStart);
-  assert.ok(helperStart >= 0 && helperEnd > helperStart, "mini-player width clamp must exist");
+  assert.ok(constantsStart >= 0 && helperStart > constantsStart && helperEnd > helperStart,
+    "mini-player width constants and clamp must exist");
   const sandbox = { window: { innerWidth: 1024 } };
-  vm.runInNewContext(youtubeSource.slice(helperStart, helperEnd) +
+  vm.runInNewContext(youtubeSource.slice(constantsStart, helperEnd) +
     "\nthis.clampYoutubeMiniPlayerWidth = clampYoutubeMiniPlayerWidth;", sandbox);
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(200), 358);
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(900), 720);
@@ -1176,7 +1180,7 @@ test("PCM playback keeps a time-based startup reserve and queue on high sample r
   await engine.createPlaybackPcmQueue(0);
   const sessionOptions = engine.createPcmSessionOptions(1, engine.buffer.sampleRate);
 
-  assert.ok(queueOptions.capacityFrames / engine.buffer.sampleRate >= 1.5);
+  assert.ok(queueOptions.capacityFrames / engine.buffer.sampleRate >= 2);
   assert.ok(queueOptions.capacityFrames >= queueOptions.chunkFrames * 2);
   assert.ok(sessionOptions.startBufferFrames / sessionOptions.sampleRate >= 0.5);
   assert.ok(sessionOptions.lookAheadSeconds >= 0.75);
