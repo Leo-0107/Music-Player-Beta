@@ -147,13 +147,15 @@
     miniPlayer.classList.toggle("youtubeMiniPlayerInlineMode", showInlinePlayer);
     if (showInlinePlayer) {
       const bounds = inlineHost.getBoundingClientRect();
-      miniPlayer.style.left = bounds.left + "px";
-      miniPlayer.style.top = bounds.top + "px";
+      miniPlayer.style.position = "absolute";
+      miniPlayer.style.left = bounds.left + window.scrollX + "px";
+      miniPlayer.style.top = bounds.top + window.scrollY + "px";
       miniPlayer.style.bottom = "auto";
       miniPlayer.style.width = bounds.width + "px";
       miniPlayer.style.height = bounds.height + "px";
       miniPlayer.style.transform = "none";
     } else {
+      miniPlayer.style.removeProperty("position");
       miniPlayer.style.removeProperty("height");
       miniPlayer.style.width = youtubeMiniPlayerWidth + "px";
       if (youtubeMiniPlayerPosition) {

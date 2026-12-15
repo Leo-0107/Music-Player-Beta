@@ -116,6 +116,7 @@ test("YouTube shared mini-player remains a visible 16:9 official iframe during p
   assert.doesNotMatch(youtubeSource, /pauseYoutubeForBackground\("tab"\)/);
   assert.match(indexSource, /id="youtubeMiniPlayerMount" class="youtubeMiniPlayerMount">[\s\S]*id="youtubePlayer"/);
   assert.match(youtubeSource, /miniPlayer\.classList\.toggle\("youtubeMiniPlayerInlineMode", showInlinePlayer\)/);
+  assert.match(youtubeSource, /miniPlayer\.style\.position = "absolute"[\s\S]*bounds\.left \+ window\.scrollX[\s\S]*bounds\.top \+ window\.scrollY/);
   assert.doesNotMatch(youtubeSource, /getIframe\?\.\(\)[\s\S]*appendChild\(iframe\)/);
   assert.match(youtubeSource, /youtubeMiniPlayerPosition = \{ left, top \}/);
   assert.match(youtubeSource, /window\.addEventListener\("pointermove", moveWithPointer/);
