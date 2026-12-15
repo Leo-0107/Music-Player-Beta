@@ -1096,6 +1096,12 @@
         };
         if (song.coverUrl) {
           metadataInit.artwork = [{ src: song.coverUrl, sizes: '512x512', type: 'image/png' }];
+        } else if (song.mediaType === "youtube" && /^[\w-]{11}$/.test(song.youtubeId || "")) {
+          metadataInit.artwork = [{
+            src: "https://i.ytimg.com/vi/" + song.youtubeId + "/hqdefault.jpg",
+            sizes: "480x360",
+            type: "image/jpeg"
+          }];
         }
         navigator.mediaSession.metadata = new MediaMetadata(metadataInit);
       }

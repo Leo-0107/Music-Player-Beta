@@ -612,31 +612,12 @@
       try { navigator.mediaSession.setActionHandler(action, handler); } catch (e) {}
     };
 
-    bindAction('play', async () => {
-      setPlaybackIntent(true);
-      ensureGraph();
-      try {
-        await audioCtx?.resume();
-      } catch (e) {}
-      try {
-        if (audio.paused) await audio.play();
-        await startOutputBridge?.();
-      } catch (e) {}
-      if ("mediaSession" in navigator) {
-        try { navigator.mediaSession.playbackState = "playing"; } catch (e) {}
-      }
-      updatePlayPauseUI();
-    });
-    bindAction('pause', () => {
-      setPlaybackIntent(false);
-      if (!audio.paused) {
-        audio.pause();
-        updatePlayPauseUI();
-      }
-    });
+    bindAction('play', () => playPause());
+    bindAction('pause', () => playPause());
     bindAction('previoustrack', () => { prevTrack(); });
     bindAction('nexttrack', () => { nextTrack(); });
     bindAction('stop', () => {
+      if (window.__musicPlayerStopYoutube?.()) return;
       setPlaybackIntent(false);
       audio.pause();
       audio.currentTime = 0;
@@ -645,23 +626,29 @@
     });
     bindAction('seekbackward', details => {
       const skip = Number(details?.seekOffset) || 10;
+      if (window.__musicPlayerSeekMediaSession?.("relative", -skip)) return;
       audio.currentTime = Math.max(0, audio.currentTime - skip);
       savePlaybackMemory?.(true);
       updateMediaSessionPosition();
     });
     bindAction('seekforward', details => {
       const skip = Number(details?.seekOffset) || 10;
+      if (window.__musicPlayerSeekMediaSession?.("relative", skip)) return;
       audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + skip);
       savePlaybackMemory?.(true);
       updateMediaSessionPosition();
     });
     bindAction('seekto', details => {
+      const seekTime = Number(details?.seekTime);
+      if (!Number.isFinite(seekTime)) return;
+      if (window.__musicPlayerSeekMediaSession?.("absolute", seekTime)) return;
       if (details?.fastSeek && ('fastSeek' in audio)) audio.fastSeek(details.seekTime);
-      else audio.currentTime = details.seekTime;
+      else audio.currentTime = seekTime;
       savePlaybackMemory?.(true);
       updateMediaSessionPosition();
     });
   }
+  setupMediaSessionRemoteControls();
 
   function adjustColorLightness(hex, percent) {
     let num = parseInt(hex.replace("#",""), 16);

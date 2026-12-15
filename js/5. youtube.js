@@ -529,6 +529,19 @@
       progress.disabled = isLive || !(duration > 0);
       if (!youtubeIsSlidingRange) progress.value = !isLive && duration > 0 ? String(Math.min(100, current / duration * 100)) : "0";
     }
+    if ("mediaSession" in navigator && typeof navigator.mediaSession.setPositionState === "function") {
+      try {
+        if (duration > 0 && Number.isFinite(duration) && !isLive) {
+          navigator.mediaSession.setPositionState({
+            duration,
+            playbackRate: Number(youtubePlayer?.getPlaybackRate?.()) || 1,
+            position: Math.min(current, duration)
+          });
+        } else {
+          navigator.mediaSession.setPositionState();
+        }
+      } catch {}
+    }
 
     const songName = state.currentSong?.name || "";
     const favorite = document.getElementById("youtubeFavBtn");
@@ -551,6 +564,27 @@
     youtubePlayer.seekTo(Math.max(0, Math.min(duration, current + offset)), true);
     updateYoutubePlaybackControls();
   }
+  window.__musicPlayerSeekMediaSession = (mode, value) => {
+    if (!isYoutubeSong(state.currentSong)) return false;
+    const targetValue = Number(value);
+    if (!Number.isFinite(targetValue) || !youtubePlayer?.seekTo) return true;
+    const duration = Number(youtubePlayer.getDuration?.()) || 0;
+    const current = Number(youtubePlayer.getCurrentTime?.()) || 0;
+    const target = mode === "relative" ? current + targetValue : targetValue;
+    youtubePlayer.seekTo(Math.max(0, duration > 0 ? Math.min(duration, target) : target), true);
+    updateYoutubePlaybackControls();
+    return true;
+  };
+  window.__musicPlayerStopYoutube = () => {
+    if (!isYoutubeSong(state.currentSong)) return false;
+    youtubeRequestSerial++;
+    pendingPlayId = null;
+    try { youtubePlayer?.pauseVideo?.(); } catch {}
+    try { youtubePlayer?.seekTo?.(0, true); } catch {}
+    setPlaybackIntent(false);
+    updatePlayPauseUI();
+    return true;
+  };
 
   function stopYoutubePlaybackStats() {
     if (youtubeStatsTimer !== null) {

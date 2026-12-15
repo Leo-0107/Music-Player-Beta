@@ -40,6 +40,47 @@ test("release version synchronization and diagnostic history bound are explicit"
   assert.match(workflowSource, /git diff --exit-code/);
 });
 
+test("PWA media-session controls are registered and route playback actions for audio and YouTube", async () => {
+  assert.match(audioSource, /function setupMediaSessionRemoteControls\(\)[\s\S]*bindAction\('play', \(\) => playPause\(\)\)[\s\S]*bindAction\('pause', \(\) => playPause\(\)\)/);
+  assert.match(audioSource, /setupMediaSessionRemoteControls\(\);/);
+  assert.match(audioSource, /__musicPlayerSeekMediaSession\?\.\("relative", -skip\)/);
+  assert.match(audioSource, /__musicPlayerStopYoutube\?\.\(\)/);
+  assert.match(youtubeSource, /window\.__musicPlayerSeekMediaSession = \(mode, value\) =>/);
+  assert.match(youtubeSource, /window\.__musicPlayerStopYoutube = \(\) =>/);
+  assert.match(youtubeSource, /navigator\.mediaSession\.setPositionState\(\{/);
+  assert.match(librarySource, /i\.ytimg\.com\/vi\/" \+ song\.youtubeId \+ "\/hqdefault\.jpg/);
+
+  const setupStart = audioSource.indexOf("  function setupMediaSessionRemoteControls() {");
+  const setupEnd = audioSource.indexOf("\n  setupMediaSessionRemoteControls();", setupStart);
+  const actions = new Map();
+  const calls = [];
+  const sandbox = {
+    navigator: { mediaSession: { setActionHandler: (action, handler) => actions.set(action, handler) } },
+    window: {
+      __musicPlayerSeekMediaSession: (mode, value) => { calls.push([mode, value]); return true; },
+      __musicPlayerStopYoutube: () => { calls.push(["stop"]); return true; }
+    },
+    playPause: () => { calls.push(["toggle"]); },
+    prevTrack: () => { calls.push(["previous"]); },
+    nextTrack: () => { calls.push(["next"]); }
+  };
+  vm.runInNewContext(audioSource.slice(setupStart, setupEnd) +
+    "\nsetupMediaSessionRemoteControls();", sandbox);
+
+  await actions.get("play")();
+  actions.get("pause")();
+  actions.get("previoustrack")();
+  actions.get("nexttrack")();
+  actions.get("seekbackward")({ seekOffset: 5 });
+  actions.get("seekforward")({ seekOffset: 12 });
+  actions.get("seekto")({ seekTime: 42 });
+  actions.get("stop")();
+  assert.deepEqual(calls, [
+    ["toggle"], ["toggle"], ["previous"], ["next"],
+    ["relative", -5], ["relative", 12], ["absolute", 42], ["stop"]
+  ]);
+});
+
 test("error notice fades out automatically and resets for new reports", () => {
   assert.match(indexSource, /const ERROR_NOTICE_VISIBLE_MS = 8000;/);
   assert.match(indexSource, /const ERROR_NOTICE_FADE_MS = 400;/);
