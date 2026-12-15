@@ -17,7 +17,9 @@
   const NETWORK_PROBE_INTERVAL_MS = 5000;
   const NETWORK_PROBE_URLS = [
     "https://www.gstatic.com/generate_204",
-    "https://www.google.com/generate_204"
+    "https://www.google.com/generate_204",
+    "https://cloudflare.com/cdn-cgi/trace",
+    "https://1.1.1.1/cdn-cgi/trace"
   ];
 
   async function probeInternetConnection(signal) {
@@ -92,7 +94,9 @@
       }
     } catch {
       if (sequence === networkProbeSequence && activeNetworkProbeController === controller) {
-        renderNetworkStatus(navigator.onLine === false ? "offline" : "uncertain");
+        if (navigator.onLine === false) renderNetworkStatus("offline");
+        else if (navigator.onLine === true) renderNetworkStatus("online");
+        else renderNetworkStatus("uncertain");
       }
     } finally {
       window.clearTimeout(timeoutId);

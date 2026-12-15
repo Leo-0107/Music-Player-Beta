@@ -369,7 +369,9 @@ test("manual audio diagnostic capture stores a snapshot without reporting an err
 test("network probe failures are not classified as confirmed offline", () => {
   assert.match(uiSource, /uncertain: "接続確認できず"/);
   assert.match(uiSource, /reachable \? "online" : "uncertain"/);
-  assert.match(uiSource, /navigator\.onLine === false \? "offline" : "uncertain"/);
+  assert.match(uiSource, /navigator\.onLine === false/);
+  assert.match(uiSource, /navigator\.onLine === true/);
+  assert.match(uiSource, /else renderNetworkStatus\("uncertain"\)/);
   assert.match(styleSource, /networkStatus\.isUncertain/);
 });
 
