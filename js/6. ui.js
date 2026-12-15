@@ -382,6 +382,7 @@
       if (miniProgressPendingValue === null) return;
       const value = miniProgressPendingValue;
       miniProgressPendingValue = null;
+      if (window.__musicPlayerSeekYoutubeProgress?.(value)) return;
       const duration = Number(audio.duration);
       if (Number.isFinite(duration) && duration > 0) {
         audio.currentTime = (value / 100) * duration;
@@ -393,6 +394,7 @@
         miniProgressSeekFrame = 0;
         const value = miniProgressPendingValue;
         miniProgressPendingValue = null;
+        if (value !== null && window.__musicPlayerSeekYoutubeProgress?.(value)) return;
         const duration = Number(audio.duration);
         if (value !== null && Number.isFinite(duration) && duration > 0) {
           audio.currentTime = (value / 100) * duration;

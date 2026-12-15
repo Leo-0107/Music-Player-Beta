@@ -132,7 +132,7 @@
 
   function updateYoutubeMiniPlayer() {
     const audioMiniPlayer = document.querySelector(".miniPlayer");
-    if (audioMiniPlayer) audioMiniPlayer.hidden = isYoutubeSong(state.currentSong);
+    if (audioMiniPlayer) audioMiniPlayer.hidden = false;
 
     const inlineHost = document.getElementById("youtubePlayerInline");
     const miniPlayer = document.getElementById("youtubeMiniPlayer");
@@ -540,6 +540,17 @@
         : formatYoutubeControlTime(current);
     }
     if (timeAll) timeAll.textContent = isLive ? "-:--" : (duration > 0 ? formatYoutubeControlTime(duration) : "0:00");
+    if (el.miniTimeNow) {
+      el.miniTimeNow.textContent = isLive
+        ? (liveOffset > 0.5 ? "-" + formatYoutubeControlTime(liveOffset) : "0:00")
+        : formatYoutubeControlTime(current);
+    }
+    if (el.miniTimeAll) el.miniTimeAll.textContent = isLive ? "-:--" : (duration > 0 ? formatYoutubeControlTime(duration) : "0:00");
+    if (el.miniProgress && !isSlidingRange) {
+      const miniProgress = !isLive && duration > 0 ? Math.min(100, current / duration * 100) : 0;
+      el.miniProgress.value = String(miniProgress);
+      updateMiniProgressVisual(miniProgress);
+    }
     if (progress) {
       progress.disabled = isLive || !(duration > 0);
       if (!youtubeIsSlidingRange) progress.value = !isLive && duration > 0 ? String(Math.min(100, current / duration * 100)) : "0";
@@ -587,6 +598,15 @@
     const current = Number(youtubePlayer.getCurrentTime?.()) || 0;
     const target = mode === "relative" ? current + targetValue : targetValue;
     youtubePlayer.seekTo(Math.max(0, duration > 0 ? Math.min(duration, target) : target), true);
+    updateYoutubePlaybackControls();
+    return true;
+  };
+  window.__musicPlayerSeekYoutubeProgress = percentage => {
+    if (!isYoutubeSong(state.currentSong)) return false;
+    const duration = Number(youtubePlayer?.getDuration?.()) || 0;
+    const value = Number(percentage);
+    if (!Number.isFinite(value) || duration <= 0 || !youtubePlayer?.seekTo) return true;
+    youtubePlayer.seekTo(duration * Math.max(0, Math.min(100, value)) / 100, true);
     updateYoutubePlaybackControls();
     return true;
   };
