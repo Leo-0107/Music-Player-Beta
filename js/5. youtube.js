@@ -115,6 +115,21 @@
     return Math.round(Math.max(YOUTUBE_MINI_PLAYER_MIN_WIDTH, Math.min(maxWidth, width)));
   }
 
+  function calculateYoutubeMiniPlayerResizeWidth(startWidth, startX, startY, currentX, currentY) {
+    return startWidth + startX - currentX + startY - currentY;
+  }
+
+  function getYoutubeMiniPlayerResizeGeometry(bounds, requestedWidth, viewportWidth = window.innerWidth) {
+    const width = clampYoutubeMiniPlayerWidth(requestedWidth, viewportWidth);
+    const height = bounds.height + (width - bounds.width) * 9 / 16;
+    return {
+      width,
+      height,
+      left: Math.round(Math.max(0, bounds.right - width)),
+      top: Math.round(Math.max(0, bounds.bottom - height))
+    };
+  }
+
   function updateYoutubeMiniPlayer() {
     const audioMiniPlayer = document.querySelector(".miniPlayer");
     if (audioMiniPlayer) audioMiniPlayer.hidden = isYoutubeSong(state.currentSong);
@@ -980,6 +995,24 @@
       let startPointerX = 0;
       let startPointerY = 0;
       let startWidth = 0;
+      let startHeight = 0;
+      let resizeAnchorRight = 0;
+      let resizeAnchorBottom = 0;
+      const applyAnchoredWidth = requestedWidth => {
+        const geometry = getYoutubeMiniPlayerResizeGeometry({
+          width: startWidth,
+          height: startHeight,
+          right: resizeAnchorRight,
+          bottom: resizeAnchorBottom
+        }, requestedWidth);
+        youtubeMiniPlayerWidth = geometry.width;
+        youtubeMiniPlayerPosition = { left: geometry.left, top: geometry.top };
+        miniPlayer.style.width = geometry.width + "px";
+        miniPlayer.style.left = geometry.left + "px";
+        miniPlayer.style.top = geometry.top + "px";
+        miniPlayer.style.bottom = "auto";
+        miniPlayer.style.transform = "none";
+      };
       const finishResize = event => {
         if (event.pointerId !== activePointerId) return;
         activePointerId = null;
@@ -990,24 +1023,41 @@
       const resizeWithPointer = event => {
         if (event.pointerId !== activePointerId) return;
         event.preventDefault();
-        applyWidth(startWidth + startPointerX - event.clientX + event.clientY - startPointerY);
+        applyAnchoredWidth(calculateYoutubeMiniPlayerResizeWidth(
+          startWidth,
+          startPointerX,
+          startPointerY,
+          event.clientX,
+          event.clientY
+        ));
       };
       resizeHandle.addEventListener("pointerdown", event => {
-        if (event.button !== undefined && event.button !== 0) return;
+        if ((event.button !== undefined && event.button !== 0) ||
+            miniPlayer.hidden || miniPlayer.classList.contains("youtubeMiniPlayerInlineMode")) return;
         event.preventDefault();
+        const bounds = miniPlayer.getBoundingClientRect();
         activePointerId = event.pointerId;
         startPointerX = event.clientX;
         startPointerY = event.clientY;
-        startWidth = miniPlayer.getBoundingClientRect().width;
+        startWidth = bounds.width;
+        startHeight = bounds.height;
+        resizeAnchorRight = bounds.right;
+        resizeAnchorBottom = bounds.bottom;
         window.addEventListener("pointermove", resizeWithPointer, { passive: false });
         window.addEventListener("pointerup", finishResize);
         window.addEventListener("pointercancel", finishResize);
       });
       resizeHandle.addEventListener("keydown", event => {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+        if (miniPlayer.hidden || miniPlayer.classList.contains("youtubeMiniPlayerInlineMode")) return;
         event.preventDefault();
-        const direction = event.key === "ArrowLeft" ? 1 : -1;
-        applyWidth(miniPlayer.getBoundingClientRect().width + direction * 16);
+        const bounds = miniPlayer.getBoundingClientRect();
+        startWidth = bounds.width;
+        startHeight = bounds.height;
+        resizeAnchorRight = bounds.right;
+        resizeAnchorBottom = bounds.bottom;
+        const direction = event.key === "ArrowLeft" || event.key === "ArrowUp" ? 1 : -1;
+        applyAnchoredWidth(startWidth + direction * 16);
       });
       window.addEventListener("resize", () => {
         if (!miniPlayer.classList.contains("youtubeMiniPlayerInlineMode")) {

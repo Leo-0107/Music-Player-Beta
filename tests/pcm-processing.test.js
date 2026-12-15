@@ -178,11 +178,23 @@ test("YouTube mini-player resize keeps the official minimum size and fixed 16:9 
     "mini-player width constants and clamp must exist");
   const sandbox = { window: { innerWidth: 1024 } };
   vm.runInNewContext(youtubeSource.slice(constantsStart, helperEnd) +
-    "\nthis.clampYoutubeMiniPlayerWidth = clampYoutubeMiniPlayerWidth;", sandbox);
+    "\nthis.clampYoutubeMiniPlayerWidth = clampYoutubeMiniPlayerWidth;" +
+    "\nthis.calculateYoutubeMiniPlayerResizeWidth = calculateYoutubeMiniPlayerResizeWidth;" +
+    "\nthis.getYoutubeMiniPlayerResizeGeometry = getYoutubeMiniPlayerResizeGeometry;", sandbox);
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(200), 358);
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(900), 720);
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(600, 500), 476);
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(300, 320), 358);
+  assert.equal(sandbox.calculateYoutubeMiniPlayerResizeWidth(358, 100, 100, 80, 80), 398);
+  const resized = sandbox.getYoutubeMiniPlayerResizeGeometry(
+    { width: 358, height: 231, right: 900, bottom: 700 },
+    400,
+    1024
+  );
+  assert.equal(resized.width, 400);
+  assert.equal(resized.left, 500);
+  assert.equal(resized.top, 445);
+  assert.equal(Math.round(resized.top + resized.height), 700);
   assert.match(styleSource, /\.youtubeMiniPlayerMount\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/);
   assert.match(styleSource, /\.youtubeMiniPlayer\s*\{[^}]*min-width:\s*358px/);
   assert.match(indexSource, /id="youtubeMiniPlayerDrag"[^>]*>移動<\/button>/);
@@ -190,12 +202,15 @@ test("YouTube mini-player resize keeps the official minimum size and fixed 16:9 
     "resize arrow should be at the top-left, before the move control");
   assert.ok(indexSource.indexOf('class="youtubeMiniPlayerResizeRow"') < indexSource.indexOf('id="youtubeMiniPlayerMount"'),
     "mini-player controls should be above the video");
-  assert.match(indexSource, /id="youtubeMiniPlayerResize"[^>]*>↗<\/button>/);
+  assert.match(indexSource, /id="youtubeMiniPlayerResize"[^>]*>↖<\/button>/);
+  assert.match(indexSource, /矢印キーで左上方向にサイズ変更/);
   assert.match(styleSource, /\.youtubeMiniPlayer\.youtubeMiniPlayerInlineMode\s*\{[^}]*z-index:\s*999;/);
   assert.match(styleSource, /\.youtubeMiniPlayer\s*\{[^}]*grid-template-rows:\s*28px auto/);
   assert.match(indexSource, /id="youtubeMiniPlayerResize"[^>]*aria-label="YouTubeミニプレイヤーのサイズを変更"/);
   assert.match(youtubeSource, /resizeHandle\.addEventListener\("pointerdown"/);
   assert.match(youtubeSource, /resizeHandle\.addEventListener\("keydown"/);
+  assert.match(youtubeSource, /calculateYoutubeMiniPlayerResizeWidth\(/);
+  assert.match(youtubeSource, /getYoutubeMiniPlayerResizeGeometry\(/);
 });
 
 
