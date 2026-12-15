@@ -45,7 +45,10 @@ test("error notice fades out automatically and resets for new reports", () => {
   assert.match(indexSource, /const ERROR_NOTICE_FADE_MS = 400;/);
   assert.match(indexSource, /scheduleNoticeFade\(panel\)/);
   assert.match(indexSource, /panel\.classList\.add\("mpErrorNoticeFading"\)/);
+  assert.match(indexSource, /panel\.classList\.add\("mpErrorNoticeEntering"\)/);
   assert.match(indexSource, /clearTimeout\(noticeHideTimer\)/);
+  assert.match(styleSource, /@keyframes mpErrorNoticeFadeIn[\s\S]*from \{ opacity: 0; transform: translateY\(8px\); \}[\s\S]*to \{ opacity: 1; transform: translateY\(0\); \}/);
+  assert.match(styleSource, /\.mpErrorNotice\.mpErrorNoticeEntering\s*\{\s*animation: mpErrorNoticeFadeIn \.4s ease both;/);
   assert.match(styleSource, /\.mpErrorNotice\.mpErrorNoticeFading[\s\S]*opacity: 0 !important/);
   assert.match(styleSource, /transition: opacity \.4s ease, transform \.4s ease;/);
 });
@@ -114,6 +117,9 @@ test("YouTube shared mini-player remains a visible 16:9 official iframe during p
   assert.match(indexSource, /id="youtubeMiniPlayerMount" class="youtubeMiniPlayerMount">[\s\S]*id="youtubePlayer"/);
   assert.match(youtubeSource, /miniPlayer\.classList\.toggle\("youtubeMiniPlayerInlineMode", showInlinePlayer\)/);
   assert.doesNotMatch(youtubeSource, /getIframe\?\.\(\)[\s\S]*appendChild\(iframe\)/);
+  assert.match(youtubeSource, /youtubeMiniPlayerPosition = \{ left, top \}/);
+  assert.match(youtubeSource, /window\.addEventListener\("pointermove", moveWithPointer/);
+  assert.match(styleSource, /\.youtubeMiniPlayer\.youtubeMiniPlayerInlineMode\s*\{[^}]*min-width:\s*0;[^}]*max-width:\s*none;/);
   assert.match(youtubeSource, /function isYoutubePlaybackContextActive\(\)\s*\{\s*return document\.visibilityState === "visible";/);
   assert.match(uiSource, /window\.__musicPlayerUpdateYoutubeMiniPlayer\?\.\(\)/);
   assert.match(youtubeSource, /audioMiniPlayer\.hidden = isYoutubeSong\(state\.currentSong\)/);
@@ -136,6 +142,8 @@ test("YouTube mini-player resize keeps the official minimum size and fixed 16:9 
   assert.equal(sandbox.clampYoutubeMiniPlayerWidth(300, 320), 358);
   assert.match(styleSource, /\.youtubeMiniPlayerMount\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/);
   assert.match(styleSource, /\.youtubeMiniPlayer\s*\{[^}]*min-width:\s*358px/);
+  assert.match(indexSource, /id="youtubeMiniPlayerDrag"[^>]*>移動<\/button>/);
+  assert.match(indexSource, /id="youtubeMiniPlayerResize"[^>]*>↗<\/button>/);
   assert.match(indexSource, /id="youtubeMiniPlayerResize"[^>]*aria-label="YouTubeミニプレイヤーのサイズを変更"/);
   assert.match(youtubeSource, /resizeHandle\.addEventListener\("pointerdown"/);
   assert.match(youtubeSource, /resizeHandle\.addEventListener\("keydown"/);

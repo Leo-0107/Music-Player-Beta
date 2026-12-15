@@ -867,7 +867,8 @@
     <div id="youtubePlayer"></div>
   </div>
   <div class="youtubeMiniPlayerResizeRow">
-    <button id="youtubeMiniPlayerResize" class="youtubeMiniPlayerResize" type="button" aria-label="YouTubeミニプレイヤーのサイズを変更" title="ドラッグまたは左右キーでサイズ変更">↙</button>
+    <button id="youtubeMiniPlayerDrag" class="youtubeMiniPlayerDrag" type="button" aria-label="YouTubeミニプレイヤーを移動" title="ドラッグして移動">移動</button>
+    <button id="youtubeMiniPlayerResize" class="youtubeMiniPlayerResize" type="button" aria-label="YouTubeミニプレイヤーのサイズを変更" title="ドラッグまたは左右キーでサイズ変更">↗</button>
   </div>
 </div>
 
@@ -1124,7 +1125,7 @@
       ["box-shadow", "0 8px 28px rgba(0,0,0,.48)"],
       ["font-size", "13px"], ["line-height", "1.55"],
       ["display", "block"], ["visibility", "visible"],
-      ["opacity", "1"], ["pointer-events", "auto"]
+      ["pointer-events", "auto"]
     ];
     try {
       clearTimeout(noticeHideTimer);
@@ -1132,6 +1133,9 @@
       noticeHideTimer = null;
       noticeFadeTimer = null;
       panel.classList.remove("mpErrorNoticeFading");
+      panel.classList.remove("mpErrorNoticeEntering");
+      panel.style.removeProperty("opacity");
+      panel.style.removeProperty("transform");
     } catch {}
     declarations.forEach(([property, value]) => {
       try { panel.style.setProperty(property, value, "important"); } catch {}
@@ -1142,6 +1146,8 @@
       panel.setAttribute("role", "alert");
       panel.setAttribute("aria-live", "assertive");
       panel.setAttribute("aria-atomic", "true");
+      void panel.offsetWidth;
+      panel.classList.add("mpErrorNoticeEntering");
     } catch {}
   }
 
@@ -1165,6 +1171,7 @@
       clearTimeout(noticeHideTimer);
       clearTimeout(noticeFadeTimer);
       noticeHideTimer = setTimeout(() => {
+        panel.classList.remove("mpErrorNoticeEntering");
         panel.classList.add("mpErrorNoticeFading");
         panel.style.setProperty("opacity", "0", "important");
         panel.style.setProperty("pointer-events", "none", "important");

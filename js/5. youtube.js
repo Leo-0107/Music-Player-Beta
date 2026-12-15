@@ -105,6 +105,7 @@
   const YOUTUBE_MINI_PLAYER_MIN_WIDTH = 358;
   const YOUTUBE_MINI_PLAYER_MAX_WIDTH = 720;
   let youtubeMiniPlayerWidth = YOUTUBE_MINI_PLAYER_MIN_WIDTH;
+  let youtubeMiniPlayerPosition = null;
 
   function clampYoutubeMiniPlayerWidth(width, viewportWidth = window.innerWidth) {
     const maxWidth = Math.max(
@@ -153,12 +154,19 @@
       miniPlayer.style.height = bounds.height + "px";
       miniPlayer.style.transform = "none";
     } else {
-      miniPlayer.style.removeProperty("top");
       miniPlayer.style.removeProperty("height");
-      miniPlayer.style.removeProperty("left");
-      miniPlayer.style.removeProperty("bottom");
       miniPlayer.style.width = youtubeMiniPlayerWidth + "px";
-      miniPlayer.style.removeProperty("transform");
+      if (youtubeMiniPlayerPosition) {
+        miniPlayer.style.left = youtubeMiniPlayerPosition.left + "px";
+        miniPlayer.style.top = youtubeMiniPlayerPosition.top + "px";
+        miniPlayer.style.bottom = "auto";
+        miniPlayer.style.transform = "none";
+      } else {
+        miniPlayer.style.removeProperty("top");
+        miniPlayer.style.removeProperty("left");
+        miniPlayer.style.removeProperty("bottom");
+        miniPlayer.style.removeProperty("transform");
+      }
     }
   }
   window.__musicPlayerUpdateYoutubeMiniPlayer = updateYoutubeMiniPlayer;
@@ -861,14 +869,76 @@
 
   function initializeYoutubeSearch() {
     const miniPlayer = document.getElementById("youtubeMiniPlayer");
+    const dragHandle = document.getElementById("youtubeMiniPlayerDrag");
     const resizeHandle = document.getElementById("youtubeMiniPlayerResize");
-    if (miniPlayer && resizeHandle) {
+    if (miniPlayer && dragHandle && resizeHandle) {
+      const keepMiniPlayerInViewport = () => {
+        if (!youtubeMiniPlayerPosition) return;
+        const bounds = miniPlayer.getBoundingClientRect();
+        const width = bounds.width || youtubeMiniPlayerWidth;
+        const height = bounds.height || youtubeMiniPlayerWidth * 9 / 16 + 30;
+        const left = Math.round(Math.max(0, Math.min(
+          Math.max(0, window.innerWidth - width),
+          youtubeMiniPlayerPosition.left
+        )));
+        const top = Math.round(Math.max(0, Math.min(
+          Math.max(0, window.innerHeight - height),
+          youtubeMiniPlayerPosition.top
+        )));
+        youtubeMiniPlayerPosition = { left, top };
+        if (!miniPlayer.classList.contains("youtubeMiniPlayerInlineMode")) {
+          miniPlayer.style.left = left + "px";
+          miniPlayer.style.top = top + "px";
+        }
+      };
       const applyWidth = width => {
         const clampedWidth = clampYoutubeMiniPlayerWidth(width);
         youtubeMiniPlayerWidth = clampedWidth;
         miniPlayer.style.width = clampedWidth + "px";
+        keepMiniPlayerInViewport();
       };
       applyWidth(miniPlayer.getBoundingClientRect().width);
+
+      let activeDragPointerId = null;
+      let dragStartX = 0;
+      let dragStartY = 0;
+      let dragStartLeft = 0;
+      let dragStartTop = 0;
+      const finishDrag = event => {
+        if (event.pointerId !== activeDragPointerId) return;
+        activeDragPointerId = null;
+        window.removeEventListener("pointermove", moveWithPointer);
+        window.removeEventListener("pointerup", finishDrag);
+        window.removeEventListener("pointercancel", finishDrag);
+      };
+      const moveWithPointer = event => {
+        if (event.pointerId !== activeDragPointerId) return;
+        event.preventDefault();
+        const bounds = miniPlayer.getBoundingClientRect();
+        const maxLeft = Math.max(0, window.innerWidth - bounds.width);
+        const maxTop = Math.max(0, window.innerHeight - bounds.height);
+        const left = Math.round(Math.max(0, Math.min(maxLeft, dragStartLeft + event.clientX - dragStartX)));
+        const top = Math.round(Math.max(0, Math.min(maxTop, dragStartTop + event.clientY - dragStartY)));
+        youtubeMiniPlayerPosition = { left, top };
+        miniPlayer.style.left = left + "px";
+        miniPlayer.style.top = top + "px";
+        miniPlayer.style.bottom = "auto";
+        miniPlayer.style.transform = "none";
+      };
+      dragHandle.addEventListener("pointerdown", event => {
+        if ((event.button !== undefined && event.button !== 0) ||
+            miniPlayer.hidden || miniPlayer.classList.contains("youtubeMiniPlayerInlineMode")) return;
+        event.preventDefault();
+        const bounds = miniPlayer.getBoundingClientRect();
+        activeDragPointerId = event.pointerId;
+        dragStartX = event.clientX;
+        dragStartY = event.clientY;
+        dragStartLeft = bounds.left;
+        dragStartTop = bounds.top;
+        window.addEventListener("pointermove", moveWithPointer, { passive: false });
+        window.addEventListener("pointerup", finishDrag);
+        window.addEventListener("pointercancel", finishDrag);
+      });
 
       let activePointerId = null;
       let startPointerX = 0;
@@ -909,6 +979,7 @@
         }
         updateYoutubeMiniPlayer();
       }, { passive: true });
+      window.addEventListener("scroll", updateYoutubeMiniPlayer, { passive: true, capture: true });
     }
 
     document.querySelectorAll(".navTab").forEach(tab => {

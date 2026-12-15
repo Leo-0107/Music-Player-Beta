@@ -606,6 +606,8 @@ input[type="range"] {
   box-sizing: border-box;
 }
 .youtubeMiniPlayer.youtubeMiniPlayerInlineMode {
+  min-width: 0;
+  max-width: none;
   grid-template-rows: minmax(0, 1fr);
 }
 .youtubeMiniPlayerInlineMode .youtubeMiniPlayerResizeRow {
@@ -617,9 +619,25 @@ input[type="range"] {
 .youtubeMiniPlayerResizeRow {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 0 5px;
   background: #101010;
 }
+.youtubeMiniPlayerDrag {
+  min-width: 44px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  cursor: grab;
+  touch-action: none;
+}
+.youtubeMiniPlayerDrag:active { cursor: grabbing; }
 .youtubeMiniPlayerResize {
   width: 24px;
   height: 24px;
@@ -2900,9 +2918,16 @@ body.theme-light .songMenuPopup {
   transition: opacity .4s ease, transform .4s ease;
 }
 .mpErrorNotice[hidden] { display: none !important; }
+.mpErrorNotice.mpErrorNoticeEntering {
+  animation: mpErrorNoticeFadeIn .4s ease both;
+}
+@keyframes mpErrorNoticeFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .mpErrorNotice.mpErrorNoticeFading {
   opacity: 0 !important;
-  transform: translateY(8px);
+  transform: translateY(8px) !important;
   pointer-events: none;
 }
 .mpErrorNoticeHead,
