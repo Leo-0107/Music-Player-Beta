@@ -597,7 +597,7 @@ input[type="range"] {
   max-width: 720px;
   transform: translateX(-50%);
   display: grid;
-  grid-template-rows: auto 28px;
+  grid-template-rows: 28px auto;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -608,6 +608,7 @@ input[type="range"] {
 .youtubeMiniPlayer.youtubeMiniPlayerInlineMode {
   min-width: 0;
   max-width: none;
+  z-index: 999;
   grid-template-rows: minmax(0, 1fr);
 }
 .youtubeMiniPlayerInlineMode .youtubeMiniPlayerResizeRow {

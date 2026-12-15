@@ -2102,8 +2102,9 @@ function updateSpatialAudioFromClock(isPlaying) {
     if (target !== "home") {
       if (coverBox.parentElement !== floatingHost) floatingHost.appendChild(coverBox);
       placeholder.hidden = false;
-      floatingHost.hidden = false;
-      floatingHost.setAttribute("aria-hidden", "false");
+      const showFloatingCover = target !== "youtube";
+      floatingHost.hidden = !showFloatingCover;
+      floatingHost.setAttribute("aria-hidden", String(!showFloatingCover));
       return;
     }
 

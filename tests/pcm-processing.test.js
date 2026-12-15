@@ -122,6 +122,7 @@ test("YouTube shared mini-player remains a visible 16:9 official iframe during p
   assert.match(styleSource, /\.youtubeMiniPlayer\.youtubeMiniPlayerInlineMode\s*\{[^}]*min-width:\s*0;[^}]*max-width:\s*none;/);
   assert.match(youtubeSource, /function isYoutubePlaybackContextActive\(\)\s*\{\s*return document\.visibilityState === "visible";/);
   assert.match(uiSource, /window\.__musicPlayerUpdateYoutubeMiniPlayer\?\.\(\)/);
+  assert.match(uiSource, /const showFloatingCover = target !== "youtube"[\s\S]*floatingHost\.hidden = !showFloatingCover/);
   assert.match(youtubeSource, /audioMiniPlayer\.hidden = isYoutubeSong\(state\.currentSong\)/);
   assert.match(styleSource, /\.miniPlayer\[hidden\]\s*\{\s*display:\s*none !important;/);
   assert.match(styleSource, /\.youtubeMiniPlayerMount #youtubePlayer\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;/);
@@ -143,7 +144,13 @@ test("YouTube mini-player resize keeps the official minimum size and fixed 16:9 
   assert.match(styleSource, /\.youtubeMiniPlayerMount\s*\{[^}]*aspect-ratio:\s*16\s*\/\s*9/);
   assert.match(styleSource, /\.youtubeMiniPlayer\s*\{[^}]*min-width:\s*358px/);
   assert.match(indexSource, /id="youtubeMiniPlayerDrag"[^>]*>移動<\/button>/);
+  assert.ok(indexSource.indexOf('id="youtubeMiniPlayerResize"') < indexSource.indexOf('id="youtubeMiniPlayerDrag"'),
+    "resize arrow should be at the top-left, before the move control");
+  assert.ok(indexSource.indexOf('class="youtubeMiniPlayerResizeRow"') < indexSource.indexOf('id="youtubeMiniPlayerMount"'),
+    "mini-player controls should be above the video");
   assert.match(indexSource, /id="youtubeMiniPlayerResize"[^>]*>↗<\/button>/);
+  assert.match(styleSource, /\.youtubeMiniPlayer\.youtubeMiniPlayerInlineMode\s*\{[^}]*z-index:\s*999;/);
+  assert.match(styleSource, /\.youtubeMiniPlayer\s*\{[^}]*grid-template-rows:\s*28px auto/);
   assert.match(indexSource, /id="youtubeMiniPlayerResize"[^>]*aria-label="YouTubeミニプレイヤーのサイズを変更"/);
   assert.match(youtubeSource, /resizeHandle\.addEventListener\("pointerdown"/);
   assert.match(youtubeSource, /resizeHandle\.addEventListener\("keydown"/);
