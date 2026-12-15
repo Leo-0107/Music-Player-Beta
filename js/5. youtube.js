@@ -104,6 +104,7 @@
 
   const YOUTUBE_MINI_PLAYER_MIN_WIDTH = 358;
   const YOUTUBE_MINI_PLAYER_MAX_WIDTH = 720;
+  let youtubeMiniPlayerWidth = YOUTUBE_MINI_PLAYER_MIN_WIDTH;
 
   function clampYoutubeMiniPlayerWidth(width, viewportWidth = window.innerWidth) {
     const maxWidth = Math.max(
@@ -131,17 +132,34 @@
     }
 
     const youtubeTab = document.querySelector('.navTab[data-target="youtube"]');
+    const youtubeTabActive = !!youtubeTab?.classList.contains("active");
+    const isYoutubeTrack = isYoutubeSong(state.currentSong);
+    const showInlinePlayer = isYoutubeTrack && youtubeTabActive &&
+      document.visibilityState === "visible";
     const showMiniPlayer = shouldShowYoutubeMiniPlayer(
       playing,
-      isYoutubeSong(state.currentSong),
+      isYoutubeTrack,
       document.visibilityState === "visible",
-      !!youtubeTab?.classList.contains("active")
+      youtubeTabActive
     );
-    miniPlayer.hidden = !showMiniPlayer;
-
-    const iframe = youtubePlayer?.getIframe?.();
-    const destination = showMiniPlayer ? miniMount : inlineHost;
-    if (iframe && iframe.parentElement !== destination) destination.appendChild(iframe);
+    miniPlayer.hidden = !showInlinePlayer && !showMiniPlayer;
+    miniPlayer.classList.toggle("youtubeMiniPlayerInlineMode", showInlinePlayer);
+    if (showInlinePlayer) {
+      const bounds = inlineHost.getBoundingClientRect();
+      miniPlayer.style.left = bounds.left + "px";
+      miniPlayer.style.top = bounds.top + "px";
+      miniPlayer.style.bottom = "auto";
+      miniPlayer.style.width = bounds.width + "px";
+      miniPlayer.style.height = bounds.height + "px";
+      miniPlayer.style.transform = "none";
+    } else {
+      miniPlayer.style.removeProperty("top");
+      miniPlayer.style.removeProperty("height");
+      miniPlayer.style.removeProperty("left");
+      miniPlayer.style.removeProperty("bottom");
+      miniPlayer.style.width = youtubeMiniPlayerWidth + "px";
+      miniPlayer.style.removeProperty("transform");
+    }
   }
   window.__musicPlayerUpdateYoutubeMiniPlayer = updateYoutubeMiniPlayer;
 
@@ -847,6 +865,7 @@
     if (miniPlayer && resizeHandle) {
       const applyWidth = width => {
         const clampedWidth = clampYoutubeMiniPlayerWidth(width);
+        youtubeMiniPlayerWidth = clampedWidth;
         miniPlayer.style.width = clampedWidth + "px";
       };
       applyWidth(miniPlayer.getBoundingClientRect().width);
@@ -885,7 +904,10 @@
         applyWidth(miniPlayer.getBoundingClientRect().width + direction * 16);
       });
       window.addEventListener("resize", () => {
-        applyWidth(miniPlayer.getBoundingClientRect().width);
+        if (!miniPlayer.classList.contains("youtubeMiniPlayerInlineMode")) {
+          applyWidth(youtubeMiniPlayerWidth);
+        }
+        updateYoutubeMiniPlayer();
       }, { passive: true });
     }
 

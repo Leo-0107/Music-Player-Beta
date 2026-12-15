@@ -40,6 +40,16 @@ test("release version synchronization and diagnostic history bound are explicit"
   assert.match(workflowSource, /git diff --exit-code/);
 });
 
+test("error notice fades out automatically and resets for new reports", () => {
+  assert.match(indexSource, /const ERROR_NOTICE_VISIBLE_MS = 8000;/);
+  assert.match(indexSource, /const ERROR_NOTICE_FADE_MS = 400;/);
+  assert.match(indexSource, /scheduleNoticeFade\(panel\)/);
+  assert.match(indexSource, /panel\.classList\.add\("mpErrorNoticeFading"\)/);
+  assert.match(indexSource, /clearTimeout\(noticeHideTimer\)/);
+  assert.match(styleSource, /\.mpErrorNotice\.mpErrorNoticeFading[\s\S]*opacity: 0 !important/);
+  assert.match(styleSource, /transition: opacity \.4s ease, transform \.4s ease;/);
+});
+
 test("installed app name follows the current release version", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
   const shortVersion = appVersion.match(/^v(\d+\.\d+)/)?.[1];
@@ -101,12 +111,14 @@ test("YouTube shared mini-player remains a visible 16:9 official iframe during p
   assert.equal(sandbox.shouldShowYoutubeMiniPlayer(true, true, true, true), false);
   assert.doesNotMatch(youtubeSource, /YouTube画面を離れたため、自動的に一時停止しました/);
   assert.doesNotMatch(youtubeSource, /pauseYoutubeForBackground\("tab"\)/);
-  assert.match(youtubeSource, /iframe && iframe\.parentElement !== destination\) destination\.appendChild\(iframe\)/);
+  assert.match(indexSource, /id="youtubeMiniPlayerMount" class="youtubeMiniPlayerMount">[\s\S]*id="youtubePlayer"/);
+  assert.match(youtubeSource, /miniPlayer\.classList\.toggle\("youtubeMiniPlayerInlineMode", showInlinePlayer\)/);
+  assert.doesNotMatch(youtubeSource, /getIframe\?\.\(\)[\s\S]*appendChild\(iframe\)/);
   assert.match(youtubeSource, /function isYoutubePlaybackContextActive\(\)\s*\{\s*return document\.visibilityState === "visible";/);
   assert.match(uiSource, /window\.__musicPlayerUpdateYoutubeMiniPlayer\?\.\(\)/);
   assert.match(youtubeSource, /audioMiniPlayer\.hidden = isYoutubeSong\(state\.currentSong\)/);
   assert.match(styleSource, /\.miniPlayer\[hidden\]\s*\{\s*display:\s*none !important;/);
-  assert.match(styleSource, /\.youtubePlayerInline #youtubePlayer\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;/);
+  assert.match(styleSource, /\.youtubeMiniPlayerMount #youtubePlayer\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;/);
 });
 
 test("YouTube mini-player resize keeps the official minimum size and fixed 16:9 ratio", () => {

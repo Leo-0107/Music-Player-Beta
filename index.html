@@ -752,7 +752,6 @@
         <div class="sectionCard" style="display:grid;gap:10px;">
           <div id="youtubeCurrentTitle" style="font-weight:700;">動画を選択してください</div>
           <div id="youtubePlayerInline" class="youtubePlayerInline">
-            <div id="youtubePlayer"></div>
           </div>
           <div class="seekbarContainer">
             <input type="range" id="youtubeProgress" value="0" min="0" max="100" step="0.1" aria-label="YouTube動画の再生位置" disabled>
@@ -864,7 +863,9 @@
 </div>
 
 <div id="youtubeMiniPlayer" class="youtubeMiniPlayer" hidden aria-label="YouTubeミニプレイヤー">
-  <div id="youtubeMiniPlayerMount" class="youtubeMiniPlayerMount"></div>
+  <div id="youtubeMiniPlayerMount" class="youtubeMiniPlayerMount">
+    <div id="youtubePlayer"></div>
+  </div>
   <div class="youtubeMiniPlayerResizeRow">
     <button id="youtubeMiniPlayerResize" class="youtubeMiniPlayerResize" type="button" aria-label="YouTubeミニプレイヤーのサイズを変更" title="ドラッグまたは左右キーでサイズ変更">↙</button>
   </div>
@@ -999,6 +1000,10 @@
   let entries = [];
   let sequence = 0;
   let updateNoticeShown = false;
+  const ERROR_NOTICE_VISIBLE_MS = 8000;
+  const ERROR_NOTICE_FADE_MS = 400;
+  let noticeHideTimer = null;
+  let noticeFadeTimer = null;
 
   function showUpdateNotice() {
     if (updateNoticeShown) return;
@@ -1084,6 +1089,7 @@
     if (!notice || !notice.isConnected) {
       notice = document.createElement("div");
       notice.id = "mpErrorNotice";
+      notice.className = "mpErrorNotice";
       notice.setAttribute("role", "alert");
       notice.setAttribute("aria-live", "assertive");
       notice.setAttribute("aria-atomic", "true");
@@ -1120,6 +1126,13 @@
       ["display", "block"], ["visibility", "visible"],
       ["opacity", "1"], ["pointer-events", "auto"]
     ];
+    try {
+      clearTimeout(noticeHideTimer);
+      clearTimeout(noticeFadeTimer);
+      noticeHideTimer = null;
+      noticeFadeTimer = null;
+      panel.classList.remove("mpErrorNoticeFading");
+    } catch {}
     declarations.forEach(([property, value]) => {
       try { panel.style.setProperty(property, value, "important"); } catch {}
     });
@@ -1143,6 +1156,26 @@
         : "診断表示の通常処理に失敗しました。簡易表示へ切り替えました。";
       panel.textContent = code + "\n" + detail;
       applyPriorityStyles(panel);
+      scheduleNoticeFade(panel);
+    } catch {}
+  }
+
+  function scheduleNoticeFade(panel) {
+    try {
+      clearTimeout(noticeHideTimer);
+      clearTimeout(noticeFadeTimer);
+      noticeHideTimer = setTimeout(() => {
+        panel.classList.add("mpErrorNoticeFading");
+        panel.style.setProperty("opacity", "0", "important");
+        panel.style.setProperty("pointer-events", "none", "important");
+        noticeFadeTimer = setTimeout(() => {
+          panel.hidden = true;
+          panel.style.setProperty("display", "none", "important");
+          panel.classList.remove("mpErrorNoticeFading");
+          noticeFadeTimer = null;
+        }, ERROR_NOTICE_FADE_MS);
+        noticeHideTimer = null;
+      }, ERROR_NOTICE_VISIBLE_MS);
     } catch {}
   }
 
@@ -1156,6 +1189,7 @@
         " ／ " + entry.message +
         (entry.file ? " ／ " + entry.file + (entry.line ? ":" + entry.line : "") : "");
       applyPriorityStyles(panel);
+      scheduleNoticeFade(panel);
       return true;
     } catch {
       emergencyDisplay(entry);
@@ -1486,8 +1520,13 @@
 
   function hideDiagnosticNotice() {
     try {
+      clearTimeout(noticeHideTimer);
+      clearTimeout(noticeFadeTimer);
+      noticeHideTimer = null;
+      noticeFadeTimer = null;
       const panel = notice || document.getElementById("mpErrorNotice");
       if (!panel) return;
+      panel.classList.remove("mpErrorNoticeFading");
       panel.hidden = true;
       panel.style.setProperty("display", "none", "important");
     } catch {}
