@@ -6,6 +6,14 @@
     return minutes + ":" + String(secs).padStart(2, "0");
   }
 
+  function getFolderPlaylistName(file) {
+    const pathParts = String(file?.webkitRelativePath || "")
+      .replace(/\\/g, "/")
+      .split("/")
+      .filter(Boolean);
+    return pathParts.length >= 3 ? pathParts[1].trim() : "";
+  }
+
   function readAudioDuration(blobOrUrl) {
     return new Promise(resolve => {
       const probe = document.createElement("video");
@@ -394,7 +402,12 @@
       const directFile = /\.opus$/i.test(f.name)
         ? new File([f], f.name, { type: "audio/ogg; codecs=opus" })
         : f;
-      incoming.push({file:directFile,storageName:f.name,zipName:null});
+      incoming.push({
+        file:directFile,
+        storageName:f.name,
+        zipName:null,
+        folderPlaylistName:getFolderPlaylistName(f)
+      });
       processedMediaFiles++;
       updateProgress((processedMediaFiles / Math.max(1, directMediaFiles.length + zipFiles.length)) * 20, "ファイルを確認しています...");
       await yieldToUI();
@@ -478,7 +491,7 @@
     const chosen=await chooseDuplicateFiles(conflicts);
     if(chosen===null&&conflicts.length){toast("追加をキャンセルしました");closeProgress();return;}
     const conflictIndex=new Map(conflicts.map((x,i)=>[x.index,i]));
-    const zipPlaylistTracks = new Map();
+    const importedPlaylistTracks = new Map();
     let savedCount = 0;
     let failedSaveCount = 0;
     let activeZipFile = null;
@@ -544,8 +557,13 @@
       usedNames.add(saveName);
       if (item.zipName) {
         const playlistName = item.zipName.replace(/\.[^/.]+$/,"").trim() || "ZIPプレイリスト";
-        if (!zipPlaylistTracks.has(playlistName)) zipPlaylistTracks.set(playlistName, []);
-        zipPlaylistTracks.get(playlistName).push(saveName);
+        if (!importedPlaylistTracks.has(playlistName)) importedPlaylistTracks.set(playlistName, []);
+        importedPlaylistTracks.get(playlistName).push(saveName);
+      } else if (item.folderPlaylistName) {
+        if (!importedPlaylistTracks.has(item.folderPlaylistName)) {
+          importedPlaylistTracks.set(item.folderPlaylistName, []);
+        }
+        importedPlaylistTracks.get(item.folderPlaylistName).push(saveName);
       }
       blob = null;
       f = null;
@@ -560,7 +578,7 @@
     activeZip = null;
     activeZipFile = null;
     if (savedCount > 0) {
-      for (const [playlistName, trackNames] of zipPlaylistTracks) {
+      for (const [playlistName, trackNames] of importedPlaylistTracks) {
         if (!trackNames.length) continue;
         const existing = Array.isArray(state.playlists[playlistName]) ? state.playlists[playlistName] : [];
         const merged = [...existing];
@@ -569,7 +587,7 @@
       }
       saveState();
       const reloaded = await reloadPlaylistFromDB();
-      if (zipPlaylistTracks.size) renderPlaylists();
+      if (importedPlaylistTracks.size) renderPlaylists();
       if (!reloaded) toast("曲は保存されましたが、一覧の更新に失敗しました。ページを再読み込みしてください。");
     }
     if (failedSaveCount > 0) {
@@ -581,8 +599,8 @@
           : `${failedSaveCount}曲を保存できませんでした。`));
     } else if (savedCount === 0) {
       toast("追加する曲が選択されていません");
-    } else if (zipPlaylistTracks.size) {
-      toast("読み込み完了！ZIPごとのプレイリストも作成しました");
+    } else if (importedPlaylistTracks.size) {
+      toast("読み込み完了！フォルダ／ZIPごとのプレイリストも作成しました");
     } else {
       toast("読み込み完了！");
     }

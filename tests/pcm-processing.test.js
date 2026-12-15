@@ -5392,6 +5392,21 @@ test("ZIP import queues metadata and extracts one file at a time within estimate
   assert.doesNotMatch(librarySource, /incoming\.push\(\{file:new File\(\[blob\]/);
 });
 
+test("folder imports group media into playlists by the first nested folder", () => {
+  const helperStart = librarySource.indexOf("  function getFolderPlaylistName(file) {");
+  const helperEnd = librarySource.indexOf("\n  function readAudioDuration", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "folder playlist path helper must exist");
+  const sandbox = {};
+  vm.runInNewContext(librarySource.slice(helperStart, helperEnd) +
+    "\nthis.getFolderPlaylistName = getFolderPlaylistName;", sandbox);
+  assert.equal(sandbox.getFolderPlaylistName({ webkitRelativePath: "Library/Album/song.mp3" }), "Album");
+  assert.equal(sandbox.getFolderPlaylistName({ webkitRelativePath: "Library/Album/Disc 2/song.mp3" }), "Album");
+  assert.equal(sandbox.getFolderPlaylistName({ webkitRelativePath: "Library/song.mp3" }), "");
+  assert.equal(sandbox.getFolderPlaylistName({ name: "song.mp3" }), "");
+  assert.match(librarySource, /folderPlaylistName:getFolderPlaylistName\(f\)/);
+  assert.match(librarySource, /else if \(item\.folderPlaylistName\)[\s\S]*importedPlaylistTracks\.get\(item\.folderPlaylistName\)\.push\(saveName\)/);
+});
+
 test("output devicechange processing is serialized and ignores stale events", () => {
   assert.match(outputSource, /let outputDeviceChangeSequence = 0/);
   assert.match(outputSource, /outputDeviceChangeQueue = outputDeviceChangeQueue\.then\(async \(\) =>/);
