@@ -50,11 +50,38 @@ test("installed app name follows the current release version", () => {
     /"short_name": "Music Player v\$\{shortVersion\}"/);
 });
 
-test("home layout is fixed to the default layout", () => {
+test("home layout supports only default and simple modes", () => {
   assert.match(indexSource, /id="homeElements" class="home-layout-default"/);
-  assert.doesNotMatch(indexSource, /data-home-layout=/);
-  assert.doesNotMatch(uiSource, /HOME_LAYOUTS|setupHomeLayoutSettings/);
-  assert.doesNotMatch(styleSource, /home-layout-[1-5]/);
+  assert.match(indexSource, /data-home-layout="default"/);
+  assert.match(indexSource, /data-home-layout="simple"/);
+  assert.doesNotMatch(indexSource, /data-home-layout="[1-5]"/);
+  assert.match(uiSource, /const HOME_LAYOUTS = \["default", "simple"\]/);
+  const normalizeStart = uiSource.indexOf("  const HOME_LAYOUTS =");
+  const normalizeEnd = uiSource.indexOf("\n  function applyHomeLayout", normalizeStart);
+  assert.ok(normalizeStart >= 0 && normalizeEnd > normalizeStart);
+  const sandbox = {};
+  vm.runInNewContext(uiSource.slice(normalizeStart, normalizeEnd) +
+    "\nthis.normalizeHomeLayout = normalizeHomeLayout;", sandbox);
+  assert.equal(sandbox.normalizeHomeLayout("simple"), "simple");
+  assert.equal(sandbox.normalizeHomeLayout("default"), "default");
+  assert.equal(sandbox.normalizeHomeLayout("4"), "default");
+  assert.match(styleSource, /home-layout-simple \.homeControls > \.controls:has\(#btnRewind10\)/);
+  assert.match(styleSource, /home-layout-simple #btnPlay::before\s*\{\s*content: "▶"/);
+  assert.match(styleSource, /home-layout-simple #btnPlay\.playing::before\s*\{\s*content: "❚❚"/);
+  assert.match(styleSource, /home-layout-simple \.homeControls > \.meter,\s*#homeElements\.home-layout-simple > \.waveWrap/);
+});
+
+test("simple home layout keeps the cover, progress and three transport controls", () => {
+  const indexCoverIndex = indexSource.indexOf('id="nowCoverBox"');
+  const progressIndex = indexSource.indexOf('id="progress"');
+  const previousIndex = indexSource.indexOf('id="btnPrev"');
+  const playIndex = indexSource.indexOf('id="btnPlay"');
+  const nextIndex = indexSource.indexOf('id="btnNext"');
+  assert.ok(indexCoverIndex >= 0 && progressIndex > indexCoverIndex);
+  assert.ok(previousIndex > progressIndex && playIndex > previousIndex && nextIndex > playIndex);
+  assert.match(styleSource, /home-layout-simple #btnRewind10/);
+  assert.match(styleSource, /home-layout-simple #btnForward10/);
+  assert.match(styleSource, /home-layout-simple \.homeControls > \.controls:has\(#btnFav\)/);
 });
 
 test("YouTube shared mini-player remains a visible 16:9 official iframe during playback on other app tabs", () => {

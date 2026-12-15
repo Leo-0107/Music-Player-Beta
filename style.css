@@ -2628,6 +2628,54 @@ body:not(.theme-light) .pill:hover {
 #homeElements.home-layout-default .homeLayout {
   display: grid;
 }
+#homeLayoutSettingsBtns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+#homeElements.home-layout-simple .homeLayout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+#homeElements.home-layout-simple #nowCoverBox {
+  width: min(80vw, 420px);
+  max-width: 420px;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 1;
+}
+#homeElements.home-layout-simple #nowCoverCanvas {
+  width: 100%;
+  height: 100%;
+}
+#homeElements.home-layout-simple .homeControls {
+  width: min(640px, 100%);
+}
+#homeElements.home-layout-simple .homeControls > .controls:has(#btnRewind10) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+}
+#homeElements.home-layout-simple #btnRewind10,
+#homeElements.home-layout-simple #btnForward10,
+#homeElements.home-layout-simple .homeControls > .controls:has(#btnFav),
+#homeElements.home-layout-simple .homeControls > .meter,
+#homeElements.home-layout-simple > .waveWrap,
+#homeElements.home-layout-simple > .homeLibrarySection {
+  display: none !important;
+}
+#homeElements.home-layout-simple #btnPlay {
+  font-size: 0;
+}
+#homeElements.home-layout-simple #btnPlay::before {
+  content: "▶";
+  font-size: 1.4rem;
+}
+#homeElements.home-layout-simple #btnPlay.playing::before {
+  content: "❚❚";
+}
 
 /* 設定を「カテゴリ → 項目 → 詳細」の3段階で表示 */
 .settingsCategoryHome,
