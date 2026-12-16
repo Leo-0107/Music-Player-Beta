@@ -845,6 +845,22 @@
     return [];
   }
 
+  function addSmartPlaylistToQueue(playlistId) {
+    const currentSongs = getSmartPlaylistSongs(playlistId);
+    const queued = new Set(state.queue || []);
+    const additions = currentSongs
+      .map(song => song.name)
+      .filter(name => !queued.has(name) && state.playlist.some(song => song.name === name));
+    if (!additions.length) {
+      toast(currentSongs.length ? "対象の曲はすでにキューにあります" : "追加できる曲がありません");
+      return;
+    }
+    state.queue.push(...additions);
+    saveState();
+    renderQueue();
+    toast(`${additions.length}曲をキューに追加しました`);
+  }
+
   function renderSmartPlaylists() {
     const container = document.getElementById("smartPlaylistContainer");
     if (!container) return;
@@ -874,21 +890,7 @@
       addButton.className = "btn small ghost";
       addButton.textContent = "キューに追加";
       addButton.disabled = songs.length === 0;
-      addButton.addEventListener("click", () => {
-        const currentSongs = getSmartPlaylistSongs(definition.id);
-        const queued = new Set(state.queue || []);
-        const additions = currentSongs
-          .map(song => song.name)
-          .filter(name => !queued.has(name) && state.playlist.some(song => song.name === name));
-        if (!additions.length) {
-          toast(currentSongs.length ? "対象の曲はすでにキューにあります" : "追加できる曲がありません");
-          return;
-        }
-        state.queue.push(...additions);
-        saveState();
-        renderQueue();
-        toast(`${additions.length}曲をキューに追加しました`);
-      });
+      addButton.addEventListener("click", () => addSmartPlaylistToQueue(definition.id));
       card.append(details, count, addButton);
       container.appendChild(card);
     });

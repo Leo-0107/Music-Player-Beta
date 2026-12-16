@@ -26,6 +26,7 @@ on:
       - "js/9. buffered-playback-engine.js"
       - "js/10. pcm-processing-worker.js"
       - "tests/pcm-processing.test.js"
+      - "tests/playback-features.test.js"
       - "scripts/sync-release-version.js"
       - ".github/workflows/pcm-processing-regression.yml"
 
@@ -59,6 +60,7 @@ jobs:
           node --check "js/8. pitch-worklet.js"
           node --check "js/12. speaker-delay-worklet.js"
           node --check tests/pcm-processing.test.js
+          node --check tests/playback-features.test.js
           node -e "JSON.parse(require('node:fs').readFileSync('manifest.json', 'utf8'))"
           {
             printf '(() => {\n'
@@ -66,6 +68,9 @@ jobs:
             printf '\n})();\n'
           } > "$RUNNER_TEMP/music-player-runtime.js"
           node --check "$RUNNER_TEMP/music-player-runtime.js"
+
+      - name: Run focused playback feature tests
+        run: node --test tests/playback-features.test.js
 
       - name: Run PCM processing and fallback regression tests
         run: node --test tests/pcm-processing.test.js

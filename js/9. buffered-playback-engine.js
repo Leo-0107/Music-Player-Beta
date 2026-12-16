@@ -107,7 +107,7 @@ const PCM_WORKER_PROTOCOL_VERSION = 1;
 class PcmProcessingWorkerSession {
   constructor(options = {}) {
     const WorkerConstructor = options.WorkerClass || Worker;
-    const workerUrl = options.workerUrl || new URL("js/10. pcm-processing-worker.js?v=7.5.64-r67", document.baseURI);
+    const workerUrl = options.workerUrl || new URL("js/10. pcm-processing-worker.js?v=7.5.64-r68", document.baseURI);
     if (typeof WorkerConstructor !== "function") throw new Error("Web Worker is unavailable");
     this.worker = new WorkerConstructor(workerUrl);
     this.requests = new Map();

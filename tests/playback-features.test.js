@@ -1,0 +1,248 @@
+// Run with: node --test tests/playback-features.test.js
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { test } = require("node:test");
+
+const root = path.resolve(__dirname, "..");
+const audioSource = fs.readFileSync(path.join(root, "js/7. audio.js"), "utf8");
+const stateSource = fs.readFileSync(path.join(root, "js/2. state.js"), "utf8");
+const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
+const librarySource = fs.readFileSync(path.join(root, "js/4. library.js"), "utf8");
+
+function extractBetween(source, startMarker, endMarker) {
+  const start = source.indexOf(startMarker);
+  const end = source.indexOf(endMarker, start);
+  assert.ok(start >= 0 && end > start, `expected source between ${startMarker} and ${endMarker}`);
+  return source.slice(start, end);
+}
+
+test("resume-position setting defaults off and rejects invalid or completed positions", () => {
+  assert.match(stateSource, /resumePosition: loadBool\(STORAGE\.resumePosition, false\)/);
+  assert.match(audioSource, /STORAGE\.resumePosition, String\(state\.resumePosition === true\)/);
+  assert.match(indexSource, /前回の再生位置から再開/);
+  const helperSource = extractBetween(
+    librarySource,
+    "  function getResumePositionForSong(",
+    "\n  function savePlaybackMemory("
+  );
+  const sandbox = {};
+  vm.runInNewContext(helperSource + `
+    result = [
+      getResumePositionForSong({ duration: 200 }, false, 40),
+      getResumePositionForSong({ duration: 200 }, true, 40),
+      getResumePositionForSong({ duration: 200 }, true, 199.5),
+      getResumePositionForSong({ duration: 200 }, true, "NaN"),
+      getResumePositionForSong({ duration: 0 }, true, 40)
+    ];`, sandbox);
+  assert.deepEqual(Array.from(sandbox.result), [0, 40, 0, 0, 40]);
+
+  const memorySource = extractBetween(
+    librarySource,
+    "  let playbackMemorySaveTimer = null;",
+    "\n  function restoreLastPlaybackMemory("
+  );
+  const savedValues = new Map();
+  const memorySandbox = {
+    state: { resumePosition: true, currentSong: { name: "local-track", mediaType: "audio" } },
+    audio: { currentTime: 42 },
+    STORAGE: { lastSong: "last-song", lastPosition: "last-position", lastPlayback: "last-playback" },
+    playbackIntent: false,
+    localStorage: {
+      setItem(key, value) { savedValues.set(key, String(value)); },
+      getItem(key) { return savedValues.get(key) ?? null; },
+      removeItem(key) { savedValues.delete(key); }
+    }
+  };
+  vm.runInNewContext(memorySource + `
+    savePlaybackMemory(true);
+    const savedPosition = localStorage.getItem("last-position");
+    state.resumePosition = false;
+    savePlaybackMemory(true);
+    const disabledPosition = localStorage.getItem("last-position");
+    state.resumePosition = true;
+    state.currentSong = { name: "yt:video", mediaType: "youtube" };
+    savePlaybackMemory(true);
+    result = [savedPosition, disabledPosition, localStorage.getItem("last-position")];
+  `, memorySandbox);
+  assert.deepEqual(Array.from(memorySandbox.result), ["42", null, null]);
+});
+
+test("last-playback restoration applies the opt-in position to media and progress UI", () => {
+  const helperSource = extractBetween(
+    librarySource,
+    "  function getResumePositionForSong(",
+    "\n  function savePlaybackMemory("
+  );
+  const restoreSource = extractBetween(
+    librarySource,
+    "  function restoreLastPlaybackMemory(",
+    "\n  function getSmartPlaylistSongs("
+  );
+
+  const restore = (enabled, savedPosition) => {
+    const storedValues = new Map([["last-song", "track"], ["last-position", savedPosition]]);
+    const song = { name: "track", url: "blob:track", duration: 200 };
+    const progress = { value: -1 };
+    const miniProgress = { value: -1 };
+    const timeNow = { textContent: "" };
+    const miniTimeNow = { textContent: "" };
+    const audio = {
+      currentTime: 0,
+      set src(value) { this._src = value; this.currentTime = 0; },
+      get src() { return this._src; }
+    };
+    const sandbox = {
+      state: { resumePosition: enabled, playlist: [song], currentSong: null },
+      STORAGE: { lastSong: "last-song", lastPosition: "last-position" },
+      audio,
+      el: { progress, miniProgress, timeNow, miniTimeNow },
+      loadStr(key, fallback) { return storedValues.get(key) ?? fallback; },
+      updateArtwork() {},
+      updateNowPlayingUI() {},
+      formatTrackDuration(seconds) {
+        return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+      },
+      localStorage: {
+        removeItem(key) { storedValues.delete(key); },
+        getItem(key) { return storedValues.get(key) ?? null; }
+      }
+    };
+    vm.runInNewContext(helperSource + "\n" + restoreSource + `
+      restoreLastPlaybackMemory();
+      result = {
+        currentSong: state.currentSong?.name,
+        src: audio.src,
+        position: audio.currentTime,
+        progress: el.progress.value,
+        miniProgress: el.miniProgress.value,
+        timeNow: el.timeNow.textContent,
+        miniTimeNow: el.miniTimeNow.textContent,
+        savedPosition: localStorage.getItem("last-position")
+      };`, sandbox);
+    return JSON.parse(JSON.stringify(sandbox.result));
+  };
+
+  assert.deepEqual(restore(false, "40"), {
+    currentSong: "track", src: "blob:track", position: 0, progress: 0,
+    miniProgress: 0, timeNow: "0:00", miniTimeNow: "0:00", savedPosition: null
+  });
+  assert.deepEqual(restore(true, "40"), {
+    currentSong: "track", src: "blob:track", position: 40, progress: 20,
+    miniProgress: 20, timeNow: "0:40", miniTimeNow: "0:40", savedPosition: "40"
+  });
+});
+
+test("smart playlists select favorites, recent, popular, and truly unplayed tracks dynamically", () => {
+  const smartPlaylistSource = extractBetween(
+    librarySource,
+    "  function getSmartPlaylistSongs(",
+    "\n  function renderSmartPlaylists("
+  );
+  const sandbox = {
+    state: {
+      playlist: ["A", "B", "C", "D"].map(name => ({ name })),
+      favorites: ["C"],
+      playCounts: { A: 5, B: 1, C: 0 },
+      playStats: {
+        A: { lastPlayed: 100, totalPlayback: 90, partialPlays: 0 },
+        B: { lastPlayed: 200, totalPlayback: 40, partialPlays: 0 },
+        C: { lastPlayed: 0, totalPlayback: 0, partialPlays: 2 },
+        D: { lastPlayed: 0, totalPlayback: 0, partialPlays: 0 }
+      }
+    }
+  };
+  vm.runInNewContext(smartPlaylistSource + `
+    result = {
+      favorites: getSmartPlaylistSongs("favorites").map(song => song.name),
+      recent: getSmartPlaylistSongs("recent").map(song => song.name),
+      popular: getSmartPlaylistSongs("popular").map(song => song.name),
+      unplayed: getSmartPlaylistSongs("unplayed").map(song => song.name),
+      unknown: getSmartPlaylistSongs("unknown")
+    };`, sandbox);
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.result)), {
+    favorites: ["C"],
+    recent: ["B", "A"],
+    popular: ["A", "B"],
+    unplayed: ["D"],
+    unknown: []
+  });
+});
+
+test("smart-playlist actions enqueue only new current matches and persist the queue", () => {
+  const smartPlaylistSource = extractBetween(
+    librarySource,
+    "  function getSmartPlaylistSongs(",
+    "\n  function renderSmartPlaylists("
+  );
+  assert.match(librarySource, /addButton\.addEventListener\("click", \(\) => addSmartPlaylistToQueue\(definition\.id\)\)/);
+  const calls = [];
+  const sandbox = {
+    state: {
+      playlist: ["A", "B", "C"].map(name => ({ name })),
+      favorites: ["A", "B"],
+      playCounts: {},
+      playStats: {},
+      queue: ["B"]
+    },
+    saveState() { calls.push("save"); },
+    renderQueue() { calls.push("render"); },
+    toast(message) { calls.push(`toast:${message}`); }
+  };
+  vm.runInNewContext(smartPlaylistSource + `
+    addSmartPlaylistToQueue("favorites");
+    state.favorites = ["C"];
+    addSmartPlaylistToQueue("favorites");
+    addSmartPlaylistToQueue("favorites");
+    result = state.queue;`, sandbox);
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.result)), ["B", "A", "C"]);
+  assert.deepEqual(calls, [
+    "save", "render", "toast:1曲をキューに追加しました",
+    "save", "render", "toast:1曲をキューに追加しました",
+    "toast:対象の曲はすでにキューにあります"
+  ]);
+});
+
+test("quick playback check identifies actionable output and underrun problems", () => {
+  assert.match(indexSource, /id="mpDiagnosticsQuickCheck"/);
+  const checkSource = extractBetween(
+    indexSource,
+    "  function getPlaybackQuickCheckFindings(",
+    "\n  function summarizeLiveAudioDiagnostics("
+  );
+  const sandbox = {};
+  vm.runInNewContext(checkSource + `
+    result = [
+      getPlaybackQuickCheckFindings(
+        { available: true, contextState: "running", playbackIntent: true, mediaElement: { paused: false } },
+        { pcmUnderrun: { totalCount: 2 }, mainOutput: { outputRoutingBlocked: true, mainEnabled: true } }
+      ),
+      getPlaybackQuickCheckFindings(
+        { available: true, contextState: "suspended", playbackIntent: true, mediaElement: { paused: false } },
+        { pcmUnderrun: { totalCount: 0 }, mainOutput: { mainEnabled: true } }
+      ),
+      getPlaybackQuickCheckFindings(
+        {
+          available: true,
+          contextState: "running",
+          playbackIntent: true,
+          mediaElement: { paused: false },
+          postLimiterSignal: { signalDetected: false }
+        },
+        { pcmUnderrun: { totalCount: 0 }, mainOutput: { mainEnabled: true } }
+      ),
+      getPlaybackQuickCheckFindings(
+        { available: true, contextState: "running", mediaElement: { paused: true } },
+        { pcmUnderrun: { totalCount: 0 }, mainOutput: { mainEnabled: true } }
+      )
+    ];`, sandbox);
+  const [issues, suspended, silent, healthy] = sandbox.result.map(messages => Array.from(messages).join(" "));
+  assert.match(issues, /出力が無効/);
+  assert.match(issues, /供給遅れ/);
+  assert.match(suspended, /一時停止中/);
+  assert.match(silent, /音声信号を検出できません/);
+  assert.match(healthy, /大きな問題は見つかりませんでした/);
+});
