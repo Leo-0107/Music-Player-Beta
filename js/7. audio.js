@@ -1,4 +1,4 @@
-  const BUILD_REVISION = 66;
+  const BUILD_REVISION = 67;
   const PITCH_WORKLET_PROTOCOL_VERSION = 1;
 
   const titleObserver = new IntersectionObserver((entries) => {
@@ -222,6 +222,7 @@
     localStorage.setItem(STORAGE.playlistOrder, JSON.stringify(state.playlistOrder || []));
     localStorage.setItem(STORAGE.crossfade, String(state.crossfade));
     localStorage.setItem(STORAGE.silenceSkip, String(state.silenceSkip));
+    localStorage.setItem(STORAGE.resumePosition, String(state.resumePosition === true));
     localStorage.setItem(STORAGE.dMode, state.dMode);
     localStorage.setItem(STORAGE.waveMode, state.waveMode);
     localStorage.setItem(STORAGE.waveParticleCount, String(state.waveParticleCount));
@@ -1298,7 +1299,7 @@ let mainOutputUsesNativeDestination = false;
       const routeNode = ctx._musicPlayerPitchRoute;
       if (!sourceNode || !oldShifter || !oldGain || !routeNode) return false;
 
-      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.5.64-r66", document.baseURI).href;
+      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.5.64-r67", document.baseURI).href;
       await ctx.audioWorklet.addModule(moduleUrl);
       if (audioCtx !== ctx || !audioGraphReady) return false;
 
@@ -2649,6 +2650,7 @@ let mainOutputUsesNativeDestination = false;
             STORAGE.visualizerModeSettings,
             STORAGE.playlistSettings,
             STORAGE.homeLayout,
+            STORAGE.resumePosition,
             STORAGE.lastSong,
             STORAGE.lastPosition
           ].forEach(key => localStorage.removeItem(key));

@@ -758,18 +758,38 @@
 
   let playbackMemorySaveTimer = null;
 
+  function getResumePositionForSong(song, enabled, storedValue) {
+    if (!enabled) return 0;
+    const position = Number(storedValue);
+    if (!Number.isFinite(position) || position <= 0 || position > 24 * 60 * 60) return 0;
+    const duration = Number(song?.duration);
+    if (Number.isFinite(duration) && duration > 0) {
+      const endMargin = Math.min(5, duration * 0.05);
+      if (position >= duration - endMargin) return 0;
+    }
+    return position;
+  }
+
   function savePlaybackMemory(force = false) {
     if (force && playbackMemorySaveTimer) { clearTimeout(playbackMemorySaveTimer); playbackMemorySaveTimer = null; }
     const write = () => {
       try {
         localStorage.setItem(STORAGE.lastSong, state.currentSong?.name || "");
-        localStorage.removeItem(STORAGE.lastPosition);
+        const isLocalSong = state.currentSong &&
+          state.currentSong.mediaType !== "youtube" &&
+          !String(state.currentSong.name || "").startsWith("yt:");
+        const position = Number(audio.currentTime);
+        if (state.resumePosition && isLocalSong && Number.isFinite(position) && position > 0 && position <= 24 * 60 * 60) {
+          localStorage.setItem(STORAGE.lastPosition, String(position));
+        } else {
+          localStorage.removeItem(STORAGE.lastPosition);
+        }
         if (typeof playbackIntent === "boolean") localStorage.setItem(STORAGE.lastPlayback, playbackIntent ? "playing" : "paused");
       } catch (e) {}
     };
     if (force) { write(); return; }
     if (playbackMemorySaveTimer) return;
-    playbackMemorySaveTimer = setTimeout(() => { playbackMemorySaveTimer = null; write(); }, 700);
+    playbackMemorySaveTimer = setTimeout(() => { playbackMemorySaveTimer = null; write(); }, 5000);
   }
 
   function restoreLastPlaybackMemory() {
@@ -778,15 +798,100 @@
     const song = state.playlist.find(item => item.name === songName);
     if (!song) return;
 
+    const position = getResumePositionForSong(song, state.resumePosition, loadStr(STORAGE.lastPosition, ""));
     state.currentSong = song;
     audio.src = song.url;
-    audio.currentTime = 0;
+    audio.currentTime = position;
     updateArtwork(song);
     updateNowPlayingUI(song);
-    if (el.progress) el.progress.value = 0;
-    if (el.miniProgress) el.miniProgress.value = 0;
-    if (el.timeNow) el.timeNow.textContent = "0:00";
-    try { localStorage.removeItem(STORAGE.lastPosition); } catch (e) {}
+    const duration = Number(song.duration);
+    const progress = Number.isFinite(duration) && duration > 0 ? (position / duration) * 100 : 0;
+    if (el.progress) el.progress.value = progress;
+    if (el.miniProgress) el.miniProgress.value = progress;
+    if (el.timeNow) el.timeNow.textContent = formatTrackDuration(position);
+    if (el.miniTimeNow) el.miniTimeNow.textContent = formatTrackDuration(position);
+    if (!position) {
+      try { localStorage.removeItem(STORAGE.lastPosition); } catch (e) {}
+    }
+  }
+
+  function getSmartPlaylistSongs(playlistId) {
+    const tracks = state.playlist.slice();
+    const playCount = song => Math.max(0, Number(state.playCounts?.[song.name]) || 0);
+    const stats = song => state.playStats?.[song.name] || {};
+    if (playlistId === "favorites") {
+      const favorites = new Set(state.favorites || []);
+      return tracks.filter(song => favorites.has(song.name));
+    }
+    if (playlistId === "recent") {
+      return tracks
+        .filter(song => Number(stats(song).lastPlayed) > 0)
+        .sort((a, b) => Number(stats(b).lastPlayed) - Number(stats(a).lastPlayed));
+    }
+    if (playlistId === "popular") {
+      return tracks
+        .filter(song => playCount(song) > 0)
+        .sort((a, b) => playCount(b) - playCount(a));
+    }
+    if (playlistId === "unplayed") {
+      return tracks.filter(song => {
+        const songStats = stats(song);
+        return playCount(song) === 0 &&
+          !(Number(songStats.lastPlayed) > 0) &&
+          !(Number(songStats.totalPlayback) > 0) &&
+          !(Number(songStats.partialPlays) > 0);
+      });
+    }
+    return [];
+  }
+
+  function renderSmartPlaylists() {
+    const container = document.getElementById("smartPlaylistContainer");
+    if (!container) return;
+    const definitions = [
+      { id: "favorites", title: "お気に入り", description: "お気に入り登録した曲" },
+      { id: "recent", title: "最近再生", description: "最近再生した曲から" },
+      { id: "popular", title: "よく聴く曲", description: "再生回数の多い順" },
+      { id: "unplayed", title: "未再生", description: "まだ再生していない曲" }
+    ];
+    container.replaceChildren();
+    definitions.forEach(definition => {
+      const songs = getSmartPlaylistSongs(definition.id);
+      const card = document.createElement("div");
+      card.className = "smartPlaylistCard";
+      const details = document.createElement("div");
+      details.className = "smartPlaylistDetails";
+      const title = document.createElement("strong");
+      title.textContent = definition.title;
+      const description = document.createElement("span");
+      description.textContent = definition.description;
+      details.append(title, description);
+      const count = document.createElement("span");
+      count.className = "plTrackCount";
+      count.textContent = `${songs.length}曲`;
+      const addButton = document.createElement("button");
+      addButton.type = "button";
+      addButton.className = "btn small ghost";
+      addButton.textContent = "キューに追加";
+      addButton.disabled = songs.length === 0;
+      addButton.addEventListener("click", () => {
+        const currentSongs = getSmartPlaylistSongs(definition.id);
+        const queued = new Set(state.queue || []);
+        const additions = currentSongs
+          .map(song => song.name)
+          .filter(name => !queued.has(name) && state.playlist.some(song => song.name === name));
+        if (!additions.length) {
+          toast(currentSongs.length ? "対象の曲はすでにキューにあります" : "追加できる曲がありません");
+          return;
+        }
+        state.queue.push(...additions);
+        saveState();
+        renderQueue();
+        toast(`${additions.length}曲をキューに追加しました`);
+      });
+      card.append(details, count, addButton);
+      container.appendChild(card);
+    });
   }
 
   function getPlaylistNames(pName) {
@@ -960,14 +1065,17 @@
   async function startNewSong(song, pushHistory) {
     setPlaybackIntent(true);
     recordPartialPlayIfNeeded();
+    savePlaybackMemory(true);
     state.currentSong = song;
     resetTrackLoudnessNormalization();
     hasCountedCurrentSong = false;
     silenceTimer = 0;
     try {
       localStorage.setItem(STORAGE.lastSong, song.name);
+      localStorage.removeItem(STORAGE.lastPosition);
     } catch (e) {}
     audio.src = song.url;
+    audio.currentTime = 0;
     applyPitchAndRate();
     
     if(masterGain && audioCtx) {
@@ -1572,6 +1680,7 @@
   }
 
   function renderPlaylists(){
+    renderSmartPlaylists();
     const containers = [
       el.playlistContainer,
       document.getElementById("playlistContainerMain")

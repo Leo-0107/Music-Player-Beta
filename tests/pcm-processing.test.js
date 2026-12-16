@@ -366,6 +366,119 @@ test("manual audio diagnostic capture stores a snapshot without reporting an err
   assert.match(indexSource, /manual-snapshot/);
 });
 
+test("resume-position setting defaults off and rejects invalid or completed positions", () => {
+  assert.match(stateSource, /resumePosition: loadBool\(STORAGE\.resumePosition, false\)/);
+  assert.match(audioSource, /STORAGE\.resumePosition, String\(state\.resumePosition === true\)/);
+  assert.match(indexSource, /前回の再生位置から再開/);
+  const start = librarySource.indexOf("  function getResumePositionForSong(");
+  const end = librarySource.indexOf("\n  function savePlaybackMemory(", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {};
+  vm.runInNewContext(
+    librarySource.slice(start, end) + `
+      result = [
+        getResumePositionForSong({ duration: 200 }, false, 40),
+        getResumePositionForSong({ duration: 200 }, true, 40),
+        getResumePositionForSong({ duration: 200 }, true, 199.5),
+        getResumePositionForSong({ duration: 200 }, true, "NaN"),
+        getResumePositionForSong({ duration: 0 }, true, 40)
+      ];`,
+    sandbox
+  );
+  assert.deepEqual(Array.from(sandbox.result), [0, 40, 0, 0, 40]);
+
+  const memoryStart = librarySource.indexOf("  let playbackMemorySaveTimer = null;");
+  const memoryEnd = librarySource.indexOf("\n  function restoreLastPlaybackMemory(", memoryStart);
+  assert.ok(memoryStart >= 0 && memoryEnd > memoryStart);
+  const savedValues = new Map();
+  const memorySandbox = {
+    state: { resumePosition: true, currentSong: { name: "local-track", mediaType: "audio" } },
+    audio: { currentTime: 42 },
+    STORAGE: { lastSong: "last-song", lastPosition: "last-position", lastPlayback: "last-playback" },
+    playbackIntent: false,
+    localStorage: {
+      setItem(key, value) { savedValues.set(key, String(value)); },
+      getItem(key) { return savedValues.get(key) ?? null; },
+      removeItem(key) { savedValues.delete(key); }
+    }
+  };
+  vm.runInNewContext(librarySource.slice(memoryStart, memoryEnd) + `
+    savePlaybackMemory(true);
+    const savedPosition = localStorage.getItem?.("last-position") || null;
+    state.resumePosition = false;
+    savePlaybackMemory(true);
+    const disabledPosition = localStorage.getItem?.("last-position") || null;
+    state.resumePosition = true;
+    state.currentSong = { name: "yt:video", mediaType: "youtube" };
+    savePlaybackMemory(true);
+    result = [savedPosition, disabledPosition, localStorage.getItem?.("last-position") || null];
+  `, memorySandbox);
+  assert.deepEqual(Array.from(memorySandbox.result), ["42", null, null]);
+});
+
+test("smart playlists select favorites, recent, popular, and truly unplayed tracks dynamically", () => {
+  const start = librarySource.indexOf("  function getSmartPlaylistSongs(");
+  const end = librarySource.indexOf("\n  function renderSmartPlaylists(", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {
+    state: {
+      playlist: ["A", "B", "C", "D"].map(name => ({ name })),
+      favorites: ["C"],
+      playCounts: { A: 5, B: 1, C: 0 },
+      playStats: {
+        A: { lastPlayed: 100, totalPlayback: 90, partialPlays: 0 },
+        B: { lastPlayed: 200, totalPlayback: 40, partialPlays: 0 },
+        C: { lastPlayed: 0, totalPlayback: 0, partialPlays: 2 },
+        D: { lastPlayed: 0, totalPlayback: 0, partialPlays: 0 }
+      }
+    }
+  };
+  vm.runInNewContext(
+    librarySource.slice(start, end) + `
+      result = {
+        favorites: getSmartPlaylistSongs("favorites").map(song => song.name),
+        recent: getSmartPlaylistSongs("recent").map(song => song.name),
+        popular: getSmartPlaylistSongs("popular").map(song => song.name),
+        unplayed: getSmartPlaylistSongs("unplayed").map(song => song.name),
+        unknown: getSmartPlaylistSongs("unknown")
+      };`,
+    sandbox
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.result)), {
+    favorites: ["C"],
+    recent: ["B", "A"],
+    popular: ["A", "B"],
+    unplayed: ["D"],
+    unknown: []
+  });
+});
+
+test("quick playback check identifies actionable output and underrun problems", () => {
+  assert.match(indexSource, /id="mpDiagnosticsQuickCheck"/);
+  const start = indexSource.indexOf("  function getPlaybackQuickCheckFindings(");
+  const end = indexSource.indexOf("\n  function summarizeLiveAudioDiagnostics(", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {};
+  vm.runInNewContext(
+    indexSource.slice(start, end) + `
+      result = [
+        getPlaybackQuickCheckFindings(
+          { available: true, contextState: "running", playbackIntent: true, mediaElement: { paused: false } },
+          { pcmUnderrun: { totalCount: 2 }, mainOutput: { mainEnabled: false } }
+        ),
+        getPlaybackQuickCheckFindings(
+          { available: true, contextState: "running", mediaElement: { paused: true } },
+          { pcmUnderrun: { totalCount: 0 }, mainOutput: { mainEnabled: true } }
+        )
+      ];`,
+    sandbox
+  );
+  const [issues, healthy] = sandbox.result.map(messages => Array.from(messages).join(" "));
+  assert.match(issues, /出力が無効/);
+  assert.match(issues, /供給遅れ/);
+  assert.match(healthy, /大きな問題は見つかりませんでした/);
+});
+
 test("network probe failures are not classified as confirmed offline", () => {
   assert.match(uiSource, /uncertain: "接続確認できず"/);
   assert.match(uiSource, /reachable \? "online" : "uncertain"/);

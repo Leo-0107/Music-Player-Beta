@@ -259,6 +259,7 @@
   audio.addEventListener("error", () => trackPlaybackEvent("error"));
   audio.addEventListener("seeking", () => trackPlaybackEvent("seeking"));
   audio.addEventListener("seeked", () => trackPlaybackEvent("seeked"));
+  audio.addEventListener("seeked", () => savePlaybackMemory(true));
 
   const syncProgressBars = (value, source = null) => {
     const safeValue = Math.max(0, Math.min(100, Number(value) || 0));
@@ -271,6 +272,7 @@
 
   audio.addEventListener("timeupdate", () => {
     updateTrackLoudnessNormalization();
+    if (!audio.paused && state.currentSong) savePlaybackMemory();
     const statsNow = performance.now();
     if (playbackStats.lastTimeUpdateAt && !playbackStats.seekInProgress &&
         document.visibilityState === "visible" && !audio.paused) {
@@ -303,6 +305,11 @@
 
     updateMediaSessionPosition();
   });
+
+  audio.addEventListener("pause", () => {
+    if (Number(audio.currentTime) > 0) savePlaybackMemory(true);
+  });
+  audio.addEventListener("ended", () => savePlaybackMemory(true));
 
   audio.addEventListener("loadedmetadata", () => {
     const dur = Number(audio.duration);
@@ -527,6 +534,20 @@
     });
     el.btnCrossfade.textContent = `クロスフェード: ${state.crossfade ? "ON" : "OFF"}`;
     el.btnCrossfade.classList.toggle("active", state.crossfade);
+  }
+
+  const resumePositionToggle = document.getElementById("resumePosition");
+  if (resumePositionToggle) {
+    resumePositionToggle.checked = state.resumePosition === true;
+    resumePositionToggle.addEventListener("change", () => {
+      state.resumePosition = resumePositionToggle.checked;
+      saveState();
+      if (state.resumePosition) {
+        savePlaybackMemory(true);
+      } else {
+        try { localStorage.removeItem(STORAGE.lastPosition); } catch (e) {}
+      }
+    });
   }
 
   if (el.btnSilenceSkip) {

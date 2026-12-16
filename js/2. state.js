@@ -848,6 +848,7 @@
     playlistOrder: loadStringArray(STORAGE.playlistOrder),
     crossfade: loadBool(STORAGE.crossfade, true),
     silenceSkip: loadBool(STORAGE.silenceSkip, true),
+    resumePosition: loadBool(STORAGE.resumePosition, false),
     dMode: loadSpatialMode(),
     waveMode: loadStr(STORAGE.waveMode, "2d"),
     waveParticleCount: Math.max(0, Math.min(1200, Math.round(loadNum(STORAGE.waveParticleCount, 0)))),

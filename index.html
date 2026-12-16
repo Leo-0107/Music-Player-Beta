@@ -8,7 +8,7 @@
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
 <title>Music Player v7.5.64</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=7.5.64-r66">
+<link rel="stylesheet" href="style.css?v=7.5.64-r67">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -248,6 +248,11 @@
           <div class="sectionTitle">再生機能</div>
           <button class="btn small" id="btnCrossfade" style="width:100%; margin-bottom:8px;" aria-label="曲の切り替え時に前後の曲を重ねて再生">クロスフェード: ON</button>
           <button class="btn small" id="btnSilenceSkip" style="width:100%;">無音スキップ: ON</button>
+          <label class="settingCheckRow" style="margin-top:10px;">
+            <input id="resumePosition" type="checkbox">
+            <span>前回の再生位置から再開</span>
+          </label>
+          <div class="settingsHelpText">初期設定では曲の先頭から再開します。</div>
           <button class="btn small" id="btnClippingProtection" style="width:100%; margin-top:10px;" title="DynamicsCompressorNodeによるピーク圧縮です。True Peakの絶対上限を保証する機能ではありません。">ピーク圧縮: ON</button>
 
           
@@ -782,6 +787,11 @@
       </div>
 
       <div id="playlistElements" style="display:none; flex-direction:column; gap:16px;">
+        <div class="sectionCard">
+          <div class="sectionTitle">スマートプレイリスト</div>
+          <div class="settingsHelpText">再生履歴やお気に入りから自動で曲を選び、再生キューに追加します。</div>
+          <div id="smartPlaylistContainer" class="smartPlaylistGrid"></div>
+        </div>
         <div class="sectionTitle">プレイリスト一覧</div>
         <div id="playlistContainerMain"></div>
       </div>
@@ -851,10 +861,12 @@
       <div class="sectionTitle">診断ログ一覧</div>
       <div id="mpDiagnosticsLogList" class="mpDiagnosticsLogList" aria-live="polite"></div>
       <div class="mpDiagnosticsLogActions">
+        <button class="btn small" id="mpDiagnosticsQuickCheck" type="button">再生を簡易チェック</button>
         <button class="btn small" id="mpDiagnosticsCaptureAudio" type="button">音声診断を記録</button>
         <button class="btn small" id="mpDiagnosticsCopy" type="button">診断情報をコピー</button>
         <button class="btn danger small" id="mpDiagnosticsClear" type="button">ログを消去</button>
       </div>
+      <div id="mpDiagnosticsQuickCheckResult" class="settingsHelpText" role="status" aria-live="polite"></div>
     </div>
   </div>
 </div>
@@ -989,7 +1001,7 @@
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
   const APP_VERSION = "v7.5.64";
-  const BUILD_REVISION = 66;
+  const BUILD_REVISION = 67;
   const DIAGNOSTIC_HISTORY_LIMIT = 10;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
   const BUILD_COMMIT_ID = "c47e61452a738458c8c9c1cee40522f0c85200f8";
@@ -1456,6 +1468,33 @@
     return record;
   }
 
+  function getPlaybackQuickCheckFindings(audioSignal, output) {
+    const findings = [];
+    const media = audioSignal?.mediaElement;
+    if (!audioSignal?.available && audioSignal?.playbackIntent) {
+      findings.push("音声エンジンの診断情報を取得できません。ページを再読み込みして再確認してください。");
+    }
+    if (audioSignal?.playbackIntent && audioSignal?.contextState && audioSignal.contextState !== "running") {
+      findings.push("音声エンジンが一時停止中です。再生ボタンを押して音声を再開してください。");
+    }
+    if (output?.mainOutput?.outputRoutingBlocked === true || output?.mainOutput?.mainEnabled === false) {
+      findings.push("メイン出力が無効です。スピーカー設定で出力先を確認してください。");
+    }
+    if (Number(output?.pcmUnderrun?.totalCount) > 0) {
+      findings.push("音声データの供給遅れが記録されています。他のタブや重いアプリを閉じて再確認してください。");
+    }
+    if (audioSignal?.playbackIntent && media?.paused === false &&
+        audioSignal?.postLimiterSignal?.signalDetected === false) {
+      findings.push("再生中ですが音声信号を検出できません。音量や出力機器を確認してください（曲の無音部分では検出されない場合があります）。");
+    }
+    if (!findings.length) {
+      findings.push(media?.paused === false
+        ? "再生中です。現在の診断情報では大きな問題は見つかりませんでした。"
+        : "大きな問題は見つかりませんでした。音が出ない場合は曲を再生した状態でもう一度確認してください。");
+    }
+    return findings;
+  }
+
   function summarizeLiveAudioDiagnostics(value) {
     if (!value) return null;
     const flat = flattenAudioDiagnostic(value);
@@ -1553,6 +1592,14 @@
       setTimeout(() => { button.textContent = "音声診断を記録"; }, 1800);
     }
   });
+  document.getElementById("mpDiagnosticsQuickCheck")?.addEventListener("click", () => {
+    const audioSignal = window.__musicPlayerGetAudioSignalDiagnostics?.() || null;
+    const output = window.__musicPlayerGetOutputLatencyDiagnostics?.() || null;
+    const findings = getPlaybackQuickCheckFindings(audioSignal, output);
+    const result = document.getElementById("mpDiagnosticsQuickCheckResult");
+    if (result) result.textContent = findings.join(" ");
+    captureAudioDiagnostics();
+  });
   document.getElementById("mpDiagnosticsCopy")?.addEventListener("click", copyDiagnostics);
   document.getElementById("mpDiagnosticsClear")?.addEventListener("click", clearDiagnostics);
 
@@ -1563,7 +1610,7 @@
 })();;
 </script>
 
-<script src="js/1. ctrl.js?v=7.5.64-r66"></script>
+<script src="js/1. ctrl.js?v=7.5.64-r67"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {

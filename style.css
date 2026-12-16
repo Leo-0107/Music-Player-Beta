@@ -1178,6 +1178,31 @@ remove bottom sheet rules.sidebar.settingsBottomSheet {
 }
 
 /* プレイリストスタイリング（二段レイアウト＆バス液晶風スクロール） */
+.smartPlaylistGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.smartPlaylistCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel2);
+}
+.smartPlaylistDetails {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.smartPlaylistDetails span { color: var(--muted); font-size: .78rem; }
+.smartPlaylistCard .btn { flex: 0 0 auto; white-space: nowrap; }
 .plCard {
   display: flex;
   flex-direction: column;

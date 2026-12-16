@@ -44,6 +44,7 @@
     homeLayout: "mp_home_layout_v1",
     lastSong: "mp_last_song_v12",
     lastPosition: "mp_last_position_v1",
+    resumePosition: "mp_resume_position_v1",
     lastPlayback: "mp_last_playback_v1"
   };
 
