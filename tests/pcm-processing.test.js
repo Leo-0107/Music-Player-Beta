@@ -372,6 +372,8 @@ test("network probe failures are not classified as confirmed offline", () => {
   assert.match(uiSource, /navigator\.onLine === false/);
   assert.match(uiSource, /navigator\.onLine === true/);
   assert.match(uiSource, /else renderNetworkStatus\("uncertain"\)/);
+  assert.doesNotMatch(styleSource, /\.networkStatus\.isOffline\s*\{\s*color:\s*var\(--accent\)/);
+  assert.match(styleSource, /\.networkStatus\.isOffline\s*\{\s*color:\s*var\(--danger\)/);
   assert.match(styleSource, /networkStatus\.isUncertain/);
 });
 

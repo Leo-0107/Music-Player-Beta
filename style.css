@@ -3413,7 +3413,7 @@ body.theme-light .navTab:not(:last-child) {
 .customThemeBackgroundActions { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
 .customThemeBackgroundActions .settingsHelpText { flex:1 1 150px; }
 .customThemeBackgroundField input[type="file"] { min-width:0; }
-.networkStatus.isOffline { color:var(--accent); }
+.networkStatus.isOffline { color:var(--danger); }
 .networkStatus.isChecking { color:var(--muted); }
 @media (max-width:520px) { .eqBands { gap:5px; } .eqNumberInput { font-size:.72rem; padding-left:1px !important; padding-right:1px !important; } }
 
