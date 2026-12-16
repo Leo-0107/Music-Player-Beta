@@ -5581,7 +5581,8 @@ test("C6-14 Vercel config sets Permissions-Policy response header", () => {
 });
 
 
-test("BR47 True Peak ScriptProcessor uses a larger block to reduce callback frequency", () => {
+test("True Peak ScriptProcessor uses larger blocks to reduce callback deadline misses", () => {
+  assert.match(audioSource, /const callbackFrames = mobileOrLowCore \? 2048 : 1024/);
   assert.match(audioSource, /createScriptProcessor\(callbackFrames, 2, 2\)/);
   assert.match(audioSource, /const lookaheadFrames = 128/);
   assert.ok(audioSource.includes(`const BUILD_REVISION = ${buildRevision};`));

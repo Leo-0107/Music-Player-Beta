@@ -1,4 +1,4 @@
-  const BUILD_REVISION = 64;
+  const BUILD_REVISION = 65;
   const PITCH_WORKLET_PROTOCOL_VERSION = 1;
 
   const titleObserver = new IntersectionObserver((entries) => {
@@ -383,12 +383,11 @@
       if (el.truePeakMeter) el.truePeakMeter.textContent = "ブラウザ非対応";
       return ctx.createGain();
     }
-    // Low-core/mobile devices use 1024 frames to halve ScriptProcessor callback frequency.
-    // This trades roughly 11 ms additional block latency for fewer main-thread deadline misses.
+    // Larger blocks give the main-thread ScriptProcessor more time to finish on busy devices.
     const mobileOrLowCore = navigator.userAgentData?.mobile === true ||
       /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
       (Number(navigator.hardwareConcurrency) > 0 && Number(navigator.hardwareConcurrency) <= 4);
-    const callbackFrames = mobileOrLowCore ? 1024 : 512;
+    const callbackFrames = mobileOrLowCore ? 2048 : 1024;
     const node = ctx.createScriptProcessor(callbackFrames, 2, 2);
     node.channelCount = 2;
     node.channelCountMode = "explicit";
@@ -1299,7 +1298,7 @@ let mainOutputUsesNativeDestination = false;
       const routeNode = ctx._musicPlayerPitchRoute;
       if (!sourceNode || !oldShifter || !oldGain || !routeNode) return false;
 
-      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.5.64-r64", document.baseURI).href;
+      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.5.64-r65", document.baseURI).href;
       await ctx.audioWorklet.addModule(moduleUrl);
       if (audioCtx !== ctx || !audioGraphReady) return false;
 

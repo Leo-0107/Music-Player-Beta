@@ -44,6 +44,7 @@ const replacements = {
   ],
   "js/1. ctrl.js": [
     [/v\d+\.\d+\.\d+-r\d+/g, releaseTag],
+    [/\?v=[^'"]+/g, `?v=${releaseTag}`],
     [/\.\/sw\.js\?v=[^']+/, `./sw.js?v=${releaseTag}`]
   ],
   "js/7. audio.js": [
