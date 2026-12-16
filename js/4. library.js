@@ -265,6 +265,7 @@
       : name.endsWith(".m4a") ? "audio/mp4"
       : name.endsWith(".wav") ? "audio/wav"
       : name.endsWith(".ogg") ? "audio/ogg"
+      : name.endsWith(".oga") ? "audio/ogg"
       : name.endsWith(".opus") ? "audio/ogg; codecs=opus"
       : name.endsWith(".flac") ? "audio/flac"
       : name.endsWith(".aac") ? "audio/aac"
@@ -374,7 +375,7 @@
       }, 500);
     };
 
-    const directMediaFiles=files.filter(f=>f.type.startsWith("audio/")||f.type.startsWith("video/")||/\.(mp3|m4a|wav|ogg|opus|flac|aac|mp4|webm)$/i.test(f.name));
+    const directMediaFiles=files.filter(f=>f.type.startsWith("audio/")||f.type.startsWith("video/")||/\.(mp3|m4a|wav|ogg|oga|opus|flac|aac|mp4|webm)$/i.test(f.name));
     const zipFiles=files.filter(f=>/\.zip$/i.test(f.name));
     const incoming=[];
     const initialWarnings = [];
@@ -419,7 +420,7 @@
         updateProgress(Math.min(25, processedMediaFiles / Math.max(1, directMediaFiles.length) * 20 + 5), "ZIPを解析しています...");
         let zip = await JSZip.loadAsync(zipFile);
         const entries=Object.keys(zip.files);
-        const mediaEntries=entries.filter(filename=>!zip.files[filename].dir&&/\.(mp3|m4a|wav|ogg|opus|flac|aac|mp4|webm)$/i.test(filename));
+        const mediaEntries=entries.filter(filename=>!zip.files[filename].dir&&/\.(mp3|m4a|wav|ogg|oga|opus|flac|aac|mp4|webm)$/i.test(filename));
 
         // 展開前に中央ディレクトリのサイズを検証し、全件展開せずメタデータだけをqueueへ積む。
         let zipExpandedBytes = 0;

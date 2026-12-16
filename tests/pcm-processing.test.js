@@ -5396,6 +5396,22 @@ test("ZIP import queues metadata and extracts one file at a time within estimate
   assert.doesNotMatch(librarySource, /incoming\.push\(\{file:new File\(\[blob\]/);
 });
 
+test("OGA files are accepted and imported as Ogg audio", () => {
+  assert.equal((indexSource.match(/accept="audio\/\*,video\/\*,\.zip,\.opus,\.oga"/g) || []).length, 2);
+  assert.match(librarySource, /directMediaFiles=files\.filter\([\s\S]*?\\\.\(mp3\|m4a\|wav\|ogg\|oga\|opus/);
+  assert.match(librarySource, /mediaEntries=entries\.filter\([\s\S]*?\\\.\(mp3\|m4a\|wav\|ogg\|oga\|opus/);
+  assert.match(librarySource, /\\\.\(ogg\|oga\|opus\)\$\/i/);
+
+  const helperStart = librarySource.indexOf("  function isVideoMediaFile(");
+  const helperEnd = librarySource.indexOf("\n  async function chooseDuplicateFiles", helperStart);
+  const sandbox = {};
+  vm.runInNewContext(librarySource.slice(helperStart, helperEnd) +
+    "\nthis.getMediaInfo = getMediaInfo;", sandbox);
+  const mediaInfo = sandbox.getMediaInfo({ name: "track.oga", type: "" });
+  assert.equal(mediaInfo.mediaType, "audio");
+  assert.equal(mediaInfo.mimeType, "audio/ogg");
+});
+
 test("folder imports group media into playlists by the first nested folder", () => {
   const helperStart = librarySource.indexOf("  function getFolderPlaylistName(file) {");
   const helperEnd = librarySource.indexOf("\n  function readAudioDuration", helperStart);
