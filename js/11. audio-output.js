@@ -1887,6 +1887,9 @@
 
   async function refreshOutputRoutingAfterForeground(wasDeferred = false) {
     if (document.visibilityState !== "visible") return false;
+    // If playback has never initialized the graph, the next user-initiated
+    // startup will bind directly to the current OS default route.
+    if (!audioCtx && !audioGraphReady) return false;
     if (foregroundOutputRefreshPromise) return foregroundOutputRefreshPromise;
     if (Date.now() - lastForegroundOutputRefreshAt < 1200) {
       return window.__musicPlayerOutputRoutingRefreshPromise || false;
@@ -1919,9 +1922,9 @@
         await switchToDefaultOutputExclusively();
       } else if (plan === "exclusive") {
         const defaultAlias = outputs.find(device => device?.kind === "audiooutput" && device.deviceId === "default");
-        const target = (defaultChanged && defaultPhysical) ||
-          (newlyConnectedOutput && isDefaultOutputDevice(newlyConnectedOutput, outputs)
-            ? newlyConnectedOutput : defaultPhysical || newlyConnectedOutput || defaultAlias);
+        const target = defaultChanged
+          ? (defaultPhysical || newlyConnectedOutput || defaultAlias)
+          : (newlyConnectedOutput || defaultPhysical || defaultAlias);
         if (target?.deviceId) {
           if (!await switchToExclusiveOutputDevice(target, outputs)) await switchToDefaultOutputExclusively();
         } else {
@@ -3047,9 +3050,9 @@
             (defaultChanged || newlyConnectedOutput)) {
           // On OS route changes, prefer one confirmed output on single-route devices.
           const defaultAlias = outputs.find(device => device?.kind === "audiooutput" && device.deviceId === "default");
-          const target = (defaultChanged && defaultPhysical) ||
-            (newlyConnectedOutput && isDefaultOutputDevice(newlyConnectedOutput, outputs)
-              ? newlyConnectedOutput : defaultPhysical || newlyConnectedOutput || defaultAlias);
+          const target = defaultChanged
+            ? (defaultPhysical || newlyConnectedOutput || defaultAlias)
+            : (newlyConnectedOutput || defaultPhysical || defaultAlias);
           if (target?.deviceId) {
             if (!await switchToExclusiveOutputDevice(target, outputs)) await switchToDefaultOutputExclusively();
           } else {

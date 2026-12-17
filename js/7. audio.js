@@ -307,10 +307,14 @@
     }
   });
 
-  window.addEventListener("pageshow", () => {
+  window.addEventListener("pageshow", event => {
     const deferredOutputChange = pendingOutputDeviceRefresh;
     pendingOutputDeviceRefresh = false;
-    const outputRefresh = window.__musicPlayerRefreshOutputRoutingAfterForeground?.(deferredOutputChange);
+    // Initial page load already initializes the current route; refresh only on
+    // BFCache restoration or when a device change was deferred while hidden.
+    const outputRefresh = event.persisted || deferredOutputChange
+      ? window.__musicPlayerRefreshOutputRoutingAfterForeground?.(deferredOutputChange)
+      : Promise.resolve();
     if (playbackIntent || backgroundAudioShouldContinue) {
       Promise.resolve(outputRefresh).then(() => {
         if (backgroundAudioShouldContinue && !playbackIntent) setPlaybackIntent(true);
