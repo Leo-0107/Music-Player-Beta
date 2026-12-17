@@ -8,7 +8,7 @@
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
 <title>Music Player v7.5.64</title>
 <link rel="manifest" href="manifest.json">
-<link rel="stylesheet" href="style.css?v=7.5.64-r69">
+<link rel="stylesheet" href="style.css?v=7.5.64-r70">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -1001,12 +1001,12 @@
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
   const APP_VERSION = "v7.5.64";
-  const BUILD_REVISION = 69;
+  const BUILD_REVISION = 70;
   const DIAGNOSTIC_HISTORY_LIMIT = 10;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
-  const BUILD_COMMIT_ID = "c47e61452a738458c8c9c1cee40522f0c85200f8";
+  const BUILD_COMMIT_ID = "ad67f6214cd1ef837f02d5edf0cda3f342077d2f";
   // Source snapshot on main used for this release; distinct from the implementation commit above.
-  const BUILD_SOURCE_BASE_COMMIT_ID = "27528e906b154c6d93e90d9ccc282825792b2b1b";
+  const BUILD_SOURCE_BASE_COMMIT_ID = "2be7507866f67dc91fcb7d3e2730664ca203d5e5";
   let notice = document.getElementById("mpErrorNotice");
   let codeNode = document.getElementById("mpErrorCode");
   let summaryNode = document.getElementById("mpErrorSummary");
@@ -1610,7 +1610,7 @@
 })();;
 </script>
 
-<script src="js/1. ctrl.js?v=7.5.64-r69"></script>
+<script src="js/1. ctrl.js?v=7.5.64-r70"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {
@@ -1681,20 +1681,6 @@
 </script>
 
 
-<!-- TEMP: remove after the user's load-error display confirmation -->
-<script>
-(() => {
-  const showTemporaryLoadError = () => {
-    window.__musicPlayerReportError?.(
-      "TEST",
-      "temporary-load-dummy",
-      new Error("一時確認用のダミーエラー（実際の障害ではありません）")
-    );
-  };
-  if (document.readyState === "complete") showTemporaryLoadError();
-  else window.addEventListener("load", showTemporaryLoadError, { once: true });
-})();
-</script>
 
 </body>
 </html>
