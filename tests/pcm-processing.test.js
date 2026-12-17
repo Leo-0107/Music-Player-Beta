@@ -5923,6 +5923,7 @@ test("rapid track changes invalidate delayed and in-flight stale playback starts
 
 test("PageSpeed accessibility, SEO, contrast, and browser API findings are addressed", () => {
   assert.match(indexSource, /<meta name="description" content="Music Player Beta/);
+  assert.ok(indexSource.includes('<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">'));
   assert.ok(indexSource.includes('<script defer src="js/1. ctrl.js?v=7.5.74-r74"></script>'));
   assert.match(indexSource, /id="progress"[^>]*aria-label="再生位置"/);
   assert.match(indexSource, /id="volume"[^>]*aria-label="音量"/);
