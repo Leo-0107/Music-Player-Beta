@@ -13,6 +13,7 @@ const workerSource = fs.readFileSync(path.join(root, "js/10. pcm-processing-work
 const audioSource = fs.readFileSync(path.join(root, "js/7. audio.js"), "utf8");
 const pitchWorkletSource = fs.readFileSync(path.join(root, "js/8. pitch-worklet.js"), "utf8");
 const delayWorkletSource = fs.readFileSync(path.join(root, "js/12. speaker-delay-worklet.js"), "utf8");
+const truePeakWorkletSource = fs.readFileSync(path.join(root, "js/14. true-peak-worklet.js"), "utf8");
 const outputSource = fs.readFileSync(path.join(root, "js/11. audio-output.js"), "utf8");
 const stateSource = fs.readFileSync(path.join(root, "js/2. state.js"), "utf8");
 const uiSource = fs.readFileSync(path.join(root, "js/6. ui.js"), "utf8");
@@ -275,7 +276,7 @@ test("permanently disposed additional output runtimes disconnect every audio sta
     truePeakLimiterNode: makeNode(),
     delayNode: makeNode()
   };
-  const sandbox = { speakerBusNode };
+  const sandbox = { speakerBusNode, releaseTruePeakLimiterNode() {} };
   vm.runInNewContext(helperSource + "\nthis.disposeRuntime = disposeAdditionalOutputRuntime;", sandbox);
   sandbox.disposeRuntime(runtime);
   assert.equal(speakerBusNode.disconnected, true);
@@ -305,7 +306,14 @@ test("additional speaker route graph applies compression before optional delay",
   const destination = makeNode("destination");
   const truePeakLimiterNode = makeNode("truePeak");
   const runtime = { merger, limiterNode, truePeakLimiterNode, delayNode, destination };
-  const sandbox = { state: { clippingProtection: true }, getEffectiveSpeakerDelay: value => value };
+  const sandbox = {
+    state: { clippingProtection: true },
+    getEffectiveSpeakerDelay: value => value,
+    connectTruePeakLimiterInput(source, node) { source.connect(node); },
+    connectTruePeakLimiterOutput(node, destination) { node.connect(destination); },
+    disconnectTruePeakLimiterInput(source, node) { source.disconnect(node); },
+    disconnectTruePeakLimiterOutput(node, destination) { node.disconnect(destination); }
+  };
   vm.runInNewContext(helperSource + "\nthis.applyRouteGraph = applyAdditionalOutputRouteGraph;", sandbox);
   sandbox.applyRouteGraph(runtime, 0);
   assert.equal(merger.connections.has(limiterNode), true);
@@ -328,7 +336,7 @@ test("additional speaker route graph applies compression before optional delay",
 test("additional speaker routes use the same optional peak compression stage", () => {
   assert.match(outputSource, /const routeLimiterNode = audioCtx\.createDynamicsCompressor\(\)/);
   assert.match(outputSource, /limiterNode: routeLimiterNode/);
-  assert.match(outputSource, /function applyAdditionalOutputRouteGraph\([\s\S]*?runtime\.merger\.connect\(runtime\.limiterNode\)[\s\S]*?runtime\.limiterNode\.connect\(runtime\.truePeakLimiterNode\)[\s\S]*?runtime\.truePeakLimiterNode\.connect\(target\)/);
+  assert.match(outputSource, /function applyAdditionalOutputRouteGraph\([\s\S]*?runtime\.merger\.connect\(runtime\.limiterNode\)[\s\S]*?connectTruePeakLimiterInput\(runtime\.limiterNode, runtime\.truePeakLimiterNode\)[\s\S]*?connectTruePeakLimiterOutput\(runtime\.truePeakLimiterNode, target\)/);
   assert.match(outputSource, /for \(const route of state\.outputRoutes \|\| \[\]\)[\s\S]*?applyAdditionalOutputRouteGraph\(runtime, route\.delayMs\)/);
 });
 
@@ -716,7 +724,8 @@ test("JavaScript files are numbered and grouped by responsibility with all paths
     "1. ctrl.js", "2. state.js", "3. storage.js", "4. library.js",
     "5. youtube.js", "6. ui.js", "7. audio.js", "8. pitch-worklet.js",
     "9. buffered-playback-engine.js", "10. pcm-processing-worker.js",
-    "11. audio-output.js", "12. speaker-delay-worklet.js", "13. sw.js"
+    "11. audio-output.js", "12. speaker-delay-worklet.js", "13. sw.js",
+    "14. true-peak-worklet.js"
   ].sort();
   const actualFiles = fs.readdirSync(path.join(root, "js"))
     .filter(file => file.endsWith(".js"))
@@ -732,6 +741,7 @@ test("JavaScript files are numbered and grouped by responsibility with all paths
   assert.ok(engineSource.includes("js/10. pcm-processing-worker.js"));
   assert.ok(audioSource.includes("js/8. pitch-worklet.js"));
   assert.ok(outputSource.includes("js/12. speaker-delay-worklet.js"));
+  assert.ok(audioSource.includes(`js/14. true-peak-worklet.js?v=${releaseTag}`));
   assert.ok(rootServiceWorkerSource.includes(`./js/13. sw.js?v=${releaseTag}`));
 });
 
@@ -3889,9 +3899,9 @@ test("PCM insertion boundary traverses the shared stereo output and optional cli
     "leftGainNode.connect(channelMerger, 0, 0);",
     "rightGainNode.connect(channelMerger, 0, 1);",
     "channelMerger.connect(limiterNode);",
-    "limiterNode.connect(truePeakLimiterNode);",
-    "truePeakLimiterNode.connect(outputSplitter);",
-    "truePeakLimiterNode.connect(analyser);"
+    "connectTruePeakLimiterInput(limiterNode, truePeakLimiterNode);",
+    "connectTruePeakLimiterOutput(truePeakLimiterNode, outputSplitter);",
+    "connectTruePeakLimiterOutput(truePeakLimiterNode, analyser);"
   ];
   const positions = orderedMarkers.map(marker => audioSource.indexOf(marker));
   assert.ok(positions.every(position => position >= 0), "all shared output stages must exist");
@@ -3918,8 +3928,11 @@ test("clipping protection toggles the main output through the limiter without di
   });
   const channelMerger = makeNode("channelMerger");
   const limiterNode = makeNode("limiterNode");
+  const truePeakLimiterNode = makeNode("truePeakLimiterNode");
   const outputSplitter = makeNode("outputSplitter");
   const analyser = makeNode("analyser");
+  truePeakLimiterNode.connect(outputSplitter);
+  truePeakLimiterNode.connect(analyser);
   const speakerBusNode = makeNode("speakerBusNode");
   const additionalSplitter = makeNode("additionalSplitter");
   const finalMixGainNode = makeNode("finalMixGainNode");
@@ -3938,10 +3951,13 @@ test("clipping protection toggles the main output through the limiter without di
     audioCtx: {},
     channelMerger,
     limiterNode,
+    truePeakLimiterNode,
     outputSplitter,
     analyser,
     speakerBusNode,
     finalMixGainNode,
+    disconnectTruePeakLimiterInput(source, node) { source.disconnect(node); },
+    connectTruePeakLimiterInput(source, node) { source.connect(node); },
     el: { btnClippingProtection: ui },
     console: { error() {} }
   };
@@ -3950,24 +3966,27 @@ test("clipping protection toggles the main output through the limiter without di
   sandbox.setClippingProtection(true);
   assert.equal(channelMerger.connections.has(limiterNode), true);
   assert.equal(channelMerger.connections.has(outputSplitter), false);
-  assert.equal(limiterNode.connections.has(outputSplitter), true);
-  assert.equal(limiterNode.connections.has(analyser), true);
+  assert.equal(limiterNode.connections.has(truePeakLimiterNode), true);
+  assert.equal(truePeakLimiterNode.connections.has(outputSplitter), true);
+  assert.equal(truePeakLimiterNode.connections.has(analyser), true);
   assert.equal(ui.textContent, "ピーク圧縮: ON");
   assert.equal(ui.active, true);
 
   sandbox.setClippingProtection(false);
   assert.equal(channelMerger.connections.has(limiterNode), false);
-  assert.equal(channelMerger.connections.has(outputSplitter), true);
-  assert.equal(channelMerger.connections.has(analyser), true);
-  assert.equal(limiterNode.connections.has(outputSplitter), false);
-  assert.equal(limiterNode.connections.has(analyser), false);
+  assert.equal(channelMerger.connections.has(truePeakLimiterNode), true);
+  assert.equal(channelMerger.connections.has(outputSplitter), false);
+  assert.equal(channelMerger.connections.has(analyser), false);
+  assert.equal(limiterNode.connections.has(truePeakLimiterNode), false);
   assert.equal(ui.textContent, "ピーク圧縮: OFF");
   assert.equal(ui.active, false);
 
   sandbox.setClippingProtection(true);
   sandbox.setClippingProtection(true);
   assert.equal(channelMerger.connections.has(limiterNode), true);
+  assert.equal(channelMerger.connections.has(truePeakLimiterNode), false);
   assert.equal(channelMerger.connections.size, 1);
+  assert.equal(limiterNode.connections.has(truePeakLimiterNode), true);
   assert.equal(speakerBusNode.connections.has(additionalSplitter), true);
   assert.equal(limiterNode.connections.has(speakerBusNode), false);
   assert.equal(saveCount, 4);
@@ -5512,6 +5531,9 @@ test("Worker and Worklet assets enforce matching versioned protocols", () => {
   assert.match(outputSource, /processorOptions: \{ protocolVersion: SPEAKER_DELAY_WORKLET_PROTOCOL_VERSION \}/);
   assert.match(outputSource, /type: "hello",[\s\S]*?protocolVersion: SPEAKER_DELAY_WORKLET_PROTOCOL_VERSION/);
   assert.match(delayWorkletSource, /Speaker delay Worklet protocol version mismatch/);
+  assert.ok(audioSource.includes(`js/14. true-peak-worklet.js?v=${releaseTag}`));
+  assert.match(audioSource, /processorOptions:\s*\{\s*protocolVersion: TRUE_PEAK_WORKLET_PROTOCOL_VERSION/);
+  assert.match(truePeakWorkletSource, /True Peak Worklet protocol version mismatch/);
 });
 
 test("PCM worker rejects an incompatible protocol version", () => {
@@ -5597,11 +5619,52 @@ test("C6-14 Vercel config sets Permissions-Policy response header", () => {
 });
 
 
-test("True Peak ScriptProcessor uses larger blocks to reduce callback deadline misses", () => {
-  assert.match(audioSource, /const callbackFrames = mobileOrLowCore \? 2048 : 1024/);
+test("True Peak limiting runs in an AudioWorklet with ScriptProcessor compatibility fallback", () => {
+  assert.match(audioSource, /new AudioWorkletNode\(state\.ctx, "music-player-true-peak-limiter"/);
+  assert.match(audioSource, /addModule\(new URL\("js\/14\. true-peak-worklet\.js/);
   assert.match(audioSource, /createScriptProcessor\(callbackFrames, 2, 2\)/);
-  assert.match(audioSource, /const lookaheadFrames = 128/);
+  assert.match(truePeakWorkletSource, /this\.lookaheadFrames = 128/);
+  assert.match(truePeakWorkletSource, /registerProcessor\("music-player-true-peak-limiter"/);
   assert.ok(audioSource.includes(`const BUILD_REVISION = ${buildRevision};`));
+});
+
+test("True Peak Worklet uses linked-channel lookahead and smooth gain transitions", () => {
+  const registrations = new Map();
+  class MockAudioWorkletProcessor {
+    constructor() {
+      this.port = { messages: [], postMessage(message) { this.messages.push(message); } };
+    }
+  }
+  const sandbox = {
+    AudioWorkletProcessor: MockAudioWorkletProcessor,
+    sampleRate: 48000,
+    registerProcessor(name, processor) { registrations.set(name, processor); },
+    Float32Array,
+    Math,
+    Number
+  };
+  vm.runInNewContext(truePeakWorkletSource, sandbox);
+  const Processor = registrations.get("music-player-true-peak-limiter");
+  const processor = new Processor({
+    processorOptions: { protocolVersion: 1, enabled: true, ceiling: 0.89 }
+  });
+  const block = value => new Float32Array(128).fill(value);
+  const outputs = [];
+  for (const [left, right] of [[0.1, 0.1], [2, 0], [0, 0]]) {
+    const outputLeft = new Float32Array(128);
+    const outputRight = new Float32Array(128);
+    processor.process([[block(left), block(right)]], [[outputLeft, outputRight]]);
+    outputs.push([outputLeft, outputRight]);
+  }
+  assert.equal(outputs[0][0].every(sample => sample === 0), true);
+  assert.ok(Math.max(...outputs[2][0]) <= 0.89 + 1e-4);
+  assert.ok(Math.max(...outputs[2][1]) <= 0.89 + 1e-4);
+  assert.equal(processor.port.messages.length, 0);
+  processor.port.onmessage({ data: { type: "settings", enabled: false, ceiling: 0.89 } });
+  const bypassInput = block(0.4);
+  const bypassOutput = new Float32Array(128);
+  processor.process([[bypassInput, bypassInput]], [[bypassOutput, new Float32Array(128)]]);
+  assert.deepEqual(Array.from(bypassOutput), Array.from(bypassInput));
 });
 
 test("button-origin vertical touch gestures retain browser pan behavior", () => {
@@ -5627,11 +5690,11 @@ test("BR46 Integrated LUFS measurement and optional normalization are wired", ()
 
 test("BR47 True Peak estimate limiter is wired to main and additional output", () => {
   assert.ok(audioSource.includes("createTruePeakLimiterNode"));
-  assert.ok(audioSource.includes("for (let step = 1; step < 3; step++)"));
-  assert.ok(audioSource.includes("const lookaheadFrames = 128"));
-  assert.ok(audioSource.includes("truePeakLimiterNode.connect(outputSplitter)"));
+  assert.ok(truePeakWorkletSource.includes("for (let step = 1; step < 4; step++)"));
+  assert.ok(truePeakWorkletSource.includes("this.lookaheadFrames = 128"));
+  assert.ok(audioSource.includes("connectTruePeakLimiterOutput(truePeakLimiterNode, outputSplitter)"));
   assert.ok(outputSource.includes("truePeakLimiterNode: routeTruePeakLimiterNode"));
-  assert.ok(outputSource.includes("runtime.truePeakLimiterNode.connect(target)"));
+  assert.ok(outputSource.includes("connectTruePeakLimiterOutput(runtime.truePeakLimiterNode, target)"));
   assert.ok(indexSource.includes('id="truePeakLimiterEnabled"'));
   assert.ok(stateSource.includes('truePeakLimiterEnabled: loadBool(STORAGE.truePeakLimiterEnabled, true)'));
 });

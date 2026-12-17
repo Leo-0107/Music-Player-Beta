@@ -49,7 +49,8 @@ const replacements = {
   ],
   "js/7. audio.js": [
     [/const BUILD_REVISION = \d+;/, `const BUILD_REVISION = ${revision};`],
-    [/js\/8\. pitch-worklet\.js\?v=[^"]+/, `js/8. pitch-worklet.js?v=${releaseTag}`]
+    [/js\/8\. pitch-worklet\.js\?v=[^"]+/, `js/8. pitch-worklet.js?v=${releaseTag}`],
+    [/js\/14\. true-peak-worklet\.js\?v=[^"]+/, `js/14. true-peak-worklet.js?v=${releaseTag}`]
   ],
   "js/9. buffered-playback-engine.js": [
     [/js\/10\. pcm-processing-worker\.js\?v=[^"]+/, `js/10. pcm-processing-worker.js?v=${releaseTag}`]

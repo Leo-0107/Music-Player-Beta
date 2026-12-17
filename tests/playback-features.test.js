@@ -246,3 +246,51 @@ test("quick playback check identifies actionable output and underrun problems", 
   assert.match(silent, /音声信号を検出できません/);
   assert.match(healthy, /大きな問題は見つかりませんでした/);
 });
+
+test("track metadata edits persist fields and prevent Ogg metadata refresh from overwriting them", async () => {
+  const persistenceSource = extractBetween(
+    librarySource,
+    "  function saveTrackMetadataToDB(",
+    "\n  function editTrackMetadata("
+  );
+  const savedTrack = { name: "song.ogg", artist: "Old Artist", title: "Old Title", coverBlob: null };
+  const txState = { stored: null };
+  const sandbox = {
+    db: {
+      transaction() {
+        const tx = {
+          objectStore() {
+            return {
+              get() {
+                const request = {};
+                queueMicrotask(() => {
+                  request.result = savedTrack;
+                  request.onsuccess();
+                  queueMicrotask(() => tx.oncomplete());
+                });
+                return request;
+              },
+              put(track) { txState.stored = { ...track }; }
+            };
+          }
+        };
+        return tx;
+      }
+    },
+    queueMicrotask
+  };
+  vm.runInNewContext(persistenceSource + `
+    resultPromise = saveTrackMetadataToDB(
+      { name: "song.ogg" }, "Edited Title", "Edited Artist", null, true, true
+    );`, sandbox);
+  assert.equal(await sandbox.resultPromise, true);
+  assert.deepEqual(JSON.parse(JSON.stringify(txState.stored)), {
+    name: "song.ogg",
+    artist: "Edited Artist",
+    title: "Edited Title",
+    coverBlob: null,
+    artistEditedByUser: true,
+    coverEditedByUser: true,
+    oggMetadataChecked: true
+  });
+});

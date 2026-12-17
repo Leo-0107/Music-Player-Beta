@@ -143,12 +143,16 @@
           const mime = track.mimeType || track.blob.type || "audio/ogg";
           const file = new File([track.blob], track.name || "audio.ogg", { type: mime });
           const metadata = await parseID3(file);
-          const nextArtist = metadata?.artist && metadata.artist !== "不明なアーティスト"
+          const nextArtist = track.artistEditedByUser
+            ? track.artist || "不明なアーティスト"
+            : metadata?.artist && metadata.artist !== "不明なアーティスト"
             ? metadata.artist
             : track.artist || "不明なアーティスト";
-          const nextCoverBlob = metadata?.coverBlob || track.coverBlob || null;
+          const nextCoverBlob = track.coverEditedByUser
+            ? track.coverBlob || null
+            : metadata?.coverBlob || track.coverBlob || null;
           const artistChanged = nextArtist !== (track.artist || "不明なアーティスト");
-          const coverAdded = !!metadata?.coverBlob && !track.coverBlob;
+          const coverAdded = !!metadata?.coverBlob && !track.coverBlob && !track.coverEditedByUser;
           const updatedTrack = {
             ...track,
             artist: nextArtist,
@@ -167,9 +171,13 @@
             }
             if (urls.coverUrl) URL.revokeObjectURL(urls.coverUrl);
             urls.coverUrl = URL.createObjectURL(metadata.coverBlob);
-            if (song) song.coverUrl = urls.coverUrl;
+            if (song) {
+              song.coverUrl = urls.coverUrl;
+              song.coverMimeType = metadata.coverBlob.type || "";
+            }
             if (state.currentSong?.name === track.name) {
               state.currentSong.coverUrl = urls.coverUrl;
+              state.currentSong.coverMimeType = metadata.coverBlob.type || "";
               updateArtwork(state.currentSong);
               updateNowPlayingUI(state.currentSong);
             }
@@ -229,7 +237,7 @@
 
   async function refreshMissingVideoCovers(tracks) {
     const missing = (tracks || []).filter(track =>
-      track && !track.coverBlob && isVideoMediaFile(track.name, track.mimeType)
+      track && !track.coverBlob && !track.coverEditedByUser && isVideoMediaFile(track.name, track.mimeType)
     );
     for (let i = 0; i < missing.length; i += 2) {
       await Promise.all(missing.slice(i, i + 2).map(async track => {
@@ -242,9 +250,13 @@
         if (urls.coverUrl) URL.revokeObjectURL(urls.coverUrl);
         urls.coverUrl = URL.createObjectURL(coverBlob);
         const song = state.playlist.find(item => item.name === track.name);
-        if (song) song.coverUrl = urls.coverUrl;
+        if (song) {
+          song.coverUrl = urls.coverUrl;
+          song.coverMimeType = coverBlob.type || "image/jpeg";
+        }
         if (state.currentSong?.name === track.name) {
           state.currentSong.coverUrl = urls.coverUrl;
+          state.currentSong.coverMimeType = coverBlob.type || "image/jpeg";
           updateArtwork(state.currentSong);
           updateNowPlayingUI(state.currentSong);
         }
@@ -686,6 +698,7 @@
         artist: t.artist || "不明なアーティスト",
         url: songUrls.url,
         coverUrl: songUrls.coverUrl,
+        coverMimeType: t.coverBlob?.type || "",
         duration: Number.isFinite(t.duration) ? t.duration : null,
         mediaType: t.mediaType || (isVideoMediaFile(t.name, t.mimeType) ? "video" : "audio"),
         mimeType: t.mimeType || ""
@@ -1224,7 +1237,7 @@
           artist: song.artist || 'Unknown Artist'
         };
         if (song.coverUrl) {
-          metadataInit.artwork = [{ src: song.coverUrl, sizes: '512x512', type: 'image/png' }];
+          metadataInit.artwork = [{ src: song.coverUrl, sizes: '512x512', type: song.coverMimeType || 'image/png' }];
         } else if (song.mediaType === "youtube" && /^[\w-]{11}$/.test(song.youtubeId || "")) {
           metadataInit.artwork = [{
             src: "https://i.ytimg.com/vi/" + song.youtubeId + "/hqdefault.jpg",
@@ -1949,41 +1962,207 @@
     });
   }
 
-  async function renameTrack(song) {
+  function saveTrackMetadataToDB(song, title, artist, coverBlob, coverChanged, artistChanged) {
+    return new Promise(resolve => {
+      if (!db) return resolve(false);
+      let tx;
+      let found = false;
+      try {
+        tx = db.transaction("tracks", "readwrite");
+        const store = tx.objectStore("tracks");
+        const request = store.get(song.name);
+        request.onsuccess = () => {
+          const track = request.result;
+          if (!track) return;
+          track.title = title;
+          track.artist = artist;
+          if (artistChanged) track.artistEditedByUser = true;
+          if (coverChanged) {
+            track.coverBlob = coverBlob;
+            track.coverEditedByUser = true;
+          }
+          const mime = String(track.mimeType || track.blob?.type || "").toLowerCase();
+          if (/\.(ogg|oga|opus)$/i.test(String(track.name || "")) || mime.includes("ogg") || mime.includes("opus")) {
+            track.oggMetadataChecked = true;
+          }
+          found = true;
+          store.put(track);
+        };
+        tx.oncomplete = () => resolve(found);
+        tx.onerror = tx.onabort = () => resolve(false);
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+
+  function editTrackMetadata(song) {
     if (!song) return;
-    showInSitePrompt("曲名を変更", "新しい曲名を入力してください。", song.title || song.name, async value => {
-      const title = String(value || "").trim();
-      if (!title || title === song.title) return;
-      const saved = await new Promise(resolve => {
-        if (!db) return resolve(false);
-        let tx;
-        try {
-          tx = db.transaction("tracks", "readwrite");
-          const store = tx.objectStore("tracks");
-          const request = store.get(song.name);
-          request.onsuccess = () => {
-            const track = request.result;
-            if (!track) return resolve(false);
-            track.title = title;
-            store.put(track);
-          };
-          request.onerror = () => resolve(false);
-          tx.oncomplete = () => resolve(true);
-          tx.onerror = tx.onabort = () => resolve(false);
-        } catch {
-          resolve(false);
-        }
-      });
-      if (!saved) {
-        toast("曲名を保存できませんでした");
+    if (song.mediaType === "youtube") {
+      toast("YouTubeの曲情報は編集できません");
+      return;
+    }
+
+    document.getElementById("trackMetadataModal")?.remove();
+    const modal = document.createElement("div");
+    modal.id = "trackMetadataModal";
+    modal.className = "inSiteConfirmModal";
+    modal.innerHTML = `
+      <div class="inSiteConfirmCard trackMetadataCard" role="dialog" aria-modal="true" aria-labelledby="trackMetadataTitle">
+        <div class="sectionTitle" id="trackMetadataTitle">曲情報・ジャケット編集</div>
+        <label class="trackMetadataField">曲名
+          <input type="text" class="inSitePromptInput" data-metadata-title maxlength="120" autocomplete="off">
+        </label>
+        <label class="trackMetadataField">アーティスト
+          <input type="text" class="inSitePromptInput" data-metadata-artist maxlength="120" autocomplete="off">
+        </label>
+        <div class="trackMetadataField">ジャケット画像
+          <div class="trackMetadataPreview">
+            <img data-cover-preview alt="ジャケット画像プレビュー" hidden>
+            <span data-cover-placeholder>画像未設定</span>
+          </div>
+          <input type="file" data-cover-file accept="image/*" hidden>
+          <div class="trackMetadataCoverActions">
+            <button type="button" class="btn small" data-cover-select>画像を選択</button>
+            <button type="button" class="btn small" data-cover-remove>画像を削除</button>
+          </div>
+          <div class="trackMetadataMessage" data-metadata-message role="status"></div>
+        </div>
+        <div class="inSiteConfirmActions">
+          <button type="button" class="btn small" data-metadata-cancel>キャンセル</button>
+          <button type="button" class="btn small" data-metadata-save>保存</button>
+        </div>
+      </div>`;
+
+    const titleInput = modal.querySelector("[data-metadata-title]");
+    const artistInput = modal.querySelector("[data-metadata-artist]");
+    const fileInput = modal.querySelector("[data-cover-file]");
+    const preview = modal.querySelector("[data-cover-preview]");
+    const placeholder = modal.querySelector("[data-cover-placeholder]");
+    const message = modal.querySelector("[data-metadata-message]");
+    const saveButton = modal.querySelector("[data-metadata-save]");
+    let coverBlob;
+    let coverChanged = false;
+    let previewObjectUrl = null;
+    titleInput.value = song.title || song.name;
+    artistInput.value = song.artist || "";
+
+    const setPreview = src => {
+      preview.hidden = !src;
+      placeholder.hidden = !!src;
+      if (src) preview.src = src;
+      else preview.removeAttribute("src");
+    };
+    setPreview(song.coverUrl || "");
+    const revokePreview = () => {
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+    };
+    const close = () => {
+      revokePreview();
+      modal.remove();
+      if (!document.querySelector(".inSiteConfirmModal")) document.body.classList.remove("site-modal-open");
+    };
+    const showMessage = text => { message.textContent = text; };
+
+    modal.querySelector("[data-cover-select]").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        showMessage("画像ファイルを選択してください。");
+        fileInput.value = "";
         return;
       }
+      if (file.size > 10 * 1024 * 1024) {
+        showMessage("画像は10MB以下のファイルを選択してください。");
+        fileInput.value = "";
+        return;
+      }
+      if (typeof createImageBitmap === "function") {
+        let bitmap;
+        try {
+          bitmap = await createImageBitmap(file);
+        } catch {
+          showMessage("画像を読み込めませんでした。別の画像を選択してください。");
+          fileInput.value = "";
+          return;
+        } finally {
+          bitmap?.close();
+        }
+      }
+      revokePreview();
+      coverBlob = file;
+      coverChanged = true;
+      previewObjectUrl = URL.createObjectURL(file);
+      setPreview(previewObjectUrl);
+      showMessage("");
+    });
+    modal.querySelector("[data-cover-remove]").addEventListener("click", () => {
+      revokePreview();
+      coverBlob = null;
+      coverChanged = true;
+      fileInput.value = "";
+      setPreview("");
+      showMessage("");
+    });
+    modal.querySelector("[data-metadata-cancel]").addEventListener("click", close);
+    modal.addEventListener("click", event => { if (event.target === modal) close(); });
+    modal.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+      }
+    });
+    saveButton.addEventListener("click", async () => {
+      const title = titleInput.value.trim();
+      if (!title) {
+        showMessage("曲名を入力してください。");
+        titleInput.focus();
+        return;
+      }
+      const artist = artistInput.value.trim() || "不明なアーティスト";
+      const artistChanged = artist !== (song.artist || "不明なアーティスト");
+      saveButton.disabled = true;
+      showMessage("保存中...");
+      const saved = await saveTrackMetadataToDB(
+        song, title, artist, coverBlob, coverChanged, artistChanged
+      );
+      if (!saved) {
+        saveButton.disabled = false;
+        showMessage("曲情報を保存できませんでした。");
+        return;
+      }
+
       song.title = title;
-      if (state.currentSong?.name === song.name) updateNowPlayingUI(song);
+      song.artist = artist;
+      if (coverChanged) {
+        let urls = activeObjectURLMap.get(song.name);
+        if (!urls) {
+          urls = { url: song.url || "", coverUrl: null };
+          activeObjectURLMap.set(song.name, urls);
+        }
+        if (urls.coverUrl) URL.revokeObjectURL(urls.coverUrl);
+        urls.coverUrl = coverBlob ? URL.createObjectURL(coverBlob) : null;
+        song.coverUrl = urls.coverUrl;
+        song.coverMimeType = coverBlob?.type || "";
+      }
+      if (state.currentSong?.name === song.name) {
+        state.currentSong.title = title;
+        state.currentSong.artist = artist;
+        state.currentSong.coverUrl = song.coverUrl;
+        state.currentSong.coverMimeType = song.coverMimeType;
+        updateArtwork(state.currentSong);
+        updateNowPlayingUI(state.currentSong);
+      }
+      close();
       renderAll();
       if (openPlaylistTrackSheetName) renderPlaylistTrackSheet(openPlaylistTrackSheetName);
-      toast("曲名を変更しました");
+      toast("曲情報を保存しました");
     });
+    document.body.appendChild(modal);
+    document.body.classList.add("site-modal-open");
+    requestAnimationFrame(() => titleInput.focus());
   }
 
   function setupSongNameScroll(element) {
@@ -2112,7 +2291,7 @@
               <button class="songMenuBtn" type="button" aria-label="曲の操作" aria-expanded="false">︙</button>
               <div class="songMenuPopup" hidden>
                 <button class="songMenuItem addPlBtn" type="button">リスト追加</button>
-                <button class="songMenuItem renameTrackBtn" type="button">名前変更</button>
+                <button class="songMenuItem renameTrackBtn" type="button">曲情報・ジャケット編集</button>
                 <button class="songMenuItem delTrackBtn" type="button">🗑 削除</button>
               </div>
             </div>
@@ -2142,7 +2321,7 @@
           });
         };
         bindMenuAction(".addPlBtn", () => addSongToPlaylist(song.name));
-        bindMenuAction(".renameTrackBtn", () => renameTrack(song));
+        bindMenuAction(".renameTrackBtn", () => editTrackMetadata(song));
         bindMenuAction(".delTrackBtn", () => deleteSingleTrack(song));
         row.querySelector(".queueBtn").addEventListener("pointerdown", e => e.stopPropagation());
         row.querySelector(".queueBtn").addEventListener("click", e => { e.stopPropagation(); addToQueue(song.name); });

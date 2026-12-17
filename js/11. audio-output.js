@@ -223,24 +223,24 @@
     const useLimiter = state.clippingProtection === true && !!runtime.limiterNode;
     const target = effectiveDelayMs > 0 && runtime.delayNode ? runtime.delayNode : runtime.destination;
     try { runtime.merger.disconnect(runtime.limiterNode); } catch (e) {}
-    try { runtime.merger.disconnect(runtime.truePeakLimiterNode); } catch (e) {}
+    try { disconnectTruePeakLimiterInput(runtime.merger, runtime.truePeakLimiterNode); } catch (e) {}
     try { runtime.merger.disconnect(runtime.delayNode); } catch (e) {}
     try { runtime.merger.disconnect(runtime.destination); } catch (e) {}
     if (runtime.limiterNode) {
-      try { runtime.limiterNode.disconnect(runtime.truePeakLimiterNode); } catch (e) {}
+      try { disconnectTruePeakLimiterInput(runtime.limiterNode, runtime.truePeakLimiterNode); } catch (e) {}
       try { runtime.limiterNode.disconnect(runtime.delayNode); } catch (e) {}
       try { runtime.limiterNode.disconnect(runtime.destination); } catch (e) {}
     }
-    try { runtime.truePeakLimiterNode.disconnect(runtime.delayNode); } catch (e) {}
-    try { runtime.truePeakLimiterNode.disconnect(runtime.destination); } catch (e) {}
+    try { disconnectTruePeakLimiterOutput(runtime.truePeakLimiterNode, runtime.delayNode); } catch (e) {}
+    try { disconnectTruePeakLimiterOutput(runtime.truePeakLimiterNode, runtime.destination); } catch (e) {}
     if (runtime.delayNode) runtime.delayNode.connect(runtime.destination);
     if (useLimiter) {
       runtime.merger.connect(runtime.limiterNode);
-      runtime.limiterNode.connect(runtime.truePeakLimiterNode);
+      connectTruePeakLimiterInput(runtime.limiterNode, runtime.truePeakLimiterNode);
     } else {
-      runtime.merger.connect(runtime.truePeakLimiterNode);
+      connectTruePeakLimiterInput(runtime.merger, runtime.truePeakLimiterNode);
     }
-    runtime.truePeakLimiterNode.connect(target);
+    connectTruePeakLimiterOutput(runtime.truePeakLimiterNode, target);
   }
 
   function applyAllSpeakerDelayNodes() {
@@ -409,7 +409,7 @@
       if (audioCtx.audioWorklet && typeof AudioWorkletNode === "function") {
         try {
           if (!audioCtx._musicPlayerSpeakerDelayWorkletLoaded) {
-            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.64-r68", document.baseURI).href);
+            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.64-r69", document.baseURI).href);
             audioCtx._musicPlayerSpeakerDelayWorkletLoaded = true;
           }
           captureNode = new AudioWorkletNode(audioCtx, "speaker-delay-capture", {
@@ -1948,6 +1948,7 @@
   function disposeAdditionalOutputRuntime(runtime) {
     if (!runtime) return;
     try { speakerBusNode?.disconnect(runtime.splitter); } catch (e) {}
+    releaseTruePeakLimiterNode(runtime.truePeakLimiterNode);
     for (const node of [runtime.splitter, runtime.leftGain, runtime.rightGain, runtime.merger, runtime.limiterNode, runtime.truePeakLimiterNode, runtime.delayNode]) {
       try { node?.disconnect(); } catch (e) {}
     }
@@ -2079,6 +2080,7 @@
     routeLimiterNode.attack.setValueAtTime(0.005, audioCtx.currentTime);
     routeLimiterNode.release.setValueAtTime(0.2, audioCtx.currentTime);
     const routeTruePeakLimiterNode = createTruePeakLimiterNode(audioCtx);
+    await waitForTruePeakLimiterWorklets(audioCtx);
     const delayNode = audioCtx.createDelay(1.5);
     const media = document.createElement("audio");
 
@@ -3043,9 +3045,11 @@
 
     // 音声グラフの実際の構成に合わせ、L/R合成後のメイン出力経路だけを切り替える。
     // finalMixGainNode -> speakerBusNode は追加スピーカーを含む共通経路なので変更しない。
-    if (audioCtx && channelMerger && outputSplitter && analyser && limiterNode) {
+    if (audioCtx && channelMerger && outputSplitter && analyser && limiterNode && truePeakLimiterNode) {
       try {
         try { channelMerger.disconnect(limiterNode); } catch (e) {}
+        try { disconnectTruePeakLimiterInput(channelMerger, truePeakLimiterNode); } catch (e) {}
+        try { disconnectTruePeakLimiterInput(limiterNode, truePeakLimiterNode); } catch (e) {}
         try { channelMerger.disconnect(outputSplitter); } catch (e) {}
         try { channelMerger.disconnect(analyser); } catch (e) {}
         try { limiterNode.disconnect(outputSplitter); } catch (e) {}
@@ -3056,11 +3060,9 @@
 
         if (state.clippingProtection) {
           channelMerger.connect(limiterNode);
-          limiterNode.connect(outputSplitter);
-          limiterNode.connect(analyser);
+          connectTruePeakLimiterInput(limiterNode, truePeakLimiterNode);
         } else {
-          channelMerger.connect(outputSplitter);
-          channelMerger.connect(analyser);
+          connectTruePeakLimiterInput(channelMerger, truePeakLimiterNode);
         }
       } catch (e) {
         console.error("Music Player clipping protection routing failed:", e);

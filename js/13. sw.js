@@ -1,4 +1,4 @@
-const CACHE_NAME = "music-player-app-v7.5.64-r68";
+const CACHE_NAME = "music-player-app-v7.5.64-r69";
 const CACHE_PREFIX = "music-player-app-v";
 const JSZIP_URL = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 const APP_SHELL = [
@@ -18,7 +18,8 @@ const APP_SHELL = [
   "./js/13. sw.js",
   "./js/5. youtube.js",
   "./js/8. pitch-worklet.js",
-  "./js/12. speaker-delay-worklet.js"
+  "./js/12. speaker-delay-worklet.js",
+  "./js/14. true-peak-worklet.js"
 ];
 
 self.addEventListener("install", event => {

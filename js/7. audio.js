@@ -1,4 +1,4 @@
-  const BUILD_REVISION = 68;
+  const BUILD_REVISION = 69;
   const PITCH_WORKLET_PROTOCOL_VERSION = 1;
 
   const titleObserver = new IntersectionObserver((entries) => {
@@ -35,6 +35,167 @@
   let playbackIntent = loadStr(STORAGE.lastPlayback, "") === "playing";
   let backgroundAudioShouldContinue = false;
   let backgroundPlaybackRecovery = false;
+  const truePeakLimiterStates = new WeakMap();
+  const activeTruePeakLimiterStates = new Set();
+  const TRUE_PEAK_WORKLET_PROTOCOL_VERSION = 1;
+
+  function loadTruePeakLimiterWorklet(ctx) {
+    if (!ctx?.audioWorklet || typeof AudioWorkletNode !== "function") return Promise.resolve(false);
+    if (!ctx._musicPlayerTruePeakWorkletPromise) {
+      ctx._musicPlayerTruePeakWorkletPromise = ctx.audioWorklet
+        .addModule(new URL("js/14. true-peak-worklet.js?v=7.5.64-r69", document.baseURI).href)
+        .then(() => true)
+        .catch(error => {
+          console.warn("Music Player True Peak AudioWorklet unavailable; using compatibility path:", error);
+          return false;
+        });
+    }
+    return ctx._musicPlayerTruePeakWorkletPromise;
+  }
+
+  function installTruePeakWorklet(state) {
+    if (state.worklet || state.ctx !== audioCtx) return !!state.worklet;
+    let worklet;
+    try {
+      worklet = new AudioWorkletNode(state.ctx, "music-player-true-peak-limiter", {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+        channelCount: 2,
+        channelCountMode: "explicit",
+        channelInterpretation: "speakers",
+        processorOptions: {
+          protocolVersion: TRUE_PEAK_WORKLET_PROTOCOL_VERSION,
+          enabled: state.truePeakLimiterEnabled,
+          ceiling: state.ceiling
+        }
+      });
+    } catch (error) {
+      console.warn("Music Player True Peak AudioWorklet could not be created; using compatibility path:", error);
+      return false;
+    }
+
+    state.worklet = worklet;
+    worklet.port.onmessage = event => {
+      if (event.data?.type !== "meter" || !Number.isFinite(Number(event.data.peak))) return;
+      truePeakMeterValue = Number(event.data.peak) > 0
+        ? 20 * Math.log10(Number(event.data.peak))
+        : -120;
+      if (++truePeakMeterUpdateCount % 8 === 0 && el.truePeakMeter) {
+        const label = truePeakMeterValue <= -120 ? "−∞" : truePeakMeterValue.toFixed(1);
+        el.truePeakMeter.textContent = label + " dBTP";
+      }
+    };
+    worklet.addEventListener("processorerror", () => {
+      if (state.worklet !== worklet) return;
+      for (const source of state.sources) {
+        try { source.disconnect(worklet); } catch (error) {}
+        try { source.connect(state.fallback); } catch (error) {}
+      }
+      for (const destination of state.destinations) {
+        try { worklet.disconnect(destination); } catch (error) {}
+        try { state.fallback.connect(destination); } catch (error) {}
+      }
+      state.worklet = null;
+      console.error("Music Player True Peak AudioWorklet failed; restored compatibility path.");
+    }, { once: true });
+
+    worklet.port.postMessage({
+      type: "settings",
+      enabled: state.truePeakLimiterEnabled,
+      ceiling: state.ceiling
+    });
+    try {
+      for (const source of state.sources) {
+        try { source.disconnect(state.fallback); } catch (error) {}
+        source.connect(worklet);
+      }
+      for (const destination of state.destinations) {
+        try { state.fallback.disconnect(destination); } catch (error) {}
+        worklet.connect(destination);
+      }
+    } catch (error) {
+      for (const source of state.sources) {
+        try { source.disconnect(worklet); } catch (ignore) {}
+        try { source.connect(state.fallback); } catch (ignore) {}
+      }
+      for (const destination of state.destinations) {
+        try { worklet.disconnect(destination); } catch (ignore) {}
+        try { state.fallback.connect(destination); } catch (ignore) {}
+      }
+      state.worklet = null;
+      try { worklet.disconnect(); } catch (ignore) {}
+      console.warn("Music Player True Peak AudioWorklet routing failed; using compatibility path:", error);
+      return false;
+    }
+    return true;
+  }
+
+  function connectTruePeakLimiterInput(source, limiterNode) {
+    const state = truePeakLimiterStates.get(limiterNode);
+    if (!state) return source.connect(limiterNode);
+    state.sources.add(source);
+    return source.connect(state.worklet || state.fallback);
+  }
+
+  function connectTruePeakLimiterOutput(limiterNode, destination) {
+    const state = truePeakLimiterStates.get(limiterNode);
+    if (!state) return limiterNode.connect(destination);
+    state.destinations.add(destination);
+    return (state.worklet || state.fallback).connect(destination);
+  }
+
+  function disconnectTruePeakLimiterInput(source, limiterNode) {
+    const state = truePeakLimiterStates.get(limiterNode);
+    if (!state) return source.disconnect(limiterNode);
+    state.sources.delete(source);
+    return source.disconnect(state.worklet || state.fallback);
+  }
+
+  function disconnectTruePeakLimiterOutput(limiterNode, destination) {
+    const state = truePeakLimiterStates.get(limiterNode);
+    if (!state) return limiterNode.disconnect(destination);
+    state.destinations.delete(destination);
+    return (state.worklet || state.fallback).disconnect(destination);
+  }
+
+  function waitForTruePeakLimiterWorklets(ctx = audioCtx) {
+    return Promise.all(Array.from(activeTruePeakLimiterStates)
+      .filter(state => state.ctx === ctx)
+      .map(state => state.ready));
+  }
+
+  function releaseTruePeakLimiterNode(limiterNode) {
+    const state = truePeakLimiterStates.get(limiterNode);
+    if (!state) return;
+    activeTruePeakLimiterStates.delete(state);
+    try { state.worklet?.disconnect(); } catch (error) {}
+    try { state.fallback.disconnect(); } catch (error) {}
+    state.sources.clear();
+    state.destinations.clear();
+  }
+
+  function trackTruePeakLimiterNode(ctx, node) {
+    const limiterState = {
+      ctx,
+      fallback: node,
+      worklet: null,
+      sources: new Set(),
+      destinations: new Set(),
+      truePeakLimiterEnabled: state.truePeakLimiterEnabled !== false,
+      ceiling: Math.pow(10, Math.max(-6, Math.min(-0.1, Number(state.truePeakCeiling) || -1)) / 20),
+      ready: null
+    };
+    truePeakLimiterStates.set(node, limiterState);
+    activeTruePeakLimiterStates.add(limiterState);
+    limiterState.ready = loadTruePeakLimiterWorklet(ctx).then(loaded =>
+      loaded ? installTruePeakWorklet(limiterState) : false
+    ).catch(error => {
+      console.warn("Music Player True Peak AudioWorklet setup failed; using compatibility path:", error);
+      return false;
+    });
+    return node;
+  }
 
   function setPlaybackIntent(playing) {
     playbackIntent = !!playing;
@@ -58,6 +219,7 @@
       ensureGraph();
 
       // 画面切り替え・スリープ復帰時はAudioContextの状態も即座に戻す。
+      await waitForTruePeakLimiterWorklets();
       if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
         try { await audioCtx.resume(); } catch (e) {}
       }
@@ -381,8 +543,10 @@
   }
   function createTruePeakLimiterNode(ctx) {
     if (typeof ctx.createScriptProcessor !== "function") {
-      if (el.truePeakMeter) el.truePeakMeter.textContent = "ブラウザ非対応";
-      return ctx.createGain();
+      if ((!ctx.audioWorklet || typeof AudioWorkletNode !== "function") && el.truePeakMeter) {
+        el.truePeakMeter.textContent = "ブラウザ非対応";
+      }
+      return trackTruePeakLimiterNode(ctx, ctx.createGain());
     }
     // Larger blocks give the main-thread ScriptProcessor more time to finish on busy devices.
     const mobileOrLowCore = navigator.userAgentData?.mobile === true ||
@@ -465,7 +629,7 @@
         el.truePeakMeter.textContent = (truePeakMeterValue <= -120 ? "−∞" : truePeakMeterValue.toFixed(1)) + " dBTP";
       }
     };
-    return node;
+    return trackTruePeakLimiterNode(ctx, node);
   }
   function applyIntegratedLufsSettings(persist = true) {
     state.integratedLufsEnabled = !!el.integratedLufsEnabled?.checked;
@@ -481,6 +645,15 @@
     state.truePeakCeiling = Math.max(-6, Math.min(-0.1, Number(el.truePeakCeiling?.value) || -1));
     if (el.truePeakCeiling) el.truePeakCeiling.value = String(state.truePeakCeiling);
     if (el.truePeakCeilingText) el.truePeakCeilingText.textContent = "−" + Math.abs(state.truePeakCeiling).toFixed(1) + " dBTP";
+    for (const limiter of activeTruePeakLimiterStates) {
+      limiter.truePeakLimiterEnabled = state.truePeakLimiterEnabled !== false;
+      limiter.ceiling = Math.pow(10, state.truePeakCeiling / 20);
+      limiter.worklet?.port.postMessage({
+        type: "settings",
+        enabled: limiter.truePeakLimiterEnabled,
+        ceiling: limiter.ceiling
+      });
+    }
     if (persist) saveState();
   }
   if (el.integratedLufsEnabled || el.integratedLufsTarget) {
@@ -1100,12 +1273,12 @@ let mainOutputUsesNativeDestination = false;
       // 既存DynamicsCompressorはclip protection、4x線形補間TP推定limiterは独立して後段に置く。
       if (state.clippingProtection) {
         channelMerger.connect(limiterNode);
-        limiterNode.connect(truePeakLimiterNode);
+        connectTruePeakLimiterInput(limiterNode, truePeakLimiterNode);
       } else {
-        channelMerger.connect(truePeakLimiterNode);
+        connectTruePeakLimiterInput(channelMerger, truePeakLimiterNode);
       }
-      truePeakLimiterNode.connect(outputSplitter);
-      truePeakLimiterNode.connect(analyser);
+      connectTruePeakLimiterOutput(truePeakLimiterNode, outputSplitter);
+      connectTruePeakLimiterOutput(truePeakLimiterNode, analyser);
       outputSplitter.connect(leftLevelAnalyser, 0);
       outputSplitter.connect(rightLevelAnalyser, 1);
       outputSplitter.connect(waveOutputSplitter);
@@ -1282,9 +1455,18 @@ let mainOutputUsesNativeDestination = false;
 
   async function resumeAudioCtx(){
     ensureGraph();
-    if(audioCtx && audioCtx.state === "suspended"){
-      try { await audioCtx.resume(); } catch{}
+    const context = audioCtx;
+    let resumePromise = Promise.resolve();
+    if (context && context.state === "suspended") {
+      try {
+        resumePromise = context.resume().catch(error => {
+          console.warn("Music Player AudioContext resume failed:", error);
+        });
+      } catch (error) {
+        console.warn("Music Player AudioContext resume failed:", error);
+      }
     }
+    await Promise.all([resumePromise, waitForTruePeakLimiterWorklets(context)]);
   }
 
   async function upgradePitchShifterToAudioWorklet(ctx) {
@@ -1299,7 +1481,7 @@ let mainOutputUsesNativeDestination = false;
       const routeNode = ctx._musicPlayerPitchRoute;
       if (!sourceNode || !oldShifter || !oldGain || !routeNode) return false;
 
-      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.5.64-r68", document.baseURI).href;
+      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.5.64-r69", document.baseURI).href;
       await ctx.audioWorklet.addModule(moduleUrl);
       if (audioCtx !== ctx || !audioGraphReady) return false;
 
