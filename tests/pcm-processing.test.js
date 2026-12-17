@@ -5828,8 +5828,11 @@ test("starting the next local song after YouTube playback does not force navigat
 
 
 test("playback speed slider centers 1x and range controls share consistent styling", () => {
-  assert.match(indexSource, /id="playbackRate" min="0" max="2\.0" step="0\.05" value="1\.0"/);
+  assert.match(indexSource, /id="playbackRate" min="0\.1" max="1\.9" step="0\.05" value="1\.0"/);
   assert.match(indexSource, /id="pitchShift" min="-12" max="12" step="1" value="0"/);
+  assert.match(uiSource, /currentRate = Math\.max\(0\.1, Math\.min\(1\.9, snapToDefault\(Number\(e\.target\.value\), 1, 0\.08\)\)\)/);
+  assert.equal((0.1 + 1.9) / 2, 1);
+  assert.match(uiSource, /Math\.min\(1\.9, Math\.max\(0\.1, currentRate\)\)/);
   assert.ok(styleSource.includes("/* 共通レンジスライダー：設定・音量・調整バーの寸法と描画を統一 */"));
   assert.ok(styleSource.includes('input[type="range"]::-webkit-slider-runnable-track'));
   assert.ok(styleSource.includes('input[type="range"]::-moz-range-thumb'));
