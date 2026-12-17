@@ -498,7 +498,7 @@
 
   if (el.playbackRate) {
     el.playbackRate.addEventListener("input", e => {
-      currentRate = Math.max(0, Math.min(2, snapToDefault(Number(e.target.value), 1, 0.08)));
+      currentRate = Math.max(0.1, Math.min(1.9, snapToDefault(Number(e.target.value), 1, 0.08)));
       e.target.value = currentRate;
       if (el.customRateInput) el.customRateInput.value = currentRate.toFixed(2);
       applyPitchAndRate();
@@ -511,7 +511,7 @@
       if (v < 0.1) v = 0.1;
       if (v > 10) v = 10;
       currentRate = snapToDefault(v, 1, 0.08);
-      if (el.playbackRate) el.playbackRate.value = Math.min(2.0, Math.max(0.0, currentRate));
+      if (el.playbackRate) el.playbackRate.value = Math.min(1.9, Math.max(0.1, currentRate));
       applyPitchAndRate();
     });
   }
@@ -2393,7 +2393,7 @@ function updateSpatialAudioFromClock(isPlaying) {
       renderColorPickers();
       setDMode(state.dMode);
       setWaveMode(state.waveMode);
-      if (el.playbackRate) el.playbackRate.value = Math.min(2.0, Math.max(0.0, currentRate));
+      if (el.playbackRate) el.playbackRate.value = Math.min(1.9, Math.max(0.1, currentRate));
       if (el.customRateInput) el.customRateInput.value = currentRate.toFixed(2);
       if (el.pitchShift) el.pitchShift.value = state.pitchSemitones;
       updateVolumeUI(currentVolumeTarget);
