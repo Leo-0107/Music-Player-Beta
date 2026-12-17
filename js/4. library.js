@@ -331,6 +331,34 @@
     return candidate;
   }
 
+  let jsZipLoadPromise = null;
+
+  function ensureJSZipLoaded() {
+    if (typeof JSZip !== "undefined") return Promise.resolve(true);
+    if (jsZipLoadPromise) return jsZipLoadPromise;
+    jsZipLoadPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
+      script.integrity = "sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=";
+      script.crossOrigin = "anonymous";
+      script.onload = () => {
+        if (typeof JSZip !== "undefined") resolve(true);
+        else {
+          script.remove();
+          jsZipLoadPromise = null;
+          reject(new Error("ZIP library did not initialize"));
+        }
+      };
+      script.onerror = () => {
+        script.remove();
+        jsZipLoadPromise = null;
+        reject(new Error("ZIP library could not be loaded"));
+      };
+      document.head.appendChild(script);
+    });
+    return jsZipLoadPromise;
+  }
+
   async function loadFiles(fileList){
     const files=Array.from(fileList||[]); if(!files.length)return;
     const MAX_ZIP_BYTES = 128 * 1024 * 1024;
@@ -389,6 +417,16 @@
 
     const directMediaFiles=files.filter(f=>f.type.startsWith("audio/")||f.type.startsWith("video/")||/\.(mp3|m4a|wav|ogg|oga|opus|flac|aac|mp4|webm)$/i.test(f.name));
     const zipFiles=files.filter(f=>/\.zip$/i.test(f.name));
+    let zipLibraryAvailable = typeof JSZip !== "undefined";
+    if (zipFiles.length && !zipLibraryAvailable) {
+      updateProgress(5, "ZIPライブラリを読み込んでいます...");
+      try {
+        await ensureJSZipLoaded();
+        zipLibraryAvailable = true;
+      } catch {
+        toast("ZIPライブラリを読み込めなかったため、ZIPファイルをスキップします");
+      }
+    }
     const incoming=[];
     const initialWarnings = [];
     const oversizedDirectFiles = directMediaFiles.filter(file => Number(file.size) > MAX_DIRECT_FILE_BYTES);
@@ -427,7 +465,7 @@
     }
 
     for(const zipFile of zipFiles){
-      if(typeof JSZip==="undefined"){toast("Zipライブラリが見つかりません");continue;}
+      if (!zipLibraryAvailable) continue;
       try{
         updateProgress(Math.min(25, processedMediaFiles / Math.max(1, directMediaFiles.length) * 20 + 5), "ZIPを解析しています...");
         let zip = await JSZip.loadAsync(zipFile);

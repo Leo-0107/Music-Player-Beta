@@ -5916,3 +5916,26 @@ test("rapid track changes invalidate delayed and in-flight stale playback starts
   assert.match(librarySource, /if \(requestId !== trackStartGeneration\) return;/);
   assert.match(librarySource, /requestId !== trackStartGeneration \|\| state\.currentSong !== song/);
 });
+
+
+test("PageSpeed accessibility, SEO, contrast, and browser API findings are addressed", () => {
+  assert.match(indexSource, /<meta name="description" content="Music Player Beta/);
+  assert.match(indexSource, /id="progress"[^>]*aria-label="再生位置"/);
+  assert.match(indexSource, /id="volume"[^>]*aria-label="音量"/);
+  assert.match(indexSource, /class="mainContent" role="main"/);
+  assert.doesNotMatch(indexSource, /cdnjs\.cloudflare\.com\/ajax\/libs\/jszip/);
+  assert.match(uiSource, /mode: "no-cors", cache: "no-store",[\s\S]*?redirect: "follow"/);
+  assert.doesNotMatch(uiSource, /redirect: "error"/);
+  assert.doesNotMatch(styleSource, /appearance:\s*slider-vertical/);
+  assert.match(styleSource, /#pillSongs,[\s\S]*?#miniTimeAll \{ color: var\(--text\); \}/);
+  assert.match(styleSource, /\.networkStatus\.isOnline,[\s\S]*?color: var\(--text\)/);
+  assert.match(styleSource, /#waveModeBtns \.btn \{[\s\S]*?transition:[^}]*border-color/);
+  assert.doesNotMatch(styleSource.match(/#waveModeBtns \.btn \{([^}]*)\}/)?.[1] || "", /box-shadow/);
+});
+
+test("ZIP library is loaded only when a ZIP import is requested", () => {
+  assert.match(librarySource, /function ensureJSZipLoaded\(\)/);
+  assert.match(librarySource, /if \(zipFiles\.length && !zipLibraryAvailable\)/);
+  assert.match(librarySource, /await ensureJSZipLoaded\(\)/);
+  assert.match(librarySource, /if \(!zipLibraryAvailable\) continue;/);
+});

@@ -1112,8 +1112,8 @@ remove bottom sheet rules.sidebar.settingsBottomSheet {
   direction: rtl;
   width: 24px;
   height: 120px;
-  appearance: slider-vertical;
-  -webkit-appearance: slider-vertical;
+  appearance: none;
+  -webkit-appearance: none;
   cursor: pointer;
 }
 
@@ -1727,8 +1727,8 @@ body.output-device-modal-open {
   direction: rtl;
   width: 26px;
   height: 120px;
-  appearance: slider-vertical;
-  -webkit-appearance: slider-vertical;
+  appearance: none;
+  -webkit-appearance: none;
   cursor: pointer;
   accent-color: var(--accent);
   touch-action: pan-x;
@@ -3719,4 +3719,25 @@ body.theme-light .navTab:not(:last-child) {
   #coverFloatingHost { bottom: calc(48px + 64px + 8px); }
   #coverFloatingHost #nowCoverBox,
   #coverFloatingHost #nowCoverCanvas { width: 56px; height: 56px; min-height: 56px; max-width: 56px; }
+}
+
+
+/* PageSpeed: maintain readable status/time text and avoid non-composited wave-button shadows. */
+#pillSongs,
+#miniTimeNow,
+#miniTimeAll { color: var(--text); }
+.networkStatus.isOnline,
+.networkStatus.isOffline,
+.networkStatus.isUncertain,
+.networkStatus.isChecking { color: var(--text); }
+.networkStatus.isOnline {
+  background: color-mix(in srgb, var(--accent) 18%, var(--panel2));
+  border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--line));
+}
+.networkStatus.isOffline {
+  background: color-mix(in srgb, var(--danger) 20%, var(--panel2));
+  border: 1px solid color-mix(in srgb, var(--danger) 48%, var(--line));
+}
+#waveModeBtns .btn {
+  transition: transform .12s ease, background-color .15s ease, color .15s ease, border-color .15s ease;
 }

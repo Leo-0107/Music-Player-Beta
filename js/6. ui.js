@@ -28,7 +28,7 @@
       probeUrl.searchParams.set("mp-network-check", String(Date.now()));
       const response = await fetch(probeUrl.href, {
         method: "GET", mode: "no-cors", cache: "no-store",
-        credentials: "omit", redirect: "error", signal
+        credentials: "omit", redirect: "follow", signal
       });
       if (response.type === "opaque" || (response.ok && response.status === 204)) return true;
       throw new Error("Internet connectivity probe did not receive a valid response");
