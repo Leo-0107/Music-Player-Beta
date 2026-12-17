@@ -1064,20 +1064,33 @@
     return list;
   }
 
+  let trackStartGeneration = 0;
+  let pendingTrackStartTimer = null;
+
   function playSong(song, pushHistory = true, options = {}){
     if(!song) return;
     if (!options.preservePlaylistContext) clearPlaylistContext();
     ensureGraph();
-    
+    const requestId = ++trackStartGeneration;
+    if (pendingTrackStartTimer !== null) {
+      clearTimeout(pendingTrackStartTimer);
+      pendingTrackStartTimer = null;
+    }
+
     if(state.crossfade && audio.src && !audio.paused && masterGain) {
       masterGain.gain.setTargetAtTime(0.001, audioCtx.currentTime, 0.15);
-      setTimeout(() => startNewSong(song, pushHistory), 200);
+      pendingTrackStartTimer = setTimeout(() => {
+        pendingTrackStartTimer = null;
+        if (requestId !== trackStartGeneration) return;
+        startNewSong(song, pushHistory, requestId);
+      }, 200);
     } else {
-      startNewSong(song, pushHistory);
+      startNewSong(song, pushHistory, requestId);
     }
   }
 
-  async function startNewSong(song, pushHistory) {
+  async function startNewSong(song, pushHistory, requestId) {
+    if (requestId !== trackStartGeneration) return;
     setPlaybackIntent(true);
     recordPartialPlayIfNeeded();
     savePlaybackMemory(true);
@@ -1110,13 +1123,16 @@
     renderQueue();
     try {
       await resumeAudioCtx();
+      if (requestId !== trackStartGeneration || state.currentSong !== song) return;
       await audio.play();
+      if (requestId !== trackStartGeneration || state.currentSong !== song) return;
       setPlaybackIntent(true);
       await startOutputBridge?.();
       requestWakeLock();
       lastFrameTime = performance.now();
       startWaveAnimation();
     } catch (error) {
+      if (requestId !== trackStartGeneration || state.currentSong !== song) return;
       setPlaybackIntent(false);
       savePlaybackMemory?.(true);
       updatePlayPauseUI();
