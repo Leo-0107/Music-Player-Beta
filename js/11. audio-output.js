@@ -1858,6 +1858,21 @@
     saveState();
   }
 
+  async function switchToExclusiveOutputDevice(device, outputs = latestEnumeratedOutputDevices) {
+    if (!isMultipleOutputEnabled() || !device?.deviceId) return false;
+    for (const route of state.outputRoutes) route.enabled = false;
+    saveState();
+    const targetId = isDefaultOutputDevice(device, outputs) ? "" : device.deviceId;
+    const switched = await setMainOutputDevice(targetId, { failClosed: true });
+    if (!switched) return false;
+    for (const route of state.outputRoutes) route.enabled = false;
+    stopAllAdditionalOutputRuntimes();
+    saveState();
+    await syncAdditionalOutputRuntimes();
+    renderAdditionalOutputSpeakers();
+    return true;
+  }
+
   function getForegroundOutputRecoveryPlan(options = {}) {
     if (options.multipleOutputEnabled !== true) return "default";
     if (options.defaultChanged === true || options.newlyConnectedOutput === true) return "exclusive";

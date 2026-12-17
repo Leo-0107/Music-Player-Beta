@@ -4722,7 +4722,7 @@ test("foreground output recovery prefers the OS default and enforces one route a
 
 test("automatic new-speaker switch disables all saved additional routes and selects only the new output", async () => {
   const start = outputSource.indexOf("  async function switchToExclusiveOutputDevice");
-  const end = outputSource.indexOf("\n  function syncExternalOutputSafety", start);
+  const end = outputSource.indexOf("\n  function getForegroundOutputRecoveryPlan", start);
   assert.ok(start >= 0 && end > start, "exclusive output switch helper must exist");
   const functionSource = outputSource.slice(start, end);
   const routes = [{ deviceId: "old-main", enabled: true }, { deviceId: "old-extra", enabled: true }];
@@ -5725,7 +5725,7 @@ test("BR47 True Peak estimate limiter is wired to main and additional output", (
 
 test("devicechange pauses playback synchronously before output enumeration", () => {
   const handlerStart = outputSource.indexOf('navigator.mediaDevices.addEventListener("devicechange"');
-  const handlerEnd = outputSource.indexOf('document.addEventListener("visibilitychange"', handlerStart);
+  const handlerEnd = outputSource.indexOf("enumerateAudioOutputs().then(outputs => {", handlerStart);
   const handlerSource = outputSource.slice(handlerStart, handlerEnd);
   const pauseIndex = handlerSource.indexOf("pausePlaybackForOutputDeviceChange();");
   const enumerateIndex = handlerSource.indexOf("const outputs = await enumerateAudioOutputs();");
