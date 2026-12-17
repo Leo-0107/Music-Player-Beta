@@ -20,6 +20,7 @@
 
   let waveSmoothData = null;
   let waveTimeData = null;
+  let waveTimeFloatData = null;
   let waveTimeTargetData = null;
   const WAVE_TIME_UPDATE_INTERVAL = 0.1;
   const WAVE_TIME_SMOOTHING = 0.24;
@@ -1168,8 +1169,11 @@ let mainOutputUsesNativeDestination = false;
       truePeakLimiterGain = 1;
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 256;
+      // 2D表示は独自の平滑化を使い、曲切替前のスペクトルが残らないよう解析器側の履歴を無効化する。
+      analyser.smoothingTimeConstant = 0;
       analyserData = new Uint8Array(analyser.frequencyBinCount);
       waveTimeData = new Uint8Array(analyser.fftSize);
+      waveTimeFloatData = new Float32Array(analyser.fftSize);
 
       setGraphInputNode(sourceNode, filters[0]);
       for(let i=0; i<filters.length-1; i++) filters[i].connect(filters[i+1]);
@@ -2656,9 +2660,28 @@ let mainOutputUsesNativeDestination = false;
         return;
       }
       const isLightTheme = document.body.classList.contains("theme-light");
-      ctx.fillStyle = isLightTheme ? "#e9edf2" : "rgba(35, 35, 40, 0.9)";
+      const themeTextColor = getComputedStyle(document.body).getPropertyValue("--text").trim();
+      let themeTextRgb = null;
+      const hexMatch = themeTextColor.match(/^#([0-9a-f]{6})$/i);
+      const rgbMatch = themeTextColor.match(/^rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)/i);
+      if (hexMatch) {
+        const hex = hexMatch[1];
+        themeTextRgb = [0, 2, 4].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
+      } else if (rgbMatch) {
+        themeTextRgb = rgbMatch.slice(1, 4).map(value => Math.max(0, Math.min(255, Number(value))));
+      }
+      const linearize = value => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
+      };
+      const textLuminance = themeTextRgb
+        ? 0.2126 * linearize(themeTextRgb[0]) + 0.7152 * linearize(themeTextRgb[1]) + 0.0722 * linearize(themeTextRgb[2])
+        : (isLightTheme ? 0.05 : 0.9);
+      const lightForeground = textLuminance > 0.45;
+      // プレースホルダー自体に十分なコントラストを持たせ、カスタムテーマでも文字色の明暗に追従する。
+      ctx.fillStyle = lightForeground ? "#202630" : "#eef2f6";
       ctx.fillRect(0, 0, size, size);
-      ctx.fillStyle = isLightTheme ? "rgba(72, 82, 94, 0.48)" : "rgba(200, 200, 200, 0.3)";
+      ctx.fillStyle = lightForeground ? "#f7f9fc" : "#26313d";
       ctx.font = `bold ${Math.round(size / 6.5)}px sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
