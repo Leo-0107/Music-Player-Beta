@@ -1858,20 +1858,103 @@
     saveState();
   }
 
-  async function switchToExclusiveOutputDevice(device, outputs = latestEnumeratedOutputDevices) {
-    if (!isMultipleOutputEnabled() || !device?.deviceId) return false;
-    for (const route of state.outputRoutes) route.enabled = false;
-    saveState();
-    const targetId = isDefaultOutputDevice(device, outputs) ? "" : device.deviceId;
-    const switched = await setMainOutputDevice(targetId, { failClosed: true });
-    if (!switched) return false;
-    for (const route of state.outputRoutes) route.enabled = false;
+  function getForegroundOutputRecoveryPlan(options = {}) {
+    if (options.multipleOutputEnabled !== true) return "default";
+    if (options.defaultChanged === true || options.newlyConnectedOutput === true) return "exclusive";
+    if (options.wasDeferred === true ||
+        (options.androidMobile === true && Number(options.physicalOutputCount) <= 1 && options.hasAdditionalRoutes === true)) {
+      return "exclusive-default";
+    }
+    return "none";
+  }
+
+  async function switchToDefaultOutputExclusively() {
+    let changed = false;
+    for (const route of state.outputRoutes) {
+      if (route && route.enabled !== false) { route.enabled = false; changed = true; }
+    }
+    if (changed) saveState();
     stopAllAdditionalOutputRuntimes();
-    saveState();
+    const switched = await setMainOutputDevice("", { failClosed: true });
+    if (!switched) return false;
     await syncAdditionalOutputRuntimes();
     renderAdditionalOutputSpeakers();
     return true;
   }
+
+  let foregroundOutputRefreshPromise = null;
+  let lastForegroundOutputRefreshAt = 0;
+
+  async function refreshOutputRoutingAfterForeground(wasDeferred = false) {
+    if (document.visibilityState !== "visible") return false;
+    if (foregroundOutputRefreshPromise) return foregroundOutputRefreshPromise;
+    if (Date.now() - lastForegroundOutputRefreshAt < 1200) {
+      return window.__musicPlayerOutputRoutingRefreshPromise || false;
+    }
+    lastForegroundOutputRefreshAt = Date.now();
+    const task = (async () => {
+      const outputs = await enumerateAudioOutputs();
+      const defaultPhysical = getDefaultPhysicalOutput(outputs);
+      const nextDefaultId = defaultPhysical?.deviceId || "";
+      const defaultChanged = lastSystemDefaultOutputDeviceId !== null && nextDefaultId !== lastSystemDefaultOutputDeviceId;
+      const newlyConnectedOutput = hasOutputDeviceBaseline ? getNewlyConnectedOutputDevice(outputs, knownPhysicalOutputDeviceIds) : null;
+      const androidMobile = /Android/i.test(navigator.userAgent || "") &&
+        (window.matchMedia?.("(pointer: coarse)")?.matches !== false);
+      const physicalOutputCount = outputs.filter(device =>
+        device?.kind === "audiooutput" && device.deviceId && device.deviceId !== "default"
+      ).length;
+      const hasAdditionalRoutes = (state.outputRoutes || []).some(route => route && route.enabled !== false);
+      const plan = getForegroundOutputRecoveryPlan({
+        multipleOutputEnabled: isMultipleOutputEnabled(), wasDeferred, defaultChanged,
+        newlyConnectedOutput: !!newlyConnectedOutput, androidMobile, physicalOutputCount, hasAdditionalRoutes
+      });
+      recordOutputRoutingDiagnostic("foreground-route-refresh-start", {
+        wasDeferred, defaultChanged, newlyConnectedOutput: !!newlyConnectedOutput,
+        androidMobile, physicalOutputCount, recoveryPlan: plan
+      });
+      if (plan === "default") {
+        // Re-apply the OS default sink after sleep even if the browser still reports "default".
+        await setMainOutputDevice("", { failClosed: false });
+      } else if (plan === "exclusive-default") {
+        await switchToDefaultOutputExclusively();
+      } else if (plan === "exclusive") {
+        const defaultAlias = outputs.find(device => device?.kind === "audiooutput" && device.deviceId === "default");
+        const target = (defaultChanged && defaultPhysical) ||
+          (newlyConnectedOutput && isDefaultOutputDevice(newlyConnectedOutput, outputs)
+            ? newlyConnectedOutput : defaultPhysical || newlyConnectedOutput || defaultAlias);
+        if (target?.deviceId) {
+          if (!await switchToExclusiveOutputDevice(target, outputs)) await switchToDefaultOutputExclusively();
+        } else {
+          await switchToDefaultOutputExclusively();
+        }
+      }
+      const physicalOutputs = outputs.filter(device =>
+        device?.kind === "audiooutput" && device.deviceId && device.deviceId !== "default"
+      );
+      knownPhysicalOutputDeviceIds = new Set(physicalOutputs.map(device => device.deviceId));
+      hasOutputDeviceBaseline = outputs.some(device => device?.kind === "audiooutput");
+      lastSystemDefaultOutputDeviceId = nextDefaultId;
+      lastSystemDefaultOutputDevice = defaultPhysical;
+      lastSystemDefaultOutputIdentityUnresolved = isDefaultOutputIdentityUnresolved(outputs);
+      pendingOutputDeviceRefresh = false;
+      recordOutputRoutingDiagnostic("foreground-route-refresh-complete", {
+        recoveryPlan: plan, audioContextSinkKind: getAudioSinkKind(audioCtx),
+        bridgeSinkKind: getAudioSinkKind(outputBridgeAudio)
+      });
+      return plan !== "none";
+    })().catch(error => {
+      recordOutputRoutingDiagnostic("foreground-route-refresh-failed", {
+        lastForegroundRefreshErrorName: error?.name ? String(error.name).slice(0, 80) : "UnknownError"
+      });
+      console.warn("Music Player foreground output routing refresh failed:", error);
+      return false;
+    });
+    foregroundOutputRefreshPromise = task.finally(() => { foregroundOutputRefreshPromise = null; });
+    window.__musicPlayerOutputRoutingRefreshPromise = foregroundOutputRefreshPromise;
+    return foregroundOutputRefreshPromise;
+  }
+
+  window.__musicPlayerRefreshOutputRoutingAfterForeground = refreshOutputRoutingAfterForeground;
 
   function syncExternalOutputSafety() {
     const mainId = state.mainOutputDeviceId || "";
@@ -2960,12 +3043,22 @@
           canRecoverDefaultOutput
         });
 
-        if (disconnectedSelectedMainOutputId ||
+        if (isMultipleOutputEnabled() && !selectedMainOutputIdBeforeChange &&
+            (defaultChanged || newlyConnectedOutput)) {
+          // On OS route changes, prefer one confirmed output on single-route devices.
+          const defaultAlias = outputs.find(device => device?.kind === "audiooutput" && device.deviceId === "default");
+          const target = (defaultChanged && defaultPhysical) ||
+            (newlyConnectedOutput && isDefaultOutputDevice(newlyConnectedOutput, outputs)
+              ? newlyConnectedOutput : defaultPhysical || newlyConnectedOutput || defaultAlias);
+          if (target?.deviceId) {
+            if (!await switchToExclusiveOutputDevice(target, outputs)) await switchToDefaultOutputExclusively();
+          } else {
+            await switchToDefaultOutputExclusively();
+          }
+          window.__musicPlayerDefaultSinkChangePending = false;
+        } else if (disconnectedSelectedMainOutputId ||
             ((!selectedMainOutputIdBeforeChange) && (defaultChanged || defaultSinkChangePending))) {
-          // A disconnected explicit sink or a real default-route change affects
-          // only the main route. Keep playback intent and independent outputs.
-          const recovered = await setMainOutputDevice("", { failClosed: false });
-          // If default-route recovery fails, preserve other outputs and playback intent.
+          await setMainOutputDevice("", { failClosed: false });
           window.__musicPlayerDefaultSinkChangePending = false;
         } else if (isMultipleOutputEnabled() && newlyConnectedOutput) {
           await switchToExclusiveOutputDevice(newlyConnectedOutput, outputs);
@@ -3006,15 +3099,6 @@
       });
     });
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState !== "visible" || !pendingOutputDeviceRefresh) return;
-      pendingOutputDeviceRefresh = false;
-      if (navigator.mediaDevices?.dispatchEvent && typeof Event === "function") {
-        navigator.mediaDevices.dispatchEvent(new Event("devicechange"));
-      } else {
-        pendingOutputDeviceRefresh = true;
-      }
-    });
   }
 
   enumerateAudioOutputs().then(outputs => {

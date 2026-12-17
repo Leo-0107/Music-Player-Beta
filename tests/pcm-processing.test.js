@@ -4699,6 +4699,27 @@ test("additional output runtime synchronization is fail-closed while multiple ou
   assert.equal(created, 0);
 });
 
+test("foreground output recovery prefers the OS default and enforces one route after hidden changes", () => {
+  const start = outputSource.indexOf("  function getForegroundOutputRecoveryPlan(");
+  const end = outputSource.indexOf("\n  async function switchToDefaultOutputExclusively", start);
+  assert.ok(start >= 0 && end > start, "foreground output recovery policy must exist");
+  const helperSource = outputSource.slice(start, end);
+  const sandbox = {};
+  vm.runInNewContext(helperSource + "\nthis.getForegroundOutputRecoveryPlan = getForegroundOutputRecoveryPlan;", sandbox);
+  assert.equal(sandbox.getForegroundOutputRecoveryPlan({ multipleOutputEnabled: false }), "default");
+  assert.equal(sandbox.getForegroundOutputRecoveryPlan({ multipleOutputEnabled: true, defaultChanged: true }), "exclusive");
+  assert.equal(sandbox.getForegroundOutputRecoveryPlan({ multipleOutputEnabled: true, wasDeferred: true }), "exclusive-default");
+  assert.equal(sandbox.getForegroundOutputRecoveryPlan({
+    multipleOutputEnabled: true, androidMobile: true, physicalOutputCount: 1, hasAdditionalRoutes: true
+  }), "exclusive-default");
+  assert.equal(sandbox.getForegroundOutputRecoveryPlan({
+    multipleOutputEnabled: true, androidMobile: false, physicalOutputCount: 3, hasAdditionalRoutes: true
+  }), "none");
+  assert.ok(outputSource.includes("window.__musicPlayerRefreshOutputRoutingAfterForeground = refreshOutputRoutingAfterForeground"));
+  assert.ok(audioSource.includes("__musicPlayerRefreshOutputRoutingAfterForeground?.(deferredOutputChange)"));
+  assert.ok(audioSource.includes("__musicPlayerOutputRoutingRefreshPromise"));
+});
+
 test("automatic new-speaker switch disables all saved additional routes and selects only the new output", async () => {
   const start = outputSource.indexOf("  async function switchToExclusiveOutputDevice");
   const end = outputSource.indexOf("\n  function syncExternalOutputSafety", start);
@@ -4794,7 +4815,7 @@ test("a disconnected selected main output recovers to the browser default", () =
   assert.match(outputSource, /canRecoverDefaultOutputRoute\(/);
   // Default-route recovery is permitted only for an identified external physical output.
   assert.match(outputSource, /lastSystemDefaultOutputDevice = defaultPhysical/);
-  assert.match(audioSource, /document\.visibilityState === "visible" && pendingOutputDeviceRefresh[\s\S]*?dispatchEvent\?\.\(new Event\("devicechange"\)\)/);
+  assert.ok(audioSource.includes("__musicPlayerRefreshOutputRoutingAfterForeground?.(deferredOutputChange)"));
 });
 
 
@@ -5594,7 +5615,7 @@ test("C6-05 primitive storage loaders handle storage exceptions and empty numeri
 });
 test("C6-01 default-only output and hidden device refresh are handled conservatively", () => {
   assert.match(outputSource, /return physical\.length === 0 \|\|/);
-  assert.match(outputSource, /document\.addEventListener\("visibilitychange"[\s\S]*?pendingOutputDeviceRefresh[\s\S]*?dispatchEvent\(new Event\("devicechange"\)\)/);
+  assert.ok(outputSource.includes("window.__musicPlayerRefreshOutputRoutingAfterForeground = refreshOutputRoutingAfterForeground"));
 });
 test("C6-07 song rows support keyboard play and visible focus", () => {
   assert.match(librarySource, /row\.setAttribute\("role", "group"\)/);
@@ -5924,7 +5945,7 @@ test("rapid track changes invalidate delayed and in-flight stale playback starts
 test("PageSpeed accessibility, SEO, contrast, and browser API findings are addressed", () => {
   assert.match(indexSource, /<meta name="description" content="Music Player Beta/);
   assert.ok(indexSource.includes('<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">'));
-  assert.ok(indexSource.includes('<script defer src="js/1. ctrl.js?v=7.5.75-r75"></script>'));
+  assert.ok(indexSource.includes('<script defer src="js/1. ctrl.js?v=7.5.76-r76"></script>'));
   assert.match(indexSource, /id="progress"[^>]*aria-label="再生位置"/);
   assert.match(indexSource, /id="volume"[^>]*aria-label="音量"/);
   assert.match(indexSource, /class="mainContent" role="main"/);

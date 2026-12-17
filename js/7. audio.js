@@ -217,6 +217,8 @@
     if (backgroundPlaybackRecovery || !playbackIntent || !state.currentSong) return false;
     backgroundPlaybackRecovery = true;
     try {
+      const outputRefresh = window.__musicPlayerOutputRoutingRefreshPromise;
+      if (outputRefresh) await outputRefresh;
       ensureGraph();
 
       // 画面切り替え・スリープ復帰時はAudioContextの状態も即座に戻す。
@@ -287,18 +289,16 @@
       if (playbackIntent || backgroundAudioShouldContinue) {
         recoverBackgroundPlayback().catch(() => {});
       }
-    } else if (document.visibilityState === "visible" && pendingOutputDeviceRefresh) {
+    } else if (document.visibilityState === "visible") {
+      const deferredOutputChange = pendingOutputDeviceRefresh;
       pendingOutputDeviceRefresh = false;
-      setTimeout(() => {
-        navigator.mediaDevices?.dispatchEvent?.(new Event("devicechange"));
-      }, 0);
-    } else if (playbackIntent || backgroundAudioShouldContinue) {
-      if (backgroundAudioShouldContinue && !playbackIntent) setPlaybackIntent(true);
-      recoverBackgroundPlayback().catch(() => {});
-    }
-
-    if (document.visibilityState === "visible" && (playbackIntent || backgroundAudioShouldContinue)) {
-      recoverBackgroundPlayback().catch(() => {});
+      const outputRefresh = window.__musicPlayerRefreshOutputRoutingAfterForeground?.(deferredOutputChange);
+      if (playbackIntent || backgroundAudioShouldContinue) {
+        Promise.resolve(outputRefresh).then(() => {
+          if (backgroundAudioShouldContinue && !playbackIntent) setPlaybackIntent(true);
+          recoverBackgroundPlayback().catch(() => {});
+        }).catch(() => recoverBackgroundPlayback().catch(() => {}));
+      }
     }
 
     if (document.visibilityState === "visible" && !audio.paused) {
@@ -308,9 +308,14 @@
   });
 
   window.addEventListener("pageshow", () => {
-    if (backgroundAudioShouldContinue && !playbackIntent) setPlaybackIntent(true);
+    const deferredOutputChange = pendingOutputDeviceRefresh;
+    pendingOutputDeviceRefresh = false;
+    const outputRefresh = window.__musicPlayerRefreshOutputRoutingAfterForeground?.(deferredOutputChange);
     if (playbackIntent || backgroundAudioShouldContinue) {
-      recoverBackgroundPlayback().catch(() => {});
+      Promise.resolve(outputRefresh).then(() => {
+        if (backgroundAudioShouldContinue && !playbackIntent) setPlaybackIntent(true);
+        recoverBackgroundPlayback().catch(() => {});
+      }).catch(() => recoverBackgroundPlayback().catch(() => {}));
     }
   });
 
@@ -1470,7 +1475,12 @@ let mainOutputUsesNativeDestination = false;
         console.warn("Music Player AudioContext resume failed:", error);
       }
     }
-    await Promise.all([resumePromise, waitForTruePeakLimiterWorklets(context)]);
+    const outputRefresh = window.__musicPlayerOutputRoutingRefreshPromise;
+    await Promise.all([
+      resumePromise,
+      waitForTruePeakLimiterWorklets(context),
+      outputRefresh || Promise.resolve()
+    ]);
   }
 
   async function upgradePitchShifterToAudioWorklet(ctx) {
