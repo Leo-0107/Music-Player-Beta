@@ -341,10 +341,10 @@ test("additional speaker routes use the same optional peak compression stage", (
 });
 
 test("JSZip CDN asset uses the verified v3.10.1 SRI hash when ZIP import is requested", () => {
-  assert.doesNotMatch(indexSource, /cdnjs\\.cloudflare\\.com\\/ajax\\/libs\\/jszip/);
-  assert.match(librarySource, /script\\.src = "https:\\/\\/cdnjs\\.cloudflare\\.com\\/ajax\\/libs\\/jszip\\/3\\.10\\.1\\/jszip\\.min\\.js"/);
-  assert.match(librarySource, /script\\.integrity = "sha256-rMfkFFWoB2W1\\/Zx\\+4bgHim0WC7vKRVrq6FTeZclH1Z4="/);
-  assert.match(librarySource, /script\\.crossOrigin = "anonymous"/);
+  assert.equal(indexSource.includes("cdnjs.cloudflare.com/ajax/libs/jszip"), false);
+  assert.ok(librarySource.includes('script.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"'));
+  assert.ok(librarySource.includes('script.integrity = "sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4="'));
+  assert.ok(librarySource.includes('script.crossOrigin = "anonymous"'));
 });
 
 test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () => {
