@@ -5825,3 +5825,13 @@ test("starting the next local song after YouTube playback does not force navigat
   assert.ok(!youtubeSource.includes("homeTab.click()"));
   assert.ok(!youtubeSource.includes('data-target="home"'));
 });
+
+
+test("playback speed slider centers 1x and range controls share consistent styling", () => {
+  assert.match(indexSource, /id="playbackRate" min="0" max="2\.0" step="0\.05" value="1\.0"/);
+  assert.match(indexSource, /id="pitchShift" min="-12" max="12" step="1" value="0"/);
+  assert.ok(styleSource.includes("/* 共通レンジスライダー：設定・音量・調整バーの寸法と描画を統一 */"));
+  assert.ok(styleSource.includes('input[type="range"]::-webkit-slider-runnable-track'));
+  assert.ok(styleSource.includes('input[type="range"]::-moz-range-thumb'));
+  assert.ok(styleSource.includes("height: 16px;"));
+});
