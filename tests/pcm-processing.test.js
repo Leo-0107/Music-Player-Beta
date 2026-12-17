@@ -340,8 +340,11 @@ test("additional speaker routes use the same optional peak compression stage", (
   assert.match(outputSource, /for \(const route of state\.outputRoutes \|\| \[\]\)[\s\S]*?applyAdditionalOutputRouteGraph\(runtime, route\.delayMs\)/);
 });
 
-test("JSZip CDN asset uses the verified v3.10.1 SRI hash", () => {
-  assert.ok(indexSource.includes('jszip.min.js" integrity="sha256-rMfkFFWoB2W1/Zx+4bgHim0WC7vKRVrq6FTeZclH1Z4=" crossorigin="anonymous"'));
+test("JSZip CDN asset uses the verified v3.10.1 SRI hash when ZIP import is requested", () => {
+  assert.doesNotMatch(indexSource, /cdnjs\\.cloudflare\\.com\\/ajax\\/libs\\/jszip/);
+  assert.match(librarySource, /script\\.src = "https:\\/\\/cdnjs\\.cloudflare\\.com\\/ajax\\/libs\\/jszip\\/3\\.10\\.1\\/jszip\\.min\\.js"/);
+  assert.match(librarySource, /script\\.integrity = "sha256-rMfkFFWoB2W1\\/Zx\\+4bgHim0WC7vKRVrq6FTeZclH1Z4="/);
+  assert.match(librarySource, /script\\.crossOrigin = "anonymous"/);
 });
 
 test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () => {
@@ -5041,7 +5044,7 @@ test("network status checks real internet access through independent external en
     assert.equal(call.options.mode, "no-cors");
     assert.equal(call.options.cache, "no-store");
     assert.equal(call.options.credentials, "omit");
-    assert.equal(call.options.redirect, "error");
+    assert.equal(call.options.redirect, "follow");
     assert.ok(call.url.includes("mp-network-check="));
   }
 
