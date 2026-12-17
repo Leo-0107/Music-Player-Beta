@@ -5838,3 +5838,81 @@ test("playback speed slider centers 1x and range controls share consistent styli
   assert.ok(styleSource.includes('input[type="range"]::-moz-range-thumb'));
   assert.ok(styleSource.includes("height: 16px;"));
 });
+
+
+test("NO IMAGE placeholder uses theme-aware high-contrast colors without changing embedded cover rendering", () => {
+  const start = audioSource.indexOf("function updateArtwork(song)");
+  const end = audioSource.indexOf("// 同じ再生要素の映像データ", start);
+  assert.ok(start >= 0 && end > start, "artwork renderer must exist");
+  const source = audioSource.slice(start, end);
+  assert.match(source, /if \(song\?\.coverUrl\)[\s\S]*?img\.src = coverUrl;[\s\S]*?return;/);
+  assert.match(source, /getComputedStyle\(document\.body\)\.getPropertyValue\("--text"\)/);
+  assert.match(source, /const lightForeground = textLuminance > 0\.45/);
+  assert.match(source, /lightForeground \? "#202630" : "#eef2f6"/);
+  assert.match(source, /lightForeground \? "#f7f9fc" : "#26313d"/);
+});
+
+test("2D waveform resets track-local analysis and rejects frequency-only broadband anomalies", () => {
+  const helperStart = uiSource.indexOf("function isInconsistentBroadbandSpectrum");
+  const helperEnd = uiSource.indexOf("\n  function getWaveAnalysisTrackKey", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, "broadband consistency helper must exist");
+  const sandbox = {};
+  vm.runInNewContext(uiSource.slice(helperStart, helperEnd) +
+    "\nthis.check = isInconsistentBroadbandSpectrum;", sandbox);
+  const falseSpectrum = new Uint8Array(128).fill(20);
+  const silence = new Float32Array(256);
+  assert.equal(sandbox.check(falseSpectrum, silence), true,
+    "broadband frequency data with a silent time-domain buffer must be rejected");
+  const coherentSignal = new Float32Array(256).fill(0.01);
+  assert.equal(sandbox.check(falseSpectrum, coherentSignal), false,
+    "broadband data supported by time-domain energy must remain visible");
+  const narrowBand = new Uint8Array(128);
+  narrowBand[12] = 200;
+  assert.equal(sandbox.check(narrowBand, silence), false,
+    "a narrow-band signal must not be classified as a broadband anomaly");
+
+  const resetStart = uiSource.indexOf("function getWaveAnalysisTrackKey");
+  const resetEnd = uiSource.indexOf("\n  const visualizerPerformanceStats", resetStart);
+  assert.ok(resetStart >= 0 && resetEnd > resetStart, "track reset helper must exist");
+  const resetSandbox = {
+    state: { currentSong: { id: "one", name: "one", url: "blob:one" } },
+    audio: { currentSrc: "blob:one", src: "blob:one" },
+    waveSmoothData: new Float32Array(4).fill(0.8),
+    analyserData: new Uint8Array(4).fill(90),
+    waveTimeData: new Uint8Array(4).fill(200),
+    waveTimeFloatData: new Float32Array(4).fill(0.2),
+    waveTimeTargetData: new Uint8Array(4).fill(220),
+    waveBandBaseline: [1], leftDisplayLevel: 0.8, rightDisplayLevel: 0.7,
+    analyser: { smoothingTimeConstant: 0.8 },
+    drawWave: Object.assign(function(){}, { _visualizerAnalysis: { lastUpdate: 123 } }),
+    visualizerLastRenderedAt: 50, waveDecayActive: true,
+    Math, String, Number
+  };
+  vm.runInNewContext("let waveAnalysisTrackKey = null;\n" +
+    uiSource.slice(resetStart, resetEnd) +
+    "\nthis.reset = resetWaveAnalysisForTrack;", resetSandbox);
+  assert.equal(resetSandbox.reset(), true);
+  assert.deepEqual(Array.from(resetSandbox.waveSmoothData), [0, 0, 0, 0]);
+  assert.deepEqual(Array.from(resetSandbox.analyserData), [0, 0, 0, 0]);
+  assert.deepEqual(Array.from(resetSandbox.waveTimeData), [128, 128, 128, 128]);
+  assert.equal(resetSandbox.analyser.smoothingTimeConstant, 0);
+  assert.equal(resetSandbox.waveDecayActive, false);
+  assert.equal(resetSandbox.drawWave._visualizerAnalysis.lastUpdate, -Infinity);
+  assert.equal(resetSandbox.reset(), false, "same-track frames must not repeatedly reset the analysis");
+  resetSandbox.state.currentSong = { id: "two", name: "two", url: "blob:two" };
+  assert.equal(resetSandbox.reset(), true, "new track identity must reset analysis state");
+
+  assert.match(uiSource, /audio\.addEventListener\("loadstart"[\s\S]*?resetWaveAnalysisForTrack\(true\)/);
+  assert.match(uiSource, /audio\.addEventListener\("play"[\s\S]*?resetWaveAnalysisForTrack\(\)/);
+  assert.match(uiSource, /if \(!isPlaying && waveDecayActive && state\.waveMode === "2d"\)/);
+  assert.match(audioSource, /analyser\.smoothingTimeConstant = 0/);
+  assert.match(audioSource, /waveTimeFloatData = new Float32Array\(analyser\.fftSize\)/);
+});
+
+test("rapid track changes invalidate delayed and in-flight stale playback starts", () => {
+  assert.match(librarySource, /let trackStartGeneration = 0;/);
+  assert.match(librarySource, /let pendingTrackStartTimer = null;/);
+  assert.match(librarySource, /clearTimeout\(pendingTrackStartTimer\)/);
+  assert.match(librarySource, /if \(requestId !== trackStartGeneration\) return;/);
+  assert.match(librarySource, /requestId !== trackStartGeneration \|\| state\.currentSong !== song/);
+});
