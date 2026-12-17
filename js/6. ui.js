@@ -127,7 +127,18 @@
     renderStats();
   }
 
+  audio.addEventListener("loadstart", () => {
+    resetWaveAnalysisForTrack(true);
+    requestWaveStaticFrame();
+  });
+
+  audio.addEventListener("emptied", () => {
+    resetWaveAnalysisForTrack(true);
+    requestWaveStaticFrame();
+  });
+
   audio.addEventListener("play", () => {
+    resetWaveAnalysisForTrack();
     trackPlaybackEvent("play");
     updatePlayPauseUI();
     if (typeof startOutputBridge === "function") {
@@ -669,6 +680,51 @@
   let visualizerFrameTime = 16.67;
   let visualizerLastRenderedAt = 0;
   let visualizerDisplayUpdateAt = 0;
+  let waveAnalysisTrackKey = null;
+
+  function isInconsistentBroadbandSpectrum(frequencyData, timeData) {
+    if (!frequencyData?.length || !timeData?.length) return false;
+    let activeBins = 0;
+    for (let i = 0; i < frequencyData.length; i++) {
+      if ((Number(frequencyData[i]) || 0) >= 12) activeBins++;
+    }
+    // 全帯域に値があるのに時間波形が実質ゼロなら、周波数解析だけの異常値として扱う。
+    if (activeBins < Math.ceil(frequencyData.length * 0.8)) return false;
+    let sumSquares = 0;
+    for (let i = 0; i < timeData.length; i++) {
+      const sample = Number(timeData[i]);
+      if (Number.isFinite(sample)) sumSquares += sample * sample;
+    }
+    const rms = Math.sqrt(sumSquares / timeData.length);
+    return Number.isFinite(rms) && rms < 1e-6;
+  }
+
+  function getWaveAnalysisTrackKey() {
+    const song = state.currentSong;
+    if (song) {
+      return [song.id ?? song.name ?? song.title ?? "", song.url ?? ""].map(value => String(value)).join("|");
+    }
+    return String(audio.currentSrc || audio.src || "");
+  }
+
+  function resetWaveAnalysisForTrack(force = false) {
+    const trackKey = getWaveAnalysisTrackKey();
+    if (!force && trackKey === waveAnalysisTrackKey) return false;
+    waveAnalysisTrackKey = trackKey;
+    waveSmoothData?.fill(0);
+    analyserData?.fill(0);
+    waveTimeData?.fill(128);
+    waveTimeFloatData?.fill(0);
+    waveTimeTargetData?.fill(128);
+    waveBandBaseline = null;
+    leftDisplayLevel = 0;
+    rightDisplayLevel = 0;
+    if (analyser) analyser.smoothingTimeConstant = 0;
+    if (drawWave._visualizerAnalysis) drawWave._visualizerAnalysis.lastUpdate = -Infinity;
+    visualizerLastRenderedAt = 0;
+    waveDecayActive = false;
+    return true;
+  }
 
   const visualizerPerformanceStats = {
     windowStartedAt: 0,
@@ -1317,6 +1373,7 @@ function updateSpatialAudioFromClock(isPlaying) {
       isWaveAnimating = false;
       return;
     }
+    resetWaveAnalysisForTrack();
 
     const now = performance.now();
     if (isPlaying || waveDecayActive) {
@@ -1408,6 +1465,10 @@ function updateSpatialAudioFromClock(isPlaying) {
       if (!waveSmoothData || waveSmoothData.length !== dataLen) waveSmoothData = new Float32Array(dataLen);
       if (isPlaying) {
         analyser.getByteFrequencyData(analyserData);
+        if (waveTimeFloatData?.length === analyser.fftSize && typeof analyser.getFloatTimeDomainData === "function") {
+          analyser.getFloatTimeDomainData(waveTimeFloatData);
+          if (isInconsistentBroadbandSpectrum(analyserData, waveTimeFloatData)) analyserData.fill(0);
+        }
       } else {
         analyserData.fill(0);
       }
@@ -1509,6 +1570,13 @@ function updateSpatialAudioFromClock(isPlaying) {
       } else {
         drawNewWaveVisualizer(ctx, width, height, dt, isPlaying, lowPerformance, now);
       }
+    }
+    if (!isPlaying && waveDecayActive && state.waveMode === "2d") {
+      let residual = Math.max(leftDisplayLevel, rightDisplayLevel);
+      if (waveSmoothData) {
+        for (let i = 0; i < waveSmoothData.length; i++) residual = Math.max(residual, waveSmoothData[i]);
+      }
+      if (residual < 0.002) waveDecayActive = false;
     }
     recordVisualizerFramePerformance(frameStartedAt);
   }
