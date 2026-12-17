@@ -468,7 +468,7 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.ok(indexSource.includes(`<title>Music Player ${appVersion}</title>`));
   assert.ok(indexSource.includes(`const APP_VERSION = "${appVersion}";`));
   assert.ok(indexSource.includes(`const BUILD_REVISION = ${buildRevision}`));
-  assert.ok(indexSource.includes("temporary-load-dummy"));
+  assert.doesNotMatch(indexSource, /temporary-load-dummy|showTemporaryLoadError|一時確認用のダミーエラー/);
   // The artwork placeholder and application diagnostics share the same BR.
   assert.match(indexSource, /\.fileLoadProgress\s*\{[^}]*position:\s*fixed/);
   assert.match(indexSource, /\.fileLoadProgress\s*\{[^}]*pointer-events:\s*none/);
