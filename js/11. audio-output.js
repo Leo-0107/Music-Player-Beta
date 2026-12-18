@@ -1180,6 +1180,51 @@
     document.body.classList.remove("output-device-modal-open");
   }
 
+  async function refreshNativeDefaultAudioContextRoute() {
+    const context = audioCtx;
+    if (!mainOutputUsesNativeDestination || !context || context.state === "closed") return false;
+
+    const stateBefore = context.state || "unknown";
+    let stateAfter = stateBefore;
+    let recoveryErrorName = null;
+    try {
+      // Android standalone PWA uses the OS-owned default destination. Releasing
+      // and reacquiring the existing AudioContext hardware stream asks the
+      // browser to bind that destination to the current OS route without
+      // rebuilding MediaElementAudioSourceNode or the shared audio graph.
+      if (context.state === "running") await context.suspend();
+      if (context.state === "suspended" || context.state === "interrupted") {
+        await context.resume();
+      }
+      stateAfter = context.state || "unknown";
+      const succeeded = stateAfter === "running";
+      recordOutputRoutingDiagnostic("native-default-context-refresh", {
+        nativeDefaultContextRefreshResult: succeeded ? "success" : "incomplete",
+        nativeDefaultContextStateBefore: stateBefore,
+        nativeDefaultContextStateAfter: stateAfter
+      });
+      return succeeded;
+    } catch (error) {
+      stateAfter = context.state || "unknown";
+      if (stateAfter === "suspended" || stateAfter === "interrupted") {
+        try {
+          await context.resume();
+          stateAfter = context.state || "unknown";
+        } catch (recoveryError) {
+          recoveryErrorName = recoveryError?.name ? String(recoveryError.name).slice(0, 80) : "UnknownError";
+        }
+      }
+      recordOutputRoutingDiagnostic("native-default-context-refresh-failed", {
+        nativeDefaultContextRefreshResult: "failure",
+        nativeDefaultContextStateBefore: stateBefore,
+        nativeDefaultContextStateAfter: stateAfter,
+        nativeDefaultContextErrorName: error?.name ? String(error.name).slice(0, 80) : "UnknownError",
+        nativeDefaultContextRecoveryErrorName: recoveryErrorName
+      });
+      return false;
+    }
+  }
+
   async function setMainOutputDevice(deviceId, options = {}) {
     ensureGraph();
     // 起動時の保存済みsink復元が完了してから、ユーザーの新しい選択を適用する。
@@ -1228,6 +1273,7 @@
           // Android PWAの既定出力はAudioContext.destinationを維持する。
           mainOutputUsesDirectSink = false;
           mainOutputUsesNativeDestination = true;
+          await refreshNativeDefaultAudioContextRoute();
           applyAllSpeakerDelayNodes();
           return;
         }
