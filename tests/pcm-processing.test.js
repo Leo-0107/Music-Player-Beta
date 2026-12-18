@@ -17,6 +17,7 @@ const truePeakWorkletSource = fs.readFileSync(path.join(root, "js/14. true-peak-
 const outputSource = fs.readFileSync(path.join(root, "js/11. audio-output.js"), "utf8");
 const stateSource = fs.readFileSync(path.join(root, "js/2. state.js"), "utf8");
 const uiSource = fs.readFileSync(path.join(root, "js/6. ui.js"), "utf8");
+const visualizerSource = fs.readFileSync(path.join(root, "js/15. wave-visualizer.js"), "utf8");
 const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const youtubeSource = fs.readFileSync(path.join(root, "js/5. youtube.js"), "utf8");
 const librarySource = fs.readFileSync(path.join(root, "js/4. library.js"), "utf8");
@@ -728,13 +729,20 @@ test("nonessential explanatory UI copy and section help controls are removed", (
   assert.ok(!indexSource.includes("曲を長押しすると順番を入れ替えできます"));
 });
 
+test("wave visualizer renderer is isolated in its own shared-scope module", () => {
+  assert.ok(visualizerSource.includes("function drawNewWaveVisualizer("));
+  assert.ok(!uiSource.includes("function drawNewWaveVisualizer("));
+  assert.ok(visualizerSource.includes("updateWaveVisualizerAnalysis(isPlaying, now, lowPerformance)"));
+  assert.ok(serviceWorkerSource.includes("\"./js/15. wave-visualizer.js\""));
+});
+
 test("JavaScript files are numbered and grouped by responsibility with all paths synchronized", () => {
   const expectedFiles = [
     "1. ctrl.js", "2. state.js", "3. storage.js", "4. library.js",
     "5. youtube.js", "6. ui.js", "7. audio.js", "8. pitch-worklet.js",
     "9. buffered-playback-engine.js", "10. pcm-processing-worker.js",
     "11. audio-output.js", "12. speaker-delay-worklet.js", "13. sw.js",
-    "14. true-peak-worklet.js"
+    "14. true-peak-worklet.js", "15. wave-visualizer.js"
   ].sort();
   const actualFiles = fs.readdirSync(path.join(root, "js"))
     .filter(file => file.endsWith(".js"))
@@ -747,6 +755,8 @@ test("JavaScript files are numbered and grouped by responsibility with all paths
   assert.ok(controllerSource.includes(`2. state.js?v=${releaseTag}`));
   assert.ok(controllerSource.includes(`7. audio.js?v=${releaseTag}`));
   assert.ok(controllerSource.includes(`11. audio-output.js?v=${releaseTag}`));
+  assert.ok(controllerSource.includes(`15. wave-visualizer.js?v=${releaseTag}`));
+  assert.ok(controllerSource.indexOf("6. ui.js?v=") < controllerSource.indexOf("15. wave-visualizer.js?v="));
   assert.ok(engineSource.includes("js/10. pcm-processing-worker.js"));
   assert.ok(audioSource.includes("js/8. pitch-worklet.js"));
   assert.ok(outputSource.includes("js/12. speaker-delay-worklet.js"));
