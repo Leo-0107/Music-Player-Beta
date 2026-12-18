@@ -4753,6 +4753,21 @@ test("Android standalone native default route refresh releases and reacquires th
   assert.equal(await sandbox.refresh(), false, "closed contexts must not be restarted");
 });
 
+test("foreground output recovery never reports a failed native-default rebind as success", () => {
+  assert.match(outputSource,
+    /const routeRefreshSucceeded = await refreshNativeDefaultAudioContextRoute\(\);\s*if \(!routeRefreshSucceeded\)\s*\{\s*throw new Error\("Native default AudioContext route refresh did not reach the running state"\);/);
+
+  const start = outputSource.indexOf("  async function refreshOutputRoutingAfterForeground(");
+  const end = outputSource.indexOf("\n  window.__musicPlayerRefreshOutputRoutingAfterForeground", start);
+  assert.ok(start >= 0 && end > start, "foreground route recovery function must exist");
+  const source = outputSource.slice(start, end);
+  assert.match(source,
+    /const recovered = await setMainOutputDevice\("",\s*\{\s*failClosed: mainOutputUsesNativeDestination\s*\}\);\s*if \(!recovered\) throw new Error\("Foreground default output recovery failed"\);/);
+  assert.match(source, /if \(!await switchToDefaultOutputExclusively\(\)\)\s*\{\s*throw new Error\("Foreground exclusive default output recovery failed"\);/);
+  assert.match(source, /if \(!recovered\) throw new Error\("Foreground exclusive output recovery failed"\);/);
+  assert.match(source, /lastForegroundRecoveryResult: "failure"/);
+});
+
 test("foreground output recovery prefers the OS default and enforces one route after hidden changes", () => {
   const start = outputSource.indexOf("  function getForegroundOutputRecoveryPlan(");
   const end = outputSource.indexOf("\n  async function switchToDefaultOutputExclusively", start);
