@@ -4715,6 +4715,44 @@ test("additional output runtime synchronization is fail-closed while multiple ou
   assert.equal(created, 0);
 });
 
+test("Android standalone native default route refresh releases and reacquires the existing AudioContext", async () => {
+  const start = outputSource.indexOf("  async function refreshNativeDefaultAudioContextRoute()");
+  const end = outputSource.indexOf("\n  async function setMainOutputDevice", start);
+  assert.ok(start >= 0 && end > start, "native default context refresh helper must exist");
+  const helperSource = outputSource.slice(start, end);
+  const events = [];
+  const context = {
+    state: "running",
+    async suspend() { events.push("suspend"); this.state = "suspended"; },
+    async resume() { events.push("resume"); this.state = "running"; }
+  };
+  const diagnostics = [];
+  const sandbox = {
+    audioCtx: context,
+    mainOutputUsesNativeDestination: true,
+    recordOutputRoutingDiagnostic(name, details) { diagnostics.push({ name, details }); }
+  };
+  vm.runInNewContext(helperSource + "\nthis.refresh = refreshNativeDefaultAudioContextRoute;", sandbox);
+  assert.equal(await sandbox.refresh(), true);
+  assert.deepEqual(events, ["suspend", "resume"]);
+  assert.equal(context.state, "running");
+  assert.equal(diagnostics.at(-1).name, "native-default-context-refresh");
+  assert.equal(diagnostics.at(-1).details.nativeDefaultContextStateBefore, "running");
+  assert.equal(diagnostics.at(-1).details.nativeDefaultContextStateAfter, "running");
+
+  events.length = 0;
+  context.state = "suspended";
+  assert.equal(await sandbox.refresh(), true);
+  assert.deepEqual(events, ["resume"], "already-suspended contexts should only resume");
+
+  sandbox.mainOutputUsesNativeDestination = false;
+  assert.equal(await sandbox.refresh(), false, "non-native routes must remain untouched");
+  assert.deepEqual(events, ["resume"]);
+  context.state = "closed";
+  sandbox.mainOutputUsesNativeDestination = true;
+  assert.equal(await sandbox.refresh(), false, "closed contexts must not be restarted");
+});
+
 test("foreground output recovery prefers the OS default and enforces one route after hidden changes", () => {
   const start = outputSource.indexOf("  function getForegroundOutputRecoveryPlan(");
   const end = outputSource.indexOf("\n  async function switchToDefaultOutputExclusively", start);
