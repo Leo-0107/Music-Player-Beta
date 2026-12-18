@@ -53,7 +53,7 @@ const replacements = {
     [/js\/14\. true-peak-worklet\.js\?v=[^"]+/, `js/14. true-peak-worklet.js?v=${releaseTag}`]
   ],
   "js/9. buffered-playback-engine.js": [
-    [/js\/10\. pcm-processing-worker\.js\?v=[^"]+/, `js/10. pcm-processing-worker.js?v=${releaseTag}`]
+    [/js\/10\. pcm-processing-worker\.js\?v=[^"]+/g, `js/10. pcm-processing-worker.js?v=${releaseTag}`]
   ],
   "js/11. audio-output.js": [
     [/js\/12\. speaker-delay-worklet\.js\?v=[^"]+/, `js/12. speaker-delay-worklet.js?v=${releaseTag}`]

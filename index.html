@@ -7,10 +7,10 @@
 <meta name="description" content="Music Player Betaは、音楽ファイルの再生、プレイリスト管理、イコライザー、音質調整、波形表示に対応したWeb音楽プレーヤーです。">
 <meta name="theme-color" content="#121212">
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
-<title>Music Player v7.5.76</title>
+<title>Music Player v7.5.77</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="stylesheet" href="style.css?v=7.5.76-r76">
+<link rel="stylesheet" href="style.css?v=7.5.77-r77">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -1001,13 +1001,14 @@
 (() => {
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
-  const APP_VERSION = "v7.5.76";
-  const BUILD_REVISION = 76;
+  const APP_VERSION = "v7.5.77";
+  const BUILD_REVISION = 77;
   const DIAGNOSTIC_HISTORY_LIMIT = 10;
+  const DIAGNOSTIC_REPORT_MAX_CHARS = 10000;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
   const BUILD_COMMIT_ID = "7dd51ec80476f96de72485b41083bc4c207e9040";
   // Source snapshot on main used for this release; distinct from the implementation commit above.
-  const BUILD_SOURCE_BASE_COMMIT_ID = "b80007cd863376655e843cb1514f69a49a112252";
+  const BUILD_SOURCE_BASE_COMMIT_ID = "cac0e19ea5b07a7f2a59434204383b87685184e5";
   let notice = document.getElementById("mpErrorNotice");
   let codeNode = document.getElementById("mpErrorCode");
   let summaryNode = document.getElementById("mpErrorSummary");
@@ -1387,10 +1388,11 @@
   function compactAudioDiagnostic(snapshot, previous = null) {
     const flattened = flattenAudioDiagnostic(snapshot);
     const keys = Object.keys(flattened).sort();
+    const selectedKeys = keys.slice(0, 64);
     const current = {};
-    keys.slice(0, 64).forEach(key => { current[key] = flattened[key]; });
+    selectedKeys.forEach(key => { current[key] = flattened[key]; });
     const changed = {};
-    keys.forEach(key => {
+    selectedKeys.forEach(key => {
       if (!previous || JSON.stringify(previous[key]) !== JSON.stringify(current[key])) {
         changed[shortenAudioDiagnosticKey(key)] = current[key];
       }
@@ -1398,14 +1400,15 @@
     // Keep a small always-present status set so a diff can be interpreted without
     // reopening the previous report. Missing fields are intentionally not invented.
     const status = {};
-    keys.filter(key => AUDIO_DIAGNOSTIC_ALWAYS_PATH.test(key)).slice(0, 12).forEach(key => {
+    selectedKeys.filter(key => AUDIO_DIAGNOSTIC_ALWAYS_PATH.test(key)).slice(0, 12).forEach(key => {
       status[shortenAudioDiagnosticKey(key)] = current[key];
     });
     return {
       mode: previous ? "delta" : "baseline",
       status,
       changed,
-      omittedUnchangedCount: previous ? Math.max(0, keys.length - Object.keys(changed).length) : 0,
+      omittedUnchangedCount: previous ? Math.max(0, selectedKeys.length - Object.keys(changed).length) : 0,
+      omittedFieldCount: Math.max(0, keys.length - selectedKeys.length),
       fieldCount: keys.length
     };
   }
@@ -1500,21 +1503,22 @@
     if (!value) return null;
     const flat = flattenAudioDiagnostic(value);
     const result = {};
-    Object.keys(flat).sort().slice(0, 24).forEach(key => { result[shortenAudioDiagnosticKey(key)] = flat[key]; });
+    Object.keys(flat).sort().slice(0, 16).forEach(key => { result[shortenAudioDiagnosticKey(key)] = flat[key]; });
     return result;
   }
 
   function getDiagnosticText() {
-    const recent = entries.slice(-5);
+    const recent = entries.slice(-3);
     const lines = [
-      "Music Player 診断情報（差分・要点形式）",
+      "Music Player 診断情報（要点形式・最大" + DIAGNOSTIC_REPORT_MAX_CHARS + "文字）",
       "Version: " + APP_VERSION + " / BR: " + BUILD_REVISION,
       "Build commit: " + BUILD_COMMIT_ID,
       "Source base: " + BUILD_SOURCE_BASE_COMMIT_ID,
       "Browser: " + sanitize(navigator.userAgent),
       "Page: " + location.pathname,
-      "診断方式: 初回は基準値、以降は変化項目＋短い現在状態。固定情報・不変項目・個人機器識別子は省略。",
+      "診断方式: 初回baseline／以後delta。正常・不変項目と個人機器識別子は省略。",
       "Key: camelCase各語の頭文字、階層は.区切り（poc=physicalOutputCount）。",
+      "履歴: 直近3件。詳細ログはアプリ内の診断履歴を参照。",
       ""
     ];
     const live = {
@@ -1531,15 +1535,26 @@
     lines.push("");
     recent.forEach(entry => {
       lines.push("[" + entry.time + "] " + entry.code + " / BR " + (entry.revision ?? "不明"));
-      lines.push(entry.category + " / " + entry.stage + ": " + entry.message);
+      const message = String(entry.message || "詳細なし");
+      lines.push(String(entry.category || "不明") + " / " + String(entry.stage || "不明") + ": " +
+        (message.length > 400 ? message.slice(0, 400) + "…（省略）" : message));
       if (entry.file) lines.push("場所: " + entry.file + ":" + entry.line + ":" + entry.column);
-      if (entry.stack) lines.push("Stack: " + entry.stack);
-      if (entry.audioDiagnostics) lines.push("音声診断（status／changed）: " + JSON.stringify(entry.audioDiagnostics));
+      if (entry.stack) {
+        const stackLines = String(entry.stack).split(/\r?\n/);
+        lines.push("Stack: " + stackLines.slice(0, 4).join("\n"));
+        if (stackLines.length > 4) lines.push("Stack: 残り" + (stackLines.length - 4) + "行を省略");
+      }
+      if (entry.audioDiagnostics) {
+        const diagnosticText = JSON.stringify(entry.audioDiagnostics);
+        lines.push("音声診断（status／changed）: " +
+          (diagnosticText.length > 1800 ? diagnosticText.slice(0, 1800) + "…（省略）" : diagnosticText));
+      }
       lines.push("");
     });
-    return lines.join("\n");
+    const report = lines.join("\n");
+    if (report.length <= DIAGNOSTIC_REPORT_MAX_CHARS) return report;
+    return report.slice(0, DIAGNOSTIC_REPORT_MAX_CHARS - 32) + "\n…レポート上限により末尾を省略";
   }
-
   async function copyDiagnostics() {
     const value = getDiagnosticText();
     try {
@@ -1611,7 +1626,7 @@
 })();;
 </script>
 
-<script defer src="js/1. ctrl.js?v=7.5.76-r76"></script>
+<script defer src="js/1. ctrl.js?v=7.5.77-r77"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {

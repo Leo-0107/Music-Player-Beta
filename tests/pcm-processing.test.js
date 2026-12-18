@@ -400,6 +400,12 @@ test("manual audio diagnostics emit baseline and changed fields instead of full 
   assert.match(indexSource, /poc=physicalOutputCount/);
   assert.match(indexSource, /mode: previous \? "delta" : "baseline"/);
   assert.match(indexSource, /omittedUnchangedCount/);
+  assert.match(indexSource, /const selectedKeys = keys\.slice\(0, 64\)/);
+  assert.match(indexSource, /selectedKeys\.forEach\(key =>/);
+  assert.match(indexSource, /omittedFieldCount/);
+  assert.match(indexSource, /DIAGNOSTIC_REPORT_MAX_CHARS = 10000/);
+  assert.match(indexSource, /entries\.slice\(-3\)/);
+  assert.match(indexSource, /stackLines\.slice\(0, 4\)/);
   assert.match(indexSource, /changed/);
   assert.match(indexSource, /deviceId|deviceName|label|url|filename|title|songName|trackName|stack/);
   assert.match(indexSource, /差分・要点形式/);
@@ -5542,7 +5548,9 @@ test("AudioContext error listener flag is set only after successful registration
 });
 
 test("Worker and Worklet assets enforce matching versioned protocols", () => {
-  assert.ok(engineSource.includes(`js/10. pcm-processing-worker.js?v=${releaseTag}`));
+  const pcmWorkerCacheTags = [...engineSource.matchAll(/js\/10\. pcm-processing-worker\.js\?v=([^"]+)/g)].map(match => match[1]);
+  assert.ok(pcmWorkerCacheTags.length > 0);
+  assert.ok(pcmWorkerCacheTags.every(tag => tag === releaseTag), "every PCM worker URL must use the current cache revision");
   assert.match(engineSource, /PCM_WORKER_PROTOCOL_VERSION = 1/);
   assert.match(engineSource, /protocolVersion: PCM_WORKER_PROTOCOL_VERSION/);
   assert.match(workerSource, /message\.protocolVersion !== PCM_WORKER_PROTOCOL_VERSION/);
