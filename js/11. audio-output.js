@@ -1273,7 +1273,10 @@
           // Android PWAの既定出力はAudioContext.destinationを維持する。
           mainOutputUsesDirectSink = false;
           mainOutputUsesNativeDestination = true;
-          await refreshNativeDefaultAudioContextRoute();
+          const routeRefreshSucceeded = await refreshNativeDefaultAudioContextRoute();
+          if (!routeRefreshSucceeded) {
+            throw new Error("Native default AudioContext route refresh did not reach the running state");
+          }
           applyAllSpeakerDelayNodes();
           return;
         }
@@ -1978,19 +1981,25 @@
       });
       if (plan === "default") {
         // Re-apply the OS default sink after sleep even if the browser still reports "default".
-        await setMainOutputDevice("", { failClosed: false });
+        // Android native-default routing fails closed if the existing AudioContext cannot be rebound.
+        const recovered = await setMainOutputDevice("", {
+          failClosed: mainOutputUsesNativeDestination
+        });
+        if (!recovered) throw new Error("Foreground default output recovery failed");
       } else if (plan === "exclusive-default") {
-        await switchToDefaultOutputExclusively();
+        if (!await switchToDefaultOutputExclusively()) {
+          throw new Error("Foreground exclusive default output recovery failed");
+        }
       } else if (plan === "exclusive") {
         const defaultAlias = outputs.find(device => device?.kind === "audiooutput" && device.deviceId === "default");
         const target = defaultChanged
           ? (defaultPhysical || newlyConnectedOutput || defaultAlias)
           : (newlyConnectedOutput || defaultPhysical || defaultAlias);
-        if (target?.deviceId) {
-          if (!await switchToExclusiveOutputDevice(target, outputs)) await switchToDefaultOutputExclusively();
-        } else {
-          await switchToDefaultOutputExclusively();
-        }
+        let recovered = target?.deviceId
+          ? await switchToExclusiveOutputDevice(target, outputs)
+          : false;
+        if (!recovered) recovered = await switchToDefaultOutputExclusively();
+        if (!recovered) throw new Error("Foreground exclusive output recovery failed");
       }
       const physicalOutputs = outputs.filter(device =>
         device?.kind === "audiooutput" && device.deviceId && device.deviceId !== "default"
@@ -2002,12 +2011,15 @@
       lastSystemDefaultOutputIdentityUnresolved = isDefaultOutputIdentityUnresolved(outputs);
       pendingOutputDeviceRefresh = false;
       recordOutputRoutingDiagnostic("foreground-route-refresh-complete", {
-        recoveryPlan: plan, audioContextSinkKind: getAudioSinkKind(audioCtx),
+        recoveryPlan: plan,
+        lastForegroundRecoveryResult: plan === "none" ? "no-change-needed" : "success",
+        audioContextSinkKind: getAudioSinkKind(audioCtx),
         bridgeSinkKind: getAudioSinkKind(outputBridgeAudio)
       });
       return plan !== "none";
     })().catch(error => {
       recordOutputRoutingDiagnostic("foreground-route-refresh-failed", {
+        lastForegroundRecoveryResult: "failure",
         lastForegroundRefreshErrorName: error?.name ? String(error.name).slice(0, 80) : "UnknownError"
       });
       console.warn("Music Player foreground output routing refresh failed:", error);
