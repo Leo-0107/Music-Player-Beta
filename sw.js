@@ -1,2 +1,2 @@
-// Service Worker loader v7.5.79-r79
-importScripts("./js/13. sw.js?v=7.5.79-r79");
+// Service Worker loader v7.5.80-r80
+importScripts("./js/13. sw.js?v=7.5.80-r80");
