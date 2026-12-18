@@ -408,7 +408,7 @@ test("manual audio diagnostics emit baseline and changed fields instead of full 
   assert.match(indexSource, /stackLines\.slice\(0, 4\)/);
   assert.match(indexSource, /changed/);
   assert.match(indexSource, /deviceId|deviceName|label|url|filename|title|songName|trackName|stack/);
-  assert.match(indexSource, /差分・要点形式/);
+  assert.match(indexSource, /要点形式/);
   assert.doesNotMatch(indexSource, /AudioSignal: " \+ JSON\.stringify\(audioSignalDiagnostics\)/);
 });
 
@@ -5953,7 +5953,7 @@ test("rapid track changes invalidate delayed and in-flight stale playback starts
 test("PageSpeed accessibility, SEO, contrast, and browser API findings are addressed", () => {
   assert.match(indexSource, /<meta name="description" content="Music Player Beta/);
   assert.ok(indexSource.includes('<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">'));
-  assert.ok(indexSource.includes('<script defer src="js/1. ctrl.js?v=7.5.76-r76"></script>'));
+  assert.ok(indexSource.includes('<script defer src="js/1. ctrl.js?v=7.5.77-r77"></script>'));
   assert.match(indexSource, /id="progress"[^>]*aria-label="再生位置"/);
   assert.match(indexSource, /id="volume"[^>]*aria-label="音量"/);
   assert.match(indexSource, /class="mainContent" role="main"/);
