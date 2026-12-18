@@ -19,6 +19,8 @@ The numeric prefixes group files by responsibility. They describe module organiz
 | `11. audio-output.js` | Speaker and output-device routing |
 | `12. speaker-delay-worklet.js` | Speaker-delay measurement AudioWorklet |
 | `13. sw.js` | Service Worker implementation |
+| `14. true-peak-worklet.js` | True-peak analysis AudioWorklet |
+| `15. wave-visualizer.js` | Wave visualizer renderer |
 
 The root-level `sw.js` remains the browser's Service Worker entry point and imports `js/13. sw.js`.
 
