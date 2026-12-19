@@ -6226,6 +6226,11 @@ test("additional output creation and synchronization stop when Bluetooth safety 
   const createSource = outputSource.slice(createStart, createEnd);
   assert.match(createSource, /await waitForTruePeakLimiterWorklets\(audioCtx\)[\s\S]*?bluetoothOutputSafetyBlocked === true/);
   assert.match(createSource, /await setOutputSinkId\(media, route\.deviceId[\s\S]*?bluetoothOutputSafetyBlocked === true[\s\S]*?disposeAdditionalOutputRuntime\(runtime\)/);
+  assert.match(createSource, /media\.autoplay = false/);
+  const sinkConfirmationIndex = createSource.indexOf('await setOutputSinkId(media, route.deviceId');
+  const busConnectIndex = createSource.indexOf('speakerBusNode.connect(splitter)');
+  assert.ok(sinkConfirmationIndex >= 0 && busConnectIndex > sinkConfirmationIndex,
+    "additional output graph must not connect until its sink is confirmed");
 
   const syncStart = outputSource.indexOf("  async function syncAdditionalOutputRuntimes()");
   const syncEnd = outputSource.indexOf("\n  async function startOutputBridge()", syncStart);
