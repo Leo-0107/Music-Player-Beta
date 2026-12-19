@@ -159,7 +159,7 @@
 
     outputStreamDestination = audioCtx.createMediaStreamDestination();
     outputBridgeAudio = document.createElement("audio");
-    outputBridgeAudio.autoplay = true;
+    outputBridgeAudio.autoplay = false;
     outputBridgeAudio.controls = false;
     outputBridgeAudio.playsInline = true;
     outputBridgeAudio.setAttribute("aria-hidden", "true");
