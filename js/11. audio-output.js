@@ -1381,10 +1381,16 @@
       // Re-enumerate before committing the route or restoring any gain.
       const outputsAfterSwitch = await enumerateAudioOutputs();
       const bluetoothAfterSwitch = getBluetoothOutputState(outputsAfterSwitch);
-      const defaultAliasAfterSwitch = outputsAfterSwitch.some(device =>
+      const defaultAliasAfterSwitch = outputsAfterSwitch.find(device =>
         device?.kind === "audiooutput" && device.deviceId === "default"
       );
-      if (isAndroidStandalonePwa() && (!latestOutputEnumerationSucceeded || !defaultAliasAfterSwitch)) {
+      const defaultPhysicalAfterSwitch = getDefaultPhysicalOutput(outputsAfterSwitch);
+      const defaultLabelAfterSwitch = String(defaultPhysicalAfterSwitch?.label || defaultAliasAfterSwitch?.label || "").trim();
+      const defaultIdentityRequired = state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
+        options.bluetoothSafetyOverride === true;
+      if (isAndroidStandalonePwa() &&
+          (!latestOutputEnumerationSucceeded || !defaultAliasAfterSwitch ||
+            (defaultIdentityRequired && (!defaultPhysicalAfterSwitch || !defaultLabelAfterSwitch)))) {
         blockBluetoothOutputUntilDefaultConfirmed("post-route-switch:default-identity-unresolved");
         return false;
       }
