@@ -166,7 +166,7 @@ test("YouTube shared mini-player remains a visible 16:9 official iframe during p
   assert.match(styleSource, /\.youtubeMiniPlayer\.youtubeMiniPlayerInlineMode\s*\{[^}]*min-width:\s*0;[^}]*max-width:\s*none;/);
   assert.match(youtubeSource, /function isYoutubePlaybackContextActive\(\)\s*\{\s*return document\.visibilityState === "visible";/);
   assert.match(uiSource, /window\.__musicPlayerUpdateYoutubeMiniPlayer\?\.\(\)/);
-  assert.match(uiSource, /const showFloatingCover = target !== "youtube"[\s\S]*floatingHost\.hidden = !showFloatingCover/);
+  assert.doesNotMatch(uiSource, /updateCoverPlacement|coverFloatingHost|nowCoverPlaceholder/);
   assert.match(youtubeSource, /audioMiniPlayer\.hidden = false/);
   assert.match(youtubeSource, /el\.miniTimeNow\.textContent = isLive[\s\S]*el\.miniProgress\.value = String\(miniProgress\)/);
   assert.match(youtubeSource, /window\.__musicPlayerSeekYoutubeProgress = percentage =>/);
