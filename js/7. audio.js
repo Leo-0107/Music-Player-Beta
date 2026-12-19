@@ -1,4 +1,4 @@
-  const BUILD_REVISION = 81;
+  const BUILD_REVISION = 82;
   const PITCH_WORKLET_PROTOCOL_VERSION = 1;
 
   const titleObserver = new IntersectionObserver((entries) => {
@@ -44,7 +44,7 @@
     if (!ctx?.audioWorklet || typeof AudioWorkletNode !== "function") return Promise.resolve(false);
     if (!ctx._musicPlayerTruePeakWorkletPromise) {
       ctx._musicPlayerTruePeakWorkletPromise = ctx.audioWorklet
-        .addModule(new URL("js/14. true-peak-worklet.js?v=7.5.81-r81", document.baseURI).href)
+        .addModule(new URL("js/14. true-peak-worklet.js?v=7.5.82-r82", document.baseURI).href)
         .then(() => true)
         .catch(error => {
           console.warn("Music Player True Peak AudioWorklet unavailable; using compatibility path:", error);
@@ -225,6 +225,11 @@
       ensureGraph();
       if (mainOutputSinkInitializationPromise) await mainOutputSinkInitializationPromise;
       if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) return false;
+
+      if (audio.paused || audioCtx?.state === "suspended" || audioCtx?.state === "interrupted") {
+        const verifyOutputSafety = window.__musicPlayerVerifyOutputSafetyBeforePlayback;
+        if (typeof verifyOutputSafety !== "function" || !await verifyOutputSafety("background-resume")) return false;
+      }
 
       // 画面切り替え・スリープ復帰時はAudioContextの状態も即座に戻す。
       await waitForTruePeakLimiterWorklets();
@@ -1474,9 +1479,25 @@ let mainOutputUsesNativeDestination = false;
 
   async function resumeAudioCtx(){
     ensureGraph();
+    const initialOutputSafety = window.__musicPlayerInitialOutputSafetyPromise;
+    if (initialOutputSafety) await initialOutputSafety;
+    if (mainOutputSinkInitializationPromise) await mainOutputSinkInitializationPromise;
+    const outputRefresh = window.__musicPlayerOutputRoutingRefreshPromise;
+    if (outputRefresh) await outputRefresh;
+
+    if (state.speakerSettings?.outputRoutingBlocked === true ||
+        state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
+      throw new Error("Audio output remains blocked until the Bluetooth route is confirmed");
+    }
+
+    const verifyOutputSafety = window.__musicPlayerVerifyOutputSafetyBeforePlayback;
+    if (typeof verifyOutputSafety !== "function" || !await verifyOutputSafety("manual-playback")) {
+      throw new Error("Audio output safety could not be verified before playback");
+    }
+
     const context = audioCtx;
     let resumePromise = Promise.resolve();
-    if (context && context.state === "suspended") {
+    if (context && (context.state === "suspended" || context.state === "interrupted")) {
       try {
         resumePromise = context.resume().catch(error => {
           console.warn("Music Player AudioContext resume failed:", error);
@@ -1485,16 +1506,13 @@ let mainOutputUsesNativeDestination = false;
         console.warn("Music Player AudioContext resume failed:", error);
       }
     }
-    const initialOutputSafety = window.__musicPlayerInitialOutputSafetyPromise;
-    if (initialOutputSafety) await initialOutputSafety;
-    if (mainOutputSinkInitializationPromise) await mainOutputSinkInitializationPromise;
-    const outputRefresh = window.__musicPlayerOutputRoutingRefreshPromise;
     await Promise.all([
       resumePromise,
-      waitForTruePeakLimiterWorklets(context),
-      outputRefresh || Promise.resolve()
+      waitForTruePeakLimiterWorklets(context)
     ]);
-    if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
+
+    if (state.speakerSettings?.outputRoutingBlocked === true ||
+        state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
       throw new Error("Audio output remains blocked until the Bluetooth route is confirmed");
     }
   }
@@ -1511,7 +1529,7 @@ let mainOutputUsesNativeDestination = false;
       const routeNode = ctx._musicPlayerPitchRoute;
       if (!sourceNode || !oldShifter || !oldGain || !routeNode) return false;
 
-      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.5.81-r81", document.baseURI).href;
+      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.5.82-r82", document.baseURI).href;
       await ctx.audioWorklet.addModule(moduleUrl);
       if (audioCtx !== ctx || !audioGraphReady) return false;
 
