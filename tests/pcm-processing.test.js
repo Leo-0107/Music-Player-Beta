@@ -6172,3 +6172,35 @@ test("startup, foreground, devicechange, and manual playback paths honor Bluetoo
   assert.match(audioSource, /bluetoothOutputSafetyBlocked === true/);
   assert.match(stateSource, /settings\.bluetoothOutputSafetyBlocked !== "boolean"/);
 });
+
+
+
+test("playback revalidates output safety immediately before manual, background, and YouTube playback", () => {
+  assert.match(outputSource, /async function verifyOutputSafetyBeforePlayback\(reason = "playback-start"\)/);
+  assert.match(outputSource, /latestOutputEnumerationSucceeded/);
+  assert.match(outputSource, /window\.__musicPlayerVerifyOutputSafetyBeforePlayback = verifyOutputSafetyBeforePlayback/);
+  assert.match(audioSource, /verifyOutputSafety\("manual-playback"\)/);
+  assert.match(audioSource, /verifyOutputSafety\("background-resume"\)/);
+  assert.match(youtubeSource, /verifyOutputSafety\("youtube-playback"\)/);
+  assert.match(outputSource, /reason === "background-resume"[\s\S]*?setMainOutputDevice\("", \{/);
+});
+
+test("Bluetooth safety block cannot be bypassed by route failure recovery, main toggle, or multi-output sync", () => {
+  const muteStart = outputSource.indexOf("  function muteAllAppOutputsForRoutingFailure(");
+  const muteEnd = outputSource.indexOf("\n  async function switchToExclusiveOutputDevice", muteStart);
+  assert.ok(muteStart >= 0 && muteEnd > muteStart);
+  const muteSource = outputSource.slice(muteStart, muteEnd);
+  assert.match(muteSource, /bluetoothOutputSafetyBlocked === true/);
+  assert.match(muteSource, /if \(bluetoothSafetyBlocked\)[\s\S]*?mainOutputDirectGainNode[\s\S]*?setTargetAtTime\(0/);
+  assert.match(muteSource, /if \(bluetoothSafetyBlocked\)[\s\S]*?stopAllAdditionalOutputRuntimes\(\)/);
+  assert.match(outputSource, /const outputEnabled = enabled[\s\S]*?bluetoothOutputSafetyBlocked !== true/);
+  assert.match(outputSource, /if \(!isMultipleOutputEnabled\(\) \|\|[\s\S]*?bluetoothOutputSafetyBlocked === true\)/);
+});
+
+test("Bluetooth output is muted before switching to the confirmed OS default route", () => {
+  const start = outputSource.indexOf("  async function enforceBluetoothOutputSafety(");
+  const end = outputSource.indexOf("\n  async function verifyOutputSafetyBeforePlayback", start);
+  assert.ok(start >= 0 && end > start);
+  const safetySource = outputSource.slice(start, end);
+  assert.match(safetySource, /if \(routeState\.connected\)[\s\S]*?bluetoothOutputSafetyBlocked = true[\s\S]*?mainOutputDirectGainNode[\s\S]*?setTargetAtTime\(0[\s\S]*?setMainOutputDevice\("", \{ failClosed: true, bluetoothSafetyOverride: true \}\)/);
+});
