@@ -6078,7 +6078,17 @@ test("Bluetooth output detection distinguishes a confirmed Bluetooth default fro
   );
   const notDefault = sandbox.getBluetoothOutputState(bluetoothNotDefault);
   assert.equal(notDefault.connected, true);
-  assert.equal(notDefault.defaultIsBluetooth, false);
+  assert.equal(notDefault.defaultIsBluetooth, false,
+    "a confirmed built-in OS default must not be mistaken for Bluetooth");
+
+  const bluetoothDefaultWithoutPhysicalIdentity = [
+    { kind: "audiooutput", deviceId: "default", label: "Default - Wireless Audio" },
+    { kind: "audiooutput", deviceId: "bt-2", label: "Bluetooth Earbuds", groupId: "bt-2" }
+  ];
+  const unresolvedDefault = sandbox.getBluetoothOutputState(bluetoothDefaultWithoutPhysicalIdentity);
+  assert.equal(unresolvedDefault.connected, true);
+  assert.equal(unresolvedDefault.defaultIsBluetooth, true,
+    "when Android hides physical identity, an ambiguous OS default alias must use the OS default route");
 });
 
 test("Bluetooth output safety mutes every app output until the OS default is confirmed", async () => {
@@ -6281,13 +6291,16 @@ test("main route changes recheck Bluetooth after asynchronous sink switching bef
   assert.match(routeSource, /await runOutputTransition\([\s\S]*?const outputsAfterSwitch = await enumerateAudioOutputs\(\)/);
   assert.match(routeSource, /bluetoothAfterSwitch\.connected && !bluetoothAfterSwitch\.defaultIsBluetooth[\s\S]*?blockBluetoothOutputUntilDefaultConfirmed/);
   assert.match(routeSource, /bluetoothAfterSwitch\.connected && normalized[\s\S]*?enforceBluetoothOutputSafety/);
-  assert.match(routeSource, /defaultPhysicalAfterSwitch = getDefaultPhysicalOutput[\s\S]*?defaultIdentityRequired/);
+  assert.match(routeSource, /nativeDefaultRouteConfirmed = isAndroidStandalonePwa\(\)[\s\S]*?mainOutputUsesNativeDestination[\s\S]*?audioCtx\?\.state === "running"/);
+  assert.match(routeSource, /defaultIdentityRequired && !defaultPhysicalAfterSwitch && !nativeDefaultRouteConfirmed/);
   assert.match(routeSource, /state\.speakerSettings\?\.bluetoothOutputSafetyBlocked === true[\s\S]*?options\.bluetoothSafetyOverride !== true/);
 });
 
-test("previously blocked Android PWA output stays muted while the default physical identity is unresolved", () => {
+test("previously blocked Android PWA output can recover through the OS default alias without a physical device id", () => {
   const start = outputSource.indexOf("  async function enforceBluetoothOutputSafety(");
   const end = outputSource.indexOf("\n  async function verifyOutputSafetyBeforePlayback", start);
   const safetySource = outputSource.slice(start, end);
-  assert.match(safetySource, /safetyWasBlocked && isAndroidStandalonePwa\(\)[\s\S]*?default-identity-unresolved[\s\S]*?return true/);
+  assert.match(safetySource, /safetyWasBlocked && isAndroidStandalonePwa\(\)[\s\S]*?default-alias-unavailable[\s\S]*?return true/);
+  assert.doesNotMatch(safetySource, /!defaultPhysical \|\| !defaultLabel/);
+  assert.match(outputSource, /nativeDefaultRouteConfirmed[\s\S]*?audioCtx\?\.state === "running"/);
 });

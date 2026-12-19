@@ -104,12 +104,21 @@
     const defaultAlias = outputs.find(device => device?.kind === "audiooutput" && device.deviceId === "default");
     const defaultPhysical = getDefaultPhysicalOutput(outputs);
     const aliasMatchesPhysical = !defaultPhysical || areSameOutputDevice(defaultAlias, defaultPhysical);
-    const defaultIsBluetooth = isBluetoothAudioOutput(defaultPhysical) ||
-      (aliasMatchesPhysical && isBluetoothAudioOutput(defaultAlias));
     const physicalOutputs = outputs.filter(device =>
       device?.kind === "audiooutput" && device.deviceId && device.deviceId !== "default"
     );
-    const connected = defaultIsBluetooth || physicalOutputs.some(isBluetoothAudioOutput);
+    const bluetoothPhysicalOutputs = physicalOutputs.filter(isBluetoothAudioOutput);
+    const defaultAliasLabel = normalizeDefaultOutputLabel(defaultAlias?.label || "");
+    const defaultAliasClearlyInternal = /(built[- ]?in|internal|speaker|内蔵|スピーカー)/i.test(defaultAliasLabel);
+    // AndroidではOS既定出力のaliasだけが公開され、物理deviceId/groupIdが隠される場合がある。
+    // その場合、既定aliasが明確な内蔵出力でなくBluetooth機器が列挙されていれば、
+    // OS既定出力をBluetoothとして扱い、物理IDの欠落だけで再生を永久停止しない。
+    const unresolvedDefaultIsBluetooth = !defaultPhysical && !!defaultAlias &&
+      !defaultAliasClearlyInternal && bluetoothPhysicalOutputs.length > 0;
+    const defaultIsBluetooth = isBluetoothAudioOutput(defaultPhysical) ||
+      (aliasMatchesPhysical && isBluetoothAudioOutput(defaultAlias)) ||
+      unresolvedDefaultIsBluetooth;
+    const connected = defaultIsBluetooth || bluetoothPhysicalOutputs.length > 0;
     return { connected, defaultIsBluetooth, defaultPhysical, defaultAlias };
   }
 
@@ -1385,13 +1394,17 @@
         device?.kind === "audiooutput" && device.deviceId === "default"
       );
       const defaultPhysicalAfterSwitch = getDefaultPhysicalOutput(outputsAfterSwitch);
-      const defaultLabelAfterSwitch = String(defaultPhysicalAfterSwitch?.label || defaultAliasAfterSwitch?.label || "").trim();
       const defaultIdentityRequired = state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
         options.bluetoothSafetyOverride === true;
+      // native AudioContext.destinationはOS既定出力そのもの。Androidが物理deviceIdを
+      // 公開しなくても、native route再バインド成功＋running状態なら既定経路を確認できる。
+      const nativeDefaultRouteConfirmed = isAndroidStandalonePwa() && mainOutputUsesNativeDestination &&
+        !normalized && audioCtx?.state === "running";
       if (isAndroidStandalonePwa() &&
-          (!latestOutputEnumerationSucceeded || !defaultAliasAfterSwitch ||
-            (defaultIdentityRequired && (!defaultPhysicalAfterSwitch || !defaultLabelAfterSwitch)))) {
-        blockBluetoothOutputUntilDefaultConfirmed("post-route-switch:default-identity-unresolved");
+          (!latestOutputEnumerationSucceeded ||
+            (!defaultAliasAfterSwitch && !nativeDefaultRouteConfirmed) ||
+            (defaultIdentityRequired && !defaultPhysicalAfterSwitch && !nativeDefaultRouteConfirmed))) {
+        blockBluetoothOutputUntilDefaultConfirmed("post-route-switch:default-route-unconfirmed");
         return false;
       }
       if (bluetoothAfterSwitch.connected && !bluetoothAfterSwitch.defaultIsBluetooth) {
@@ -1991,9 +2004,10 @@
     if (!routeState.connected && safetyWasBlocked && isAndroidStandalonePwa()) {
       const defaultAlias = (outputs || []).find(device => device?.kind === "audiooutput" && device.deviceId === "default");
       const defaultPhysical = getDefaultPhysicalOutput(outputs || []);
-      const defaultLabel = String(defaultPhysical?.label || defaultAlias?.label || "").trim();
-      if (!latestOutputEnumerationSucceeded || !defaultAlias || !defaultPhysical || !defaultLabel) {
-        blockBluetoothOutputUntilDefaultConfirmed(reason + ":default-identity-unresolved");
+      // AndroidのenumerateDevices()はOS既定出力aliasのみ返し、物理deviceIdを公開しないことがある。
+      // aliasの存在と列挙成功を確認したうえで、下のnative-default再バインドを実行して復旧する。
+      if (!latestOutputEnumerationSucceeded || !defaultAlias) {
+        blockBluetoothOutputUntilDefaultConfirmed(reason + ":default-alias-unavailable");
         return true;
       }
     }
