@@ -3254,15 +3254,19 @@
         });
 
         const bluetoothSafetyHandled = await enforceBluetoothOutputSafety(outputs, "devicechange");
-        if (!bluetoothSafetyHandled && isMultipleOutputEnabled() && !selectedMainOutputIdBeforeChange &&
+        if (!bluetoothSafetyHandled && isMultipleOutputEnabled() &&
             (defaultChanged || newlyConnectedOutput)) {
-          // On OS route changes, prefer one confirmed output on single-route devices.
+          // A newly attached output takes exclusive priority even if an older explicit main sink was saved.
           const defaultAlias = outputs.find(device => device?.kind === "audiooutput" && device.deviceId === "default");
           const target = defaultChanged
             ? (defaultPhysical || newlyConnectedOutput || defaultAlias)
             : (newlyConnectedOutput || defaultPhysical || defaultAlias);
           if (target?.deviceId) {
-            if (!await switchToExclusiveOutputDevice(target, outputs)) await switchToDefaultOutputExclusively();
+            const switched = await switchToExclusiveOutputDevice(target, outputs);
+            if (!switched) {
+              if (newlyConnectedOutput) blockBluetoothOutputUntilDefaultConfirmed("devicechange-new-output-route-failed");
+              else await switchToDefaultOutputExclusively();
+            }
           } else {
             await switchToDefaultOutputExclusively();
           }
