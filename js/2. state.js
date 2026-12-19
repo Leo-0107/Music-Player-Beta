@@ -469,6 +469,7 @@
                 if (!switched) {
                   throw new Error("フォールバックの再生位置を復元できなかったため、再生を保留しました。位置復元後にもう一度再生してください。");
                 }
+                await resumeAudioCtx();
                 return mediaElement.play();
               }
               try {
@@ -478,6 +479,7 @@
                 if (!switched) {
                   throw new Error("フォールバックの再生位置を復元できなかったため、再生を保留しました。位置復元後にもう一度再生してください。");
                 }
+                await resumeAudioCtx();
                 return mediaElement.play();
               }
             };
@@ -495,6 +497,15 @@
               return target.removeAttribute(name);
             };
         }
+      }
+      if (property === "play") {
+        return async () => {
+          const verifyOutputSafety = window.__musicPlayerVerifyOutputSafetyBeforePlayback;
+          if (typeof verifyOutputSafety !== "function" || !await verifyOutputSafety("media-element-playback")) {
+            throw new Error("Audio output safety could not be verified before media-element playback");
+          }
+          return target.play();
+        };
       }
       const value = Reflect.get(target, property, target);
       return typeof value === "function" ? value.bind(target) : value;
