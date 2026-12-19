@@ -95,6 +95,24 @@
     return state.speakerSettings?.multipleOutputEnabled === true;
   }
 
+  function isBluetoothAudioOutput(device) {
+    const label = String(device?.label || "").toLowerCase();
+    return /(bluetooth|headphones?|headsets?|earphones?|earbuds?|airpods|buds|wireless|ワイヤレス|イヤホン|ヘッドホン|ヘッドセット)/i.test(label);
+  }
+
+  function getBluetoothOutputState(outputs = latestEnumeratedOutputDevices) {
+    const defaultAlias = outputs.find(device => device?.kind === "audiooutput" && device.deviceId === "default");
+    const defaultPhysical = getDefaultPhysicalOutput(outputs);
+    const aliasMatchesPhysical = !defaultPhysical || areSameOutputDevice(defaultAlias, defaultPhysical);
+    const defaultIsBluetooth = isBluetoothAudioOutput(defaultPhysical) ||
+      (aliasMatchesPhysical && isBluetoothAudioOutput(defaultAlias));
+    const physicalOutputs = outputs.filter(device =>
+      device?.kind === "audiooutput" && device.deviceId && device.deviceId !== "default"
+    );
+    const connected = defaultIsBluetooth || physicalOutputs.some(isBluetoothAudioOutput);
+    return { connected, defaultIsBluetooth, defaultPhysical, defaultAlias };
+  }
+
   async function runOutputTransition(task) {
     const previous = outputTransitionPromise;
     let release;
@@ -1232,6 +1250,18 @@
       try { await mainOutputSinkInitializationPromise; } catch (e) {}
     }
     const requestedId = deviceId || "";
+    if (options.bluetoothSafetyOverride !== true) {
+      const outputsForBluetoothSafety = await enumerateAudioOutputs();
+      const bluetoothState = getBluetoothOutputState(outputsForBluetoothSafety);
+      if (bluetoothState.connected || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
+        const handled = await enforceBluetoothOutputSafety(outputsForBluetoothSafety, "manual-route-selection");
+        if (bluetoothState.connected) {
+          if (requestedId) toast("Bluetoothイヤホン接続中は既定のBluetooth出力を優先します");
+          return !requestedId && !state.speakerSettings?.outputRoutingBlocked;
+        }
+        if (handled && !requestedId) return !state.speakerSettings?.outputRoutingBlocked;
+      }
+    }
     const normalized = isMultipleOutputEnabled() ? requestedId : "";
     if (requestedId && !isMultipleOutputEnabled()) {
       toast("複数出力がOFFのため、デバイスの既定スピーカーを使用します");
@@ -1385,6 +1415,7 @@
 
       state.mainOutputDeviceId = normalized;
       state.speakerSettings.outputRoutingBlocked = false;
+      state.speakerSettings.bluetoothOutputSafetyBlocked = false;
       syncExternalOutputSafety();
       if (mainOutputDirectGainNode?.gain) {
         mainOutputDirectGainNode.gain.setTargetAtTime(state.speakerSettings?.mainEnabled === false ? 0 : 1, audioCtx?.currentTime || 0, 0.01);
@@ -1860,6 +1891,80 @@
     for (const deviceId of additionalOutputRuntimes.keys()) disconnectAdditionalOutputRuntime(deviceId);
   }
 
+  function blockBluetoothOutputUntilDefaultConfirmed(reason = "unknown") {
+    if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
+    state.speakerSettings.multipleOutputEnabled = false;
+    state.speakerSettings.outputRoutingBlocked = true;
+    state.speakerSettings.bluetoothOutputSafetyBlocked = true;
+    state.mainOutputDeviceId = "";
+    try { pausePlaybackForOutputDeviceChange(); } catch (error) {}
+    stopAllAdditionalOutputRuntimes();
+    if (mainOutputDirectGainNode?.gain) {
+      try { mainOutputDirectGainNode.gain.setTargetAtTime(0, audioCtx?.currentTime || 0, 0.01); }
+      catch { mainOutputDirectGainNode.gain.value = 0; }
+    }
+    if (outputBridgeAudio) {
+      outputBridgeAudio.volume = 0;
+      try { outputBridgeAudio.pause(); } catch (error) {}
+    }
+    syncExternalOutputSafety();
+    saveState();
+    recordOutputRoutingDiagnostic("bluetooth-output-blocked-until-default-confirmed", {
+      bluetoothOutputSafetyBlocked: true,
+      bluetoothOutputSafetyReason: String(reason).slice(0, 64),
+      outputRoutingBlockedAfterProcessing: true,
+      multipleOutputEnabledAfterProcessing: false
+    });
+  }
+
+  async function enforceBluetoothOutputSafety(outputs, reason = "device-change") {
+    const routeState = getBluetoothOutputState(outputs || []);
+    const safetyWasBlocked = state.speakerSettings?.bluetoothOutputSafetyBlocked === true;
+    if (!routeState.connected && !safetyWasBlocked) return false;
+
+    if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
+    state.speakerSettings.multipleOutputEnabled = false;
+    state.mainOutputDeviceId = "";
+    stopAllAdditionalOutputRuntimes();
+    saveState();
+
+    if (routeState.connected && !routeState.defaultIsBluetooth) {
+      blockBluetoothOutputUntilDefaultConfirmed(reason + ":default-not-bluetooth");
+      return true;
+    }
+
+    if (audioCtx) {
+      const switched = await setMainOutputDevice("", { failClosed: true, bluetoothSafetyOverride: true });
+      if (!switched || state.speakerSettings?.outputRoutingBlocked === true) {
+        blockBluetoothOutputUntilDefaultConfirmed(reason + ":default-route-failed");
+        return true;
+      }
+    } else {
+      state.speakerSettings.outputRoutingBlocked = false;
+      state.speakerSettings.bluetoothOutputSafetyBlocked = false;
+      syncExternalOutputSafety();
+      saveState();
+    }
+
+    state.speakerSettings.multipleOutputEnabled = false;
+    state.speakerSettings.outputRoutingBlocked = false;
+    state.speakerSettings.bluetoothOutputSafetyBlocked = false;
+    state.mainOutputDeviceId = "";
+    syncExternalOutputSafety();
+    saveState();
+    await syncAdditionalOutputRuntimes();
+    updateMultipleOutputToggleUI();
+    renderAdditionalOutputSpeakers();
+    recordOutputRoutingDiagnostic("bluetooth-output-exclusive-default-confirmed", {
+      bluetoothOutputSafetyBlocked: false,
+      bluetoothOutputDefaultConfirmed: routeState.defaultIsBluetooth,
+      multipleOutputEnabledAfterProcessing: false,
+      outputRoutingBlockedAfterProcessing: false,
+      safetyReason: String(reason).slice(0, 64)
+    });
+    return true;
+  }
+
   function pausePlaybackForOutputDeviceChange() {
     try { window.__musicPlayerPauseYoutubeForOutputDeviceChange?.(); } catch (error) {}
     try { setPlaybackIntent(false); } catch (error) {}
@@ -1961,6 +2066,22 @@
     lastForegroundOutputRefreshAt = Date.now();
     const task = (async () => {
       const outputs = await enumerateAudioOutputs();
+      const bluetoothSafetyHandled = await enforceBluetoothOutputSafety(outputs, "foreground");
+      if (bluetoothSafetyHandled) {
+        const physicalOutputs = outputs.filter(device => device?.kind === "audiooutput" && device.deviceId && device.deviceId !== "default");
+        knownPhysicalOutputDeviceIds = new Set(physicalOutputs.map(device => device.deviceId));
+        hasOutputDeviceBaseline = outputs.some(device => device?.kind === "audiooutput");
+        const confirmedDefault = getDefaultPhysicalOutput(outputs);
+        lastSystemDefaultOutputDeviceId = confirmedDefault?.deviceId || "";
+        lastSystemDefaultOutputDevice = confirmedDefault;
+        lastSystemDefaultOutputIdentityUnresolved = isDefaultOutputIdentityUnresolved(outputs);
+        pendingOutputDeviceRefresh = false;
+        recordOutputRoutingDiagnostic("foreground-bluetooth-safety-refresh-complete", {
+          bluetoothOutputSafetyBlocked: state.speakerSettings?.bluetoothOutputSafetyBlocked === true,
+          outputRoutingBlocked: state.speakerSettings?.outputRoutingBlocked === true
+        });
+        return true;
+      }
       const defaultPhysical = getDefaultPhysicalOutput(outputs);
       const nextDefaultId = defaultPhysical?.deviceId || "";
       const defaultChanged = lastSystemDefaultOutputDeviceId !== null && nextDefaultId !== lastSystemDefaultOutputDeviceId;
@@ -2035,6 +2156,7 @@
   function syncExternalOutputSafety() {
     const mainId = state.mainOutputDeviceId || "";
     const shouldMuteYouTube = state.speakerSettings?.outputRoutingBlocked === true ||
+      state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
       (!!mainId && !isDefaultOutputDevice({ deviceId: mainId }, latestEnumeratedOutputDevices));
     try { window.setYouTubeOutputRoutingBlocked?.(shouldMuteYouTube); } catch (e) {}
     return shouldMuteYouTube;
@@ -2054,6 +2176,17 @@
   async function setMultipleOutputEnabled(enabled) {
     if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
     const next = !!enabled;
+    if (next) {
+      const outputs = await enumerateAudioOutputs();
+      if (getBluetoothOutputState(outputs).connected) {
+        await enforceBluetoothOutputSafety(outputs, "multiple-output-enable-blocked");
+        toast("Bluetoothイヤホン接続中は複数出力を有効にできません。イヤホン切断後に再度有効にしてください");
+        return false;
+      }
+      if (state.speakerSettings.bluetoothOutputSafetyBlocked === true) {
+        await enforceBluetoothOutputSafety(outputs, "multiple-output-enable-after-disconnect");
+      }
+    }
     if (next === isMultipleOutputEnabled()) {
       updateMultipleOutputToggleUI();
       return true;
@@ -2441,7 +2574,7 @@
   }
 
   async function startOutputBridge() {
-    if (state.speakerSettings?.outputRoutingBlocked === true) {
+    if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
       if (outputBridgeAudio) {
         outputBridgeAudio.volume = 0;
         try { outputBridgeAudio.pause(); } catch (e) {}
@@ -3119,7 +3252,8 @@
           canRecoverDefaultOutput
         });
 
-        if (isMultipleOutputEnabled() && !selectedMainOutputIdBeforeChange &&
+        const bluetoothSafetyHandled = await enforceBluetoothOutputSafety(outputs, "devicechange");
+        if (!bluetoothSafetyHandled && isMultipleOutputEnabled() && !selectedMainOutputIdBeforeChange &&
             (defaultChanged || newlyConnectedOutput)) {
           // On OS route changes, prefer one confirmed output on single-route devices.
           const defaultAlias = outputs.find(device => device?.kind === "audiooutput" && device.deviceId === "default");
@@ -3132,11 +3266,11 @@
             await switchToDefaultOutputExclusively();
           }
           window.__musicPlayerDefaultSinkChangePending = false;
-        } else if (disconnectedSelectedMainOutputId ||
-            ((!selectedMainOutputIdBeforeChange) && (defaultChanged || defaultSinkChangePending))) {
+        } else if (!bluetoothSafetyHandled && (disconnectedSelectedMainOutputId ||
+            ((!selectedMainOutputIdBeforeChange) && (defaultChanged || defaultSinkChangePending)))) {
           await setMainOutputDevice("", { failClosed: false });
           window.__musicPlayerDefaultSinkChangePending = false;
-        } else if (isMultipleOutputEnabled() && newlyConnectedOutput) {
+        } else if (!bluetoothSafetyHandled && isMultipleOutputEnabled() && newlyConnectedOutput) {
           await switchToExclusiveOutputDevice(newlyConnectedOutput, outputs);
         }
 
@@ -3177,7 +3311,8 @@
 
   }
 
-  enumerateAudioOutputs().then(outputs => {
+  window.__musicPlayerInitialOutputSafetyPromise = enumerateAudioOutputs().then(async outputs => {
+    await enforceBluetoothOutputSafety(outputs, "startup");
     const physicalOutputs = outputs.filter(device =>
       device?.kind === "audiooutput" && device.deviceId && device.deviceId !== "default"
     );
@@ -3191,7 +3326,11 @@
     updateOutputDeviceName();
     renderAdditionalOutputSpeakers();
   }).catch(error => {
+    recordOutputRoutingDiagnostic("startup-output-safety-preflight-failed", {
+      lastDeviceChangeErrorName: error?.name ? String(error.name).slice(0, 80) : "UnknownError"
+    });
     console.warn("Music Player output device discovery failed:", error);
+    return false;
   });
 
   updateOutputDeviceName();
