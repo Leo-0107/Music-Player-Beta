@@ -1761,30 +1761,6 @@ function updateSpatialAudioFromClock(isPlaying) {
     return nextIndex >= 0 && nextIndex < tabCount ? nextIndex : -1;
   }
 
-  function updateCoverPlacement(target) {
-    const coverBox = document.getElementById("nowCoverBox");
-    const placeholder = document.getElementById("nowCoverPlaceholder");
-    const floatingHost = document.getElementById("coverFloatingHost");
-    if (!coverBox || !placeholder || !floatingHost) return;
-
-    if (target !== "home") {
-      if (coverBox.parentElement !== floatingHost) floatingHost.appendChild(coverBox);
-      placeholder.hidden = false;
-      const showFloatingCover = target !== "youtube";
-      floatingHost.hidden = !showFloatingCover;
-      floatingHost.setAttribute("aria-hidden", String(!showFloatingCover));
-      return;
-    }
-
-    const originalParent = placeholder.parentElement;
-    if (originalParent && coverBox.parentElement !== originalParent) {
-      originalParent.insertBefore(coverBox, placeholder);
-    }
-    placeholder.hidden = true;
-    floatingHost.hidden = true;
-    floatingHost.setAttribute("aria-hidden", "true");
-  }
-
   function advanceTrackPreservingNavigation() {
     const activeTab = navigationTabs.find(item => item.classList.contains("active")) || null;
     nextTrack(true);
@@ -1799,7 +1775,6 @@ function updateSpatialAudioFromClock(isPlaying) {
     navigationTabs.forEach(item => item.classList.remove("active"));
     tab.classList.add("active");
     const target = tab.dataset.target;
-    updateCoverPlacement(target);
 
     const homeEl = document.getElementById("homeElements");
     const ytEl = document.getElementById("youtubeElements");

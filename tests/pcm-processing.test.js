@@ -514,19 +514,17 @@ test("video tracks display the active playback element in the cover and restore 
   assert.match(indexSource, /id="nowCoverBox"[\s\S]*?id="nowCoverCanvas"[\s\S]*?id="btnVideoFullscreen"/);
 });
 
-test("automatic track advance preserves selected tab and moves cover into floating host", () => {
+test("automatic track advance preserves selected tab without floating cover artwork", () => {
   const endedStart = uiSource.indexOf('audio.addEventListener("ended"');
   const endedEnd = uiSource.indexOf("if (el.progress)", endedStart);
   assert.ok(endedStart >= 0 && endedEnd > endedStart);
   const endedSource = uiSource.slice(endedStart, endedEnd);
   assert.match(endedSource, /advanceTrackPreservingNavigation\(\)/);
   assert.match(uiSource, /function advanceTrackPreservingNavigation\(\)[\s\S]*?nextTrack\(true\)[\s\S]*?activateNavigationTab\(activeTab\)/);
-  assert.match(uiSource, /function updateCoverPlacement\(target\)[\s\S]*?floatingHost\.appendChild\(coverBox\)[\s\S]*?originalParent\.insertBefore\(coverBox, placeholder\)/);
-  assert.ok(indexSource.includes('id="coverFloatingHost"'));
-  assert.ok(indexSource.includes('id="nowCoverPlaceholder"'));
-  assert.match(uiSource, /updateCoverPlacement\(target\)/);
-  assert.match(styleSource, /#coverFloatingHost\s*\{[^}]*position:\s*fixed/s);
-  assert.match(styleSource, /#coverFloatingHost #nowCoverBox\s*\{[^}]*width:\s*76px/s);
+  assert.doesNotMatch(uiSource, /updateCoverPlacement|coverFloatingHost|nowCoverPlaceholder/);
+  assert.doesNotMatch(indexSource, /coverFloatingHost|nowCoverPlaceholder/);
+  assert.doesNotMatch(styleSource, /#coverFloatingHost/);
+  assert.match(indexSource, /id="homeElements"[\s\S]*?id="nowCoverBox"[\s\S]*?id="nowCoverCanvas"/);
 });
 
 test("song library starts with collapsed artist buttons and expands one artist at a time", () => {
