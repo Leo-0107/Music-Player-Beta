@@ -2459,7 +2459,6 @@
 
   async function toggleAdditionalOutputSpeaker(index) {
     const deviceChangeSequenceAtStart = outputDeviceChangeSequence;
-    const deviceChangeSequenceAtStart = outputDeviceChangeSequence;
     const route = state.outputRoutes[index];
     if (!route) return;
 
