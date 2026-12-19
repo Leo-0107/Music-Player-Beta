@@ -5813,9 +5813,12 @@ test("devicechange pauses playback synchronously before output enumeration", () 
   assert.ok(outputSource.includes("disconnectedSelectedMainOutputId ||") && outputSource.includes('setMainOutputDevice("", { failClosed: false })'));
   const helperStart = outputSource.indexOf("function muteAllAppOutputsForRoutingFailure");
   const helperEnd = outputSource.indexOf("async function switchToExclusiveOutputDevice", helperStart);
-  assert.equal(outputSource.slice(helperStart, helperEnd).includes("stopAllAdditionalOutputRuntimes();"), false);
-  assert.match(outputSource, /state\.speakerSettings\.outputRoutingBlocked = false/);
-  assert.match(outputSource, /mainOutputDirectGainNode\.gain\.setTargetAtTime\(targetGain/);
+  const muteSource = outputSource.slice(helperStart, helperEnd);
+  assert.match(muteSource, /const bluetoothSafetyBlocked = state\.speakerSettings\.bluetoothOutputSafetyBlocked === true/);
+  assert.match(muteSource, /outputRoutingBlocked = bluetoothSafetyBlocked/);
+  assert.match(muteSource, /if \(bluetoothSafetyBlocked\) \{[\s\S]*?stopAllAdditionalOutputRuntimes\(\);[\s\S]*?return;/);
+  assert.equal((muteSource.match(/stopAllAdditionalOutputRuntimes\(\);/g) || []).length, 1);
+  assert.match(muteSource, /mainOutputDirectGainNode\.gain\.setTargetAtTime\(targetGain/);
 });
 
 test("BR58 Android default sinkchange only recovers an identified external default output", () => {
@@ -6130,6 +6133,8 @@ test("Bluetooth default confirmation disables multi-output and routes exclusivel
       speakerSettings: { multipleOutputEnabled: true, outputRoutingBlocked: true, bluetoothOutputSafetyBlocked: true, mainEnabled: true }
     },
     audioCtx: {},
+    mainOutputDirectGainNode: { gain: { setTargetAtTime() {} } },
+    outputBridgeAudio: null,
     audio: { paused: true, pause() {} },
     window: {},
     setPlaybackIntent() {},
@@ -6143,6 +6148,7 @@ test("Bluetooth default confirmation disables multi-output and routes exclusivel
     async setMainOutputDevice(id, options) {
       calls.push([id, options.failClosed, options.bluetoothSafetyOverride]);
       sandbox.state.speakerSettings.outputRoutingBlocked = false;
+      sandbox.state.speakerSettings.bluetoothOutputSafetyBlocked = false;
       return true;
     },
     async syncAdditionalOutputRuntimes() { calls.push("sync-additional"); },
