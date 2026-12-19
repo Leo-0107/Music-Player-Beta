@@ -2063,6 +2063,26 @@
           const refreshOutputRouting = window.__musicPlayerRefreshOutputRoutingAfterForeground;
           if (typeof refreshOutputRouting === "function") await refreshOutputRouting(true);
         }
+        if (outputDeviceChangeSequence !== lastProcessedOutputDeviceChangeSequence &&
+            document.visibilityState === "visible" && !audioCtx && !audioGraphReady) {
+          // YouTube-only startup may not have an AudioContext yet; verify the current OS route
+          // and settle the deferred devicechange baseline before allowing iframe playback.
+          const pendingOutputs = await enumerateAudioOutputs();
+          await enforceBluetoothOutputSafety(pendingOutputs, reason + ":pending-devicechange");
+          if (state.speakerSettings?.outputRoutingBlocked === true ||
+              state.speakerSettings?.bluetoothOutputSafetyBlocked === true) return false;
+          const pendingPhysicalOutputs = pendingOutputs.filter(device =>
+            device?.kind === "audiooutput" && device.deviceId && device.deviceId !== "default"
+          );
+          knownPhysicalOutputDeviceIds = new Set(pendingPhysicalOutputs.map(device => device.deviceId));
+          hasOutputDeviceBaseline = pendingOutputs.some(device => device?.kind === "audiooutput");
+          const pendingDefaultPhysical = getDefaultPhysicalOutput(pendingOutputs);
+          lastSystemDefaultOutputDeviceId = pendingDefaultPhysical?.deviceId || "";
+          lastSystemDefaultOutputDevice = pendingDefaultPhysical;
+          lastSystemDefaultOutputIdentityUnresolved = isDefaultOutputIdentityUnresolved(pendingOutputs);
+          pendingOutputDeviceRefresh = false;
+          lastProcessedOutputDeviceChangeSequence = outputDeviceChangeSequence;
+        }
         if (outputDeviceChangeSequence !== lastProcessedOutputDeviceChangeSequence) return false;
       }
       const outputs = await enumerateAudioOutputs();
