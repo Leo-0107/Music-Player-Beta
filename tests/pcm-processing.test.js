@@ -6235,6 +6235,8 @@ test("additional output creation and synchronization stop when Bluetooth safety 
   assert.match(createSource, /await waitForTruePeakLimiterWorklets\(audioCtx\)[\s\S]*?bluetoothOutputSafetyBlocked === true/);
   assert.match(createSource, /await setOutputSinkId\(media, route\.deviceId[\s\S]*?bluetoothOutputSafetyBlocked === true[\s\S]*?disposeAdditionalOutputRuntime\(runtime\)/);
   assert.match(createSource, /media\.autoplay = false/);
+  assert.match(createSource, /deviceChangeSequenceAtStart = outputDeviceChangeSequence/);
+  assert.match(createSource, /outputDeviceChangeSequence !== deviceChangeSequenceAtStart/);
   const sinkConfirmationIndex = createSource.indexOf('await setOutputSinkId(media, route.deviceId');
   const busConnectIndex = createSource.indexOf('speakerBusNode.connect(splitter)');
   assert.ok(sinkConfirmationIndex >= 0 && busConnectIndex > sinkConfirmationIndex,
@@ -6244,8 +6246,13 @@ test("additional output creation and synchronization stop when Bluetooth safety 
   const syncEnd = outputSource.indexOf("\n  async function startOutputBridge()", syncStart);
   assert.ok(syncStart >= 0 && syncEnd > syncStart);
   const syncSource = outputSource.slice(syncStart, syncEnd);
+  assert.match(syncSource, /syncDeviceChangeSequence = outputDeviceChangeSequence/);
+  assert.match(syncSource, /outputDeviceChangeSequence !== syncDeviceChangeSequence/);
   assert.match(syncSource, /await enumerateAudioOutputs\(\)[\s\S]*?bluetoothOutputSafetyBlocked === true[\s\S]*?stopAllAdditionalOutputRuntimes\(\)/);
   assert.match(syncSource, /await createAdditionalOutputRuntime\(route\)[\s\S]*?bluetoothOutputSafetyBlocked === true[\s\S]*?stopAllAdditionalOutputRuntimes\(\)/);
+  const bridgeStart = outputSource.indexOf("  async function startOutputBridge()");
+  const bridgeEnd = outputSource.indexOf("\n  async function addAdditionalOutputSpeaker", bridgeStart);
+  assert.match(outputSource.slice(bridgeStart, bridgeEnd), /bridgeDeviceChangeSequence = outputDeviceChangeSequence/);
 });
 
 
