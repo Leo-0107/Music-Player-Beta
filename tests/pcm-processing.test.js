@@ -6210,3 +6210,27 @@ test("Bluetooth output is muted before switching to the confirmed OS default rou
   const safetySource = outputSource.slice(start, end);
   assert.match(safetySource, /if \(routeState\.connected\)[\s\S]*?bluetoothOutputSafetyBlocked = true[\s\S]*?mainOutputDirectGainNode[\s\S]*?setTargetAtTime\(0[\s\S]*?setMainOutputDevice\("", \{ failClosed: true, bluetoothSafetyOverride: true \}\)/);
 });
+
+
+
+test("HTML media-element playback and PCM fallback cannot bypass output safety verification", () => {
+  assert.match(stateSource, /property === "play"[\s\S]*?__musicPlayerVerifyOutputSafetyBeforePlayback[\s\S]*?media-element-playback/);
+  assert.match(stateSource, /await resumeAudioCtx\(\);[\s\S]*?return mediaElement\.play\(\)/);
+  assert.match(audioSource, /if \(shouldResume\) \{\s*await resumeAudioCtx\(\);\s*await mediaElement\.play\(\)/);
+});
+
+test("additional output creation and synchronization stop when Bluetooth safety activates mid-await", () => {
+  const createStart = outputSource.indexOf("  async function createAdditionalOutputRuntime(");
+  const createEnd = outputSource.indexOf("\n  async function rebindStoredOutputRoutes", createStart);
+  assert.ok(createStart >= 0 && createEnd > createStart);
+  const createSource = outputSource.slice(createStart, createEnd);
+  assert.match(createSource, /await waitForTruePeakLimiterWorklets\(audioCtx\)[\s\S]*?bluetoothOutputSafetyBlocked === true/);
+  assert.match(createSource, /await setOutputSinkId\(media, route\.deviceId[\s\S]*?bluetoothOutputSafetyBlocked === true[\s\S]*?disposeAdditionalOutputRuntime\(runtime\)/);
+
+  const syncStart = outputSource.indexOf("  async function syncAdditionalOutputRuntimes()");
+  const syncEnd = outputSource.indexOf("\n  async function startOutputBridge()", syncStart);
+  assert.ok(syncStart >= 0 && syncEnd > syncStart);
+  const syncSource = outputSource.slice(syncStart, syncEnd);
+  assert.match(syncSource, /await enumerateAudioOutputs\(\)[\s\S]*?bluetoothOutputSafetyBlocked === true[\s\S]*?stopAllAdditionalOutputRuntimes\(\)/);
+  assert.match(syncSource, /await createAdditionalOutputRuntime\(route\)[\s\S]*?bluetoothOutputSafetyBlocked === true[\s\S]*?stopAllAdditionalOutputRuntimes\(\)/);
+});
