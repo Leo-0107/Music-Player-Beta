@@ -942,7 +942,10 @@ let graphInputOwnership = null;
       }
     }
 
-    if (shouldResume) await mediaElement.play();
+    if (shouldResume) {
+      await resumeAudioCtx();
+      await mediaElement.play();
+    }
     return true;
   }
 
