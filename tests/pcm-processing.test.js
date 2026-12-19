@@ -6164,7 +6164,10 @@ test("startup, foreground, devicechange, and manual playback paths honor Bluetoo
   assert.match(outputSource, /enforceBluetoothOutputSafety\(outputs, "devicechange"\)/);
   assert.match(outputSource, /bluetoothState\.connected \|\| state\.speakerSettings\?\.bluetoothOutputSafetyBlocked === true/);
   assert.match(outputSource, /getBluetoothOutputState\(outputs\)\.connected/);
+  assert.match(outputSource, /isMultipleOutputEnabled\(\) &&\s*\(defaultChanged \|\| newlyConnectedOutput\)/);
+  assert.match(outputSource, /if \(newlyConnectedOutput\) blockBluetoothOutputUntilDefaultConfirmed/);
   assert.match(audioSource, /__musicPlayerInitialOutputSafetyPromise/);
+  assert.match(youtubeSource, /async function playYoutubeItem\(item\)[\s\S]*?__musicPlayerInitialOutputSafetyPromise[\s\S]*?bluetoothOutputSafetyBlocked === true/);
   assert.match(audioSource, /Audio output remains blocked until the Bluetooth route is confirmed/);
   assert.match(audioSource, /bluetoothOutputSafetyBlocked === true/);
   assert.match(stateSource, /settings\.bluetoothOutputSafetyBlocked !== "boolean"/);
