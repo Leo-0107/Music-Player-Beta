@@ -6219,6 +6219,14 @@ test("HTML media-element playback and PCM fallback cannot bypass output safety v
   assert.match(audioSource, /if \(shouldResume\) \{\s*await resumeAudioCtx\(\);\s*await mediaElement\.play\(\)/);
 });
 
+test("main output bridge never autoplays before its selected sink is confirmed", () => {
+  const start = outputSource.indexOf("  function ensureOutputBridge()");
+  const end = outputSource.indexOf("\n  function getActiveSpeakerPair", start);
+  assert.ok(start >= 0 && end > start);
+  const bridgeSource = outputSource.slice(start, end);
+  assert.match(bridgeSource, /outputBridgeAudio\.autoplay = false/);
+});
+
 test("additional output creation and synchronization stop when Bluetooth safety activates mid-await", () => {
   const createStart = outputSource.indexOf("  async function createAdditionalOutputRuntime(");
   const createEnd = outputSource.indexOf("\n  async function rebindStoredOutputRoutes", createStart);
