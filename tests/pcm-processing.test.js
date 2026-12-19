@@ -6036,3 +6036,133 @@ test("ZIP library is loaded only when a ZIP import is requested", () => {
   assert.match(librarySource, /await ensureJSZipLoaded\(\)/);
   assert.match(librarySource, /if \(!zipLibraryAvailable\) continue;/);
 });
+
+
+test("Bluetooth output detection distinguishes a confirmed Bluetooth default from a merely connected headset", () => {
+  const start = outputSource.indexOf("  function isBluetoothAudioOutput(device) {");
+  const end = outputSource.indexOf("\n  async function runOutputTransition", start);
+  assert.ok(start >= 0 && end > start, "Bluetooth output detection helpers must exist");
+  const helperSource = outputSource.slice(start, end);
+  const sandbox = {
+    getDefaultPhysicalOutput(outputs) {
+      const alias = outputs.find(device => device.deviceId === "default");
+      return outputs.find(device => device.deviceId !== "default" && device.groupId && device.groupId === alias?.groupId) || null;
+    },
+    areSameOutputDevice(a, b) {
+      return !!a && !!b && ((a.deviceId && a.deviceId === b.deviceId) || (a.groupId && a.groupId === b.groupId));
+    }
+  };
+  vm.runInNewContext(helperSource + "\nthis.getBluetoothOutputState = getBluetoothOutputState;", sandbox);
+  const bluetoothDefault = [
+    { kind: "audiooutput", deviceId: "default", label: "Default - WH-1000XM5", groupId: "bt" },
+    { kind: "audiooutput", deviceId: "bt-1", label: "WH-1000XM5", groupId: "bt" },
+    { kind: "audiooutput", deviceId: "speaker-1", label: "Built-in Speaker", groupId: "internal" }
+  ];
+  const bluetoothNotDefault = [
+    { kind: "audiooutput", deviceId: "default", label: "Default - Built-in Speaker", groupId: "internal" },
+    { kind: "audiooutput", deviceId: "speaker-1", label: "Built-in Speaker", groupId: "internal" },
+    { kind: "audiooutput", deviceId: "bt-1", label: "Bluetooth Earbuds", groupId: "bt" }
+  ];
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(sandbox.getBluetoothOutputState(bluetoothDefault))),
+    { connected: true, defaultIsBluetooth: true, defaultPhysical: bluetoothDefault[1], defaultAlias: bluetoothDefault[0] }
+  );
+  const notDefault = sandbox.getBluetoothOutputState(bluetoothNotDefault);
+  assert.equal(notDefault.connected, true);
+  assert.equal(notDefault.defaultIsBluetooth, false);
+});
+
+test("Bluetooth output safety mutes every app output until the OS default is confirmed", async () => {
+  const start = outputSource.indexOf("  function blockBluetoothOutputUntilDefaultConfirmed");
+  const end = outputSource.indexOf("\n  async function switchToExclusiveOutputDevice", start);
+  assert.ok(start >= 0 && end > start, "Bluetooth output safety helpers must exist");
+  const helperSource = outputSource.slice(start, end);
+  const directGain = { value: 1, setTargetAtTime(value) { this.value = value; } };
+  const bridge = { volume: 1, paused: false, pause() { this.paused = true; } };
+  let stopped = 0, saved = 0, youtubeBlocked = false, routeAttempts = 0;
+  const sandbox = {
+    state: {
+      mainOutputDeviceId: "internal-speaker",
+      speakerSettings: { multipleOutputEnabled: true, outputRoutingBlocked: false, bluetoothOutputSafetyBlocked: false, mainEnabled: true }
+    },
+    audioCtx: { currentTime: 1 },
+    mainOutputDirectGainNode: { gain: directGain },
+    outputBridgeAudio: bridge,
+    audio: { paused: false, pause() { this.paused = true; } },
+    window: { setYouTubeOutputRoutingBlocked(value) { youtubeBlocked = value; } },
+    getBluetoothOutputState() { return { connected: true, defaultIsBluetooth: false }; },
+    setPlaybackIntent() {},
+    updatePlayPauseUI() {},
+    releaseWakeLock() {},
+    stopAllAdditionalOutputRuntimes() { stopped++; },
+    syncExternalOutputSafety() {},
+    saveState() { saved++; },
+    recordOutputRoutingDiagnostic() {},
+    async setMainOutputDevice() { routeAttempts++; return true; },
+    async syncAdditionalOutputRuntimes() {},
+    updateMultipleOutputToggleUI() {},
+    renderAdditionalOutputSpeakers() {}
+  };
+  vm.runInNewContext(helperSource + "\nthis.enforceBluetoothOutputSafety = enforceBluetoothOutputSafety;", sandbox);
+  assert.equal(await sandbox.enforceBluetoothOutputSafety([], "test"), true);
+  assert.equal(sandbox.state.speakerSettings.multipleOutputEnabled, false);
+  assert.equal(sandbox.state.speakerSettings.outputRoutingBlocked, true);
+  assert.equal(sandbox.state.speakerSettings.bluetoothOutputSafetyBlocked, true);
+  assert.equal(sandbox.state.mainOutputDeviceId, "");
+  assert.equal(directGain.value, 0);
+  assert.equal(bridge.volume, 0);
+  assert.equal(bridge.paused, true);
+  assert.equal(youtubeBlocked, true);
+  assert.equal(stopped, 2);
+  assert.equal(routeAttempts, 0);
+  assert.ok(saved >= 1);
+});
+
+test("Bluetooth default confirmation disables multi-output and routes exclusively through the OS default", async () => {
+  const start = outputSource.indexOf("  function blockBluetoothOutputUntilDefaultConfirmed");
+  const end = outputSource.indexOf("\n  async function switchToExclusiveOutputDevice", start);
+  assert.ok(start >= 0 && end > start);
+  const helperSource = outputSource.slice(start, end);
+  const calls = [];
+  const sandbox = {
+    state: {
+      mainOutputDeviceId: "internal-speaker",
+      speakerSettings: { multipleOutputEnabled: true, outputRoutingBlocked: true, bluetoothOutputSafetyBlocked: true, mainEnabled: true }
+    },
+    audioCtx: {},
+    audio: { paused: true, pause() {} },
+    window: {},
+    getBluetoothOutputState() { return { connected: true, defaultIsBluetooth: true }; },
+    stopAllAdditionalOutputRuntimes() { calls.push("stop-additional"); },
+    saveState() {},
+    syncExternalOutputSafety() {},
+    recordOutputRoutingDiagnostic() {},
+    async setMainOutputDevice(id, options) {
+      calls.push([id, options.failClosed, options.bluetoothSafetyOverride]);
+      sandbox.state.speakerSettings.outputRoutingBlocked = false;
+      return true;
+    },
+    async syncAdditionalOutputRuntimes() { calls.push("sync-additional"); },
+    updateMultipleOutputToggleUI() {},
+    renderAdditionalOutputSpeakers() {}
+  };
+  vm.runInNewContext(helperSource + "\nthis.enforceBluetoothOutputSafety = enforceBluetoothOutputSafety;", sandbox);
+  assert.equal(await sandbox.enforceBluetoothOutputSafety([], "test"), true);
+  assert.deepEqual(calls, ["stop-additional", ["", true, true], "sync-additional"]);
+  assert.equal(sandbox.state.speakerSettings.multipleOutputEnabled, false);
+  assert.equal(sandbox.state.speakerSettings.outputRoutingBlocked, false);
+  assert.equal(sandbox.state.speakerSettings.bluetoothOutputSafetyBlocked, false);
+  assert.equal(sandbox.state.mainOutputDeviceId, "");
+});
+
+test("startup, foreground, devicechange, and manual playback paths honor Bluetooth output safety", () => {
+  assert.match(outputSource, /__musicPlayerInitialOutputSafetyPromise = enumerateAudioOutputs\(\)\.then\(async outputs => \{\s*await enforceBluetoothOutputSafety\(outputs, "startup"\)/);
+  assert.match(outputSource, /enforceBluetoothOutputSafety\(outputs, "foreground"\)/);
+  assert.match(outputSource, /enforceBluetoothOutputSafety\(outputs, "devicechange"\)/);
+  assert.match(outputSource, /bluetoothState\.connected \|\| state\.speakerSettings\?\.bluetoothOutputSafetyBlocked === true/);
+  assert.match(outputSource, /getBluetoothOutputState\(outputs\)\.connected/);
+  assert.match(audioSource, /__musicPlayerInitialOutputSafetyPromise/);
+  assert.match(audioSource, /Audio output remains blocked until the Bluetooth route is confirmed/);
+  assert.match(audioSource, /bluetoothOutputSafetyBlocked === true/);
+  assert.match(stateSource, /settings\.bluetoothOutputSafetyBlocked !== "boolean"/);
+});
