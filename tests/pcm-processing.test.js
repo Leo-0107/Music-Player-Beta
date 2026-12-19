@@ -6239,3 +6239,31 @@ test("additional output creation and synchronization stop when Bluetooth safety 
   assert.match(syncSource, /await enumerateAudioOutputs\(\)[\s\S]*?bluetoothOutputSafetyBlocked === true[\s\S]*?stopAllAdditionalOutputRuntimes\(\)/);
   assert.match(syncSource, /await createAdditionalOutputRuntime\(route\)[\s\S]*?bluetoothOutputSafetyBlocked === true[\s\S]*?stopAllAdditionalOutputRuntimes\(\)/);
 });
+
+
+
+test("YouTube delayed readiness and direct playPause resume revalidate output safety", () => {
+  assert.match(youtubeSource, /onReady: async event =>[\s\S]*?verifyOutputSafety\("youtube-playback"\)[\s\S]*?event\.target\.loadVideoById/);
+  const overrideStart = youtubeSource.indexOf("playPause = async function()");
+  const overrideEnd = youtubeSource.indexOf("\n  const originalUpdatePlayPauseUI", overrideStart);
+  assert.ok(overrideStart >= 0 && overrideEnd > overrideStart);
+  const overrideSource = youtubeSource.slice(overrideStart, overrideEnd);
+  assert.match(overrideSource, /verifyOutputSafety\("youtube-playback"\)[\s\S]*?youtubePlayer\.playVideo\(\)/);
+  assert.match(overrideSource, /verifyOutputSafety\("youtube-playback"\)[\s\S]*?youtubePlayer\.loadVideoById/);
+});
+
+test("main route changes recheck Bluetooth after asynchronous sink switching before unmuting", () => {
+  const start = outputSource.indexOf("  async function setMainOutputDevice(");
+  const end = outputSource.indexOf("\n  function getUnifiedSpeakerEntries", start);
+  const routeSource = outputSource.slice(start, end);
+  assert.match(routeSource, /await runOutputTransition\([\s\S]*?const outputsAfterSwitch = await enumerateAudioOutputs\(\)/);
+  assert.match(routeSource, /bluetoothAfterSwitch\.connected && !bluetoothAfterSwitch\.defaultIsBluetooth[\s\S]*?blockBluetoothOutputUntilDefaultConfirmed/);
+  assert.match(routeSource, /bluetoothAfterSwitch\.connected && normalized[\s\S]*?enforceBluetoothOutputSafety/);
+});
+
+test("previously blocked Android PWA output stays muted while the default physical identity is unresolved", () => {
+  const start = outputSource.indexOf("  async function enforceBluetoothOutputSafety(");
+  const end = outputSource.indexOf("\n  async function verifyOutputSafetyBeforePlayback", start);
+  const safetySource = outputSource.slice(start, end);
+  assert.match(safetySource, /safetyWasBlocked && isAndroidStandalonePwa\(\)[\s\S]*?default-identity-unresolved[\s\S]*?return true/);
+});
