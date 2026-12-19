@@ -705,7 +705,7 @@
           // 再生要求が有効なonReady時だけ動画をロードする。
           playerVars: { playsinline: 1, rel: 0 },
           events: {
-            onReady: event => {
+            onReady: async event => {
               youtubePlayerReady = true;
               window.syncExternalOutputSafety?.();
               if (youtubeOutputRoutingBlocked) setYouTubeOutputRoutingBlocked(true);
@@ -713,6 +713,14 @@
               if (pendingPlayId && active && pendingPlayId === active.id && isYoutubeSong(state.currentSong)) {
                 if (!isYoutubePlaybackContextActive()) {
                   advanceYoutubeForBackground();
+                  return;
+                }
+                const verifyOutputSafety = window.__musicPlayerVerifyOutputSafetyBeforePlayback;
+                if (youtubeOutputRoutingBlocked || typeof verifyOutputSafety !== "function" ||
+                    !await verifyOutputSafety("youtube-playback")) {
+                  pendingPlayId = null;
+                  setPlaybackIntent(false);
+                  updatePlayPauseUI();
                   return;
                 }
                 event.target.loadVideoById(active.id);
@@ -1409,10 +1417,24 @@
         youtubePlayer.pauseVideo();
         setPlaybackIntent(false);
       } else if (stateValue === YT.PlayerState.PAUSED || stateValue === YT.PlayerState.CUED) {
+        const verifyOutputSafety = window.__musicPlayerVerifyOutputSafetyBeforePlayback;
+        if (typeof verifyOutputSafety !== "function" || !await verifyOutputSafety("youtube-playback")) {
+          setPlaybackIntent(false);
+          toast("Bluetoothイヤホンの出力先を確認できないため、音声再生を停止しています");
+          updatePlayPauseUI();
+          return;
+        }
         youtubePlayer.playVideo();
         setPlaybackIntent(true);
       } else {
         // stopVideo後や再生終了後は、先頭から動画を読み直して再生する。
+        const verifyOutputSafety = window.__musicPlayerVerifyOutputSafetyBeforePlayback;
+        if (typeof verifyOutputSafety !== "function" || !await verifyOutputSafety("youtube-playback")) {
+          setPlaybackIntent(false);
+          toast("Bluetoothイヤホンの出力先を確認できないため、音声再生を停止しています");
+          updatePlayPauseUI();
+          return;
+        }
         youtubePlayer.loadVideoById(item.id);
         setPlaybackIntent(true);
       }
