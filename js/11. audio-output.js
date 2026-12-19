@@ -2428,6 +2428,7 @@
   }
 
   async function toggleAdditionalOutputSpeaker(index) {
+    const deviceChangeSequenceAtStart = outputDeviceChangeSequence;
     const route = state.outputRoutes[index];
     if (!route) return;
 
@@ -2444,7 +2445,8 @@
     await runOutputTransition(async () => {
       if (route.enabled) {
         await updateDisconnectedOutputDeviceIds();
-        if (!isMultipleOutputEnabled() ||
+        if (outputDeviceChangeSequence !== deviceChangeSequenceAtStart ||
+            !isMultipleOutputEnabled() ||
             state.speakerSettings?.outputRoutingBlocked === true ||
             state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
           stopAllAdditionalOutputRuntimes();
@@ -2466,7 +2468,8 @@
           }
           try {
             await runtime.audio.play();
-            if (state.speakerSettings?.outputRoutingBlocked === true ||
+            if (outputDeviceChangeSequence !== deviceChangeSequenceAtStart ||
+                state.speakerSettings?.outputRoutingBlocked === true ||
                 state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
                 !isMultipleOutputEnabled()) {
               stopAllAdditionalOutputRuntimes();
@@ -2536,6 +2539,7 @@
   }
 
   async function createAdditionalOutputRuntime(route) {
+    const deviceChangeSequenceAtStart = outputDeviceChangeSequence;
     if (!isMultipleOutputEnabled() ||
         state.speakerSettings?.outputRoutingBlocked === true ||
         state.speakerSettings?.bluetoothOutputSafetyBlocked === true) return null;
@@ -2556,7 +2560,8 @@
     routeLimiterNode.release.setValueAtTime(0.2, audioCtx.currentTime);
     const routeTruePeakLimiterNode = createTruePeakLimiterNode(audioCtx);
     await waitForTruePeakLimiterWorklets(audioCtx);
-    if (!isMultipleOutputEnabled() ||
+    if (outputDeviceChangeSequence !== deviceChangeSequenceAtStart ||
+        !isMultipleOutputEnabled() ||
         state.speakerSettings?.outputRoutingBlocked === true ||
         state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
       releaseTruePeakLimiterNode(routeTruePeakLimiterNode);
@@ -2616,7 +2621,8 @@
       return null;
     }
 
-    if (!isMultipleOutputEnabled() ||
+    if (outputDeviceChangeSequence !== deviceChangeSequenceAtStart ||
+        !isMultipleOutputEnabled() ||
         state.speakerSettings?.outputRoutingBlocked === true ||
         state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
       disposeAdditionalOutputRuntime(runtime);
@@ -2642,7 +2648,8 @@
       }
       try {
         await media.play();
-        if (state.speakerSettings?.outputRoutingBlocked === true ||
+        if (outputDeviceChangeSequence !== deviceChangeSequenceAtStart ||
+            state.speakerSettings?.outputRoutingBlocked === true ||
             state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
             !isMultipleOutputEnabled()) {
           additionalOutputRuntimes.delete(route.deviceId);
@@ -2761,6 +2768,7 @@
   }
 
   async function syncAdditionalOutputRuntimes() {
+    const syncDeviceChangeSequence = outputDeviceChangeSequence;
     if (!audioCtx || !analyser) return;
     if (!isMultipleOutputEnabled() ||
         state.speakerSettings?.outputRoutingBlocked === true ||
@@ -2769,7 +2777,8 @@
       return;
     }
     const currentOutputs = await enumerateAudioOutputs();
-    if (!isMultipleOutputEnabled() ||
+    if (outputDeviceChangeSequence !== syncDeviceChangeSequence ||
+        !isMultipleOutputEnabled() ||
         state.speakerSettings?.outputRoutingBlocked === true ||
         state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
       stopAllAdditionalOutputRuntimes();
@@ -2796,14 +2805,16 @@
     // 登録情報は残しても、現在接続されていない機器には音声経路を作らない。
     // 再接続時は devicechange / 再同期後に通常どおり復帰させる。
     await updateDisconnectedOutputDeviceIds();
-    if (!isMultipleOutputEnabled() ||
+    if (outputDeviceChangeSequence !== syncDeviceChangeSequence ||
+        !isMultipleOutputEnabled() ||
         state.speakerSettings?.outputRoutingBlocked === true ||
         state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
       stopAllAdditionalOutputRuntimes();
       return;
     }
     for (const route of state.outputRoutes) {
-      if (!isMultipleOutputEnabled() ||
+      if (outputDeviceChangeSequence !== syncDeviceChangeSequence ||
+          !isMultipleOutputEnabled() ||
           state.speakerSettings?.outputRoutingBlocked === true ||
           state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
         stopAllAdditionalOutputRuntimes();
@@ -2814,7 +2825,8 @@
         continue;
       }
       await createAdditionalOutputRuntime(route);
-      if (!isMultipleOutputEnabled() ||
+      if (outputDeviceChangeSequence !== syncDeviceChangeSequence ||
+          !isMultipleOutputEnabled() ||
           state.speakerSettings?.outputRoutingBlocked === true ||
           state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
         stopAllAdditionalOutputRuntimes();
@@ -2825,6 +2837,7 @@
   }
 
   async function startOutputBridge() {
+    const bridgeDeviceChangeSequence = outputDeviceChangeSequence;
     if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
       if (outputBridgeAudio) {
         outputBridgeAudio.volume = 0;
@@ -2840,7 +2853,8 @@
         }
       } else if (outputBridgeAudio.paused) {
         try { await outputBridgeAudio.play(); } catch (e) {}
-        if (state.speakerSettings?.outputRoutingBlocked === true ||
+        if (outputDeviceChangeSequence !== bridgeDeviceChangeSequence ||
+            state.speakerSettings?.outputRoutingBlocked === true ||
             state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
           outputBridgeAudio.volume = 0;
           try { outputBridgeAudio.pause(); } catch (error) {}
@@ -2855,7 +2869,8 @@
     }
     let speakerStatusChanged = false;
     for (const [deviceId, runtime] of additionalOutputRuntimes.entries()) {
-      if (!isMultipleOutputEnabled() ||
+      if (outputDeviceChangeSequence !== bridgeDeviceChangeSequence ||
+          !isMultipleOutputEnabled() ||
           state.speakerSettings?.outputRoutingBlocked === true ||
           state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
         stopAllAdditionalOutputRuntimes();
@@ -2872,7 +2887,8 @@
           runtime.connected = true;
         }
         if (runtime.audio.paused) await runtime.audio.play();
-        if (state.speakerSettings?.outputRoutingBlocked === true ||
+        if (outputDeviceChangeSequence !== bridgeDeviceChangeSequence ||
+            state.speakerSettings?.outputRoutingBlocked === true ||
             state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
             !isMultipleOutputEnabled()) {
           stopAllAdditionalOutputRuntimes();
