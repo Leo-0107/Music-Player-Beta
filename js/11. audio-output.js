@@ -171,7 +171,7 @@
     outputBridgeAudio.style.opacity = "0";
     outputBridgeAudio.style.pointerEvents = "none";
     outputBridgeAudio.srcObject = outputStreamDestination.stream;
-    outputBridgeAudio.volume = state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.mainEnabled === false ? 0 : 1;
+    outputBridgeAudio.volume = state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true || state.speakerSettings?.mainEnabled === false ? 0 : 1;
     document.body.appendChild(outputBridgeAudio);
   }
 
@@ -3490,6 +3490,7 @@
           : mainOutputUsesNativeDestination ? "AudioContext.destination"
           : outputBridgeAudio ? "MediaStreamDestination bridge" : "not-initialized",
         outputRoutingBlocked: state.speakerSettings?.outputRoutingBlocked === true,
+        bluetoothOutputSafetyBlocked: state.speakerSettings?.bluetoothOutputSafetyBlocked === true,
         mainEnabled: state.speakerSettings?.mainEnabled !== false,
         directGain: Number.isFinite(Number(mainOutputDirectGainNode?.gain?.value))
           ? Number(mainOutputDirectGainNode.gain.value) : null,
