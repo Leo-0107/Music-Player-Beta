@@ -662,6 +662,12 @@
     if (!item || !/^[\w-]{11}$/.test(item.id)) return;
     const initialOutputSafety = window.__musicPlayerInitialOutputSafetyPromise;
     if (initialOutputSafety) await initialOutputSafety;
+    const verifyOutputSafety = window.__musicPlayerVerifyOutputSafetyBeforePlayback;
+    if (typeof verifyOutputSafety !== "function" || !await verifyOutputSafety("youtube-playback")) {
+      setPlaybackIntent(false);
+      toast("Bluetoothイヤホンの出力先を確認できないため、音声再生を停止しています");
+      return false;
+    }
     if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
       setPlaybackIntent(false);
       toast("Bluetoothイヤホンの出力先を確認できないため、音声再生を停止しています");
