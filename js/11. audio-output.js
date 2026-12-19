@@ -1340,9 +1340,16 @@
         if (!normalized && outputBridgeAudio && typeof outputBridgeAudio.setSinkId !== "function") {
           mainOutputUsesDirectSink = false;
           mainOutputUsesNativeDestination = false;
-          if (wasPlaying) {
+          if (wasPlaying && !audio.paused &&
+              state.speakerSettings?.outputRoutingBlocked !== true &&
+              state.speakerSettings?.bluetoothOutputSafetyBlocked !== true) {
             try { await audioCtx?.resume(); } catch (ignore) {}
             await outputBridgeAudio.play();
+            if (state.speakerSettings?.outputRoutingBlocked === true ||
+                state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
+              outputBridgeAudio.volume = 0;
+              try { outputBridgeAudio.pause(); } catch (error) {}
+            }
           }
           applyAllSpeakerDelayNodes();
           return;
@@ -1356,13 +1363,46 @@
           try { outputBridgeAudio.pause(); } catch (ignore) {}
         }
         await setOutputSinkId(outputBridgeAudio, normalized, "main-media-element");
-        if (wasPlaying) {
+        if (wasPlaying && !audio.paused &&
+            state.speakerSettings?.outputRoutingBlocked !== true &&
+            state.speakerSettings?.bluetoothOutputSafetyBlocked !== true) {
           try { await audioCtx?.resume(); } catch (ignore) {}
-          await outputBridgeAudio.play();
-          if (outputBridgeAudio.paused) throw new Error("Output bridge did not resume");
+          if (!audio.paused &&
+              state.speakerSettings?.outputRoutingBlocked !== true &&
+              state.speakerSettings?.bluetoothOutputSafetyBlocked !== true) {
+            await outputBridgeAudio.play();
+          }
+          if (outputBridgeAudio.paused && !audio.paused) throw new Error("Output bridge did not resume");
         }
         applyAllSpeakerDelayNodes();
       });
+
+      // A device can connect while setSinkId/native-route switching is awaiting the OS.
+      // Re-enumerate before committing the route or restoring any gain.
+      const outputsAfterSwitch = await enumerateAudioOutputs();
+      const bluetoothAfterSwitch = getBluetoothOutputState(outputsAfterSwitch);
+      const defaultAliasAfterSwitch = outputsAfterSwitch.some(device =>
+        device?.kind === "audiooutput" && device.deviceId === "default"
+      );
+      if (isAndroidStandalonePwa() && (!latestOutputEnumerationSucceeded || !defaultAliasAfterSwitch)) {
+        blockBluetoothOutputUntilDefaultConfirmed("post-route-switch:default-identity-unresolved");
+        return false;
+      }
+      if (bluetoothAfterSwitch.connected && !bluetoothAfterSwitch.defaultIsBluetooth) {
+        blockBluetoothOutputUntilDefaultConfirmed("post-route-switch:bluetooth-not-default");
+        return false;
+      }
+      if (bluetoothAfterSwitch.connected && normalized) {
+        await enforceBluetoothOutputSafety(outputsAfterSwitch, "post-route-switch");
+        return false;
+      }
+      if ((state.speakerSettings?.outputRoutingBlocked === true ||
+           state.speakerSettings?.bluetoothOutputSafetyBlocked === true) &&
+          !(options.bluetoothSafetyOverride === true &&
+            bluetoothAfterSwitch.connected && bluetoothAfterSwitch.defaultIsBluetooth && !normalized)) {
+        await enforceBluetoothOutputSafety(outputsAfterSwitch, "post-route-switch");
+        return false;
+      }
 
       let newMain;
 
@@ -1471,14 +1511,18 @@
           await setOutputSinkId(audioCtx, previousId, "restore-audio-context");
         } else if (outputBridgeAudio && outputBridgeAudio.sinkId !== previousId) {
           await setOutputSinkId(outputBridgeAudio, previousId, "restore-main-media-element");
-          if (wasPlaying) await outputBridgeAudio.play();
+          if (wasPlaying && !audio.paused &&
+              state.speakerSettings?.outputRoutingBlocked !== true &&
+              state.speakerSettings?.bluetoothOutputSafetyBlocked !== true) await outputBridgeAudio.play();
         }
         applyAllSpeakerDelayNodes();
       } catch (restoreError) {
         try {
           if (outputBridgeAudio) {
             await setOutputSinkId(outputBridgeAudio, "", "fallback-main-media-element");
-            if (wasPlaying) await outputBridgeAudio.play();
+            if (wasPlaying && !audio.paused &&
+              state.speakerSettings?.outputRoutingBlocked !== true &&
+              state.speakerSettings?.bluetoothOutputSafetyBlocked !== true) await outputBridgeAudio.play();
           }
         } catch (ignore) {}
         state.mainOutputDeviceId = "";
@@ -1939,6 +1983,15 @@
     const routeState = getBluetoothOutputState(outputs || []);
     const safetyWasBlocked = state.speakerSettings?.bluetoothOutputSafetyBlocked === true;
     if (!routeState.connected && !safetyWasBlocked) return false;
+    if (!routeState.connected && safetyWasBlocked && isAndroidStandalonePwa()) {
+      const defaultAlias = (outputs || []).find(device => device?.kind === "audiooutput" && device.deviceId === "default");
+      const defaultPhysical = getDefaultPhysicalOutput(outputs || []);
+      const defaultLabel = String(defaultPhysical?.label || defaultAlias?.label || "").trim();
+      if (!latestOutputEnumerationSucceeded || !defaultAlias || !defaultPhysical || !defaultLabel) {
+        blockBluetoothOutputUntilDefaultConfirmed(reason + ":default-identity-unresolved");
+        return true;
+      }
+    }
 
     if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
     state.speakerSettings.multipleOutputEnabled = false;
@@ -2097,8 +2150,15 @@
           mainOutputUsesDirectSink = true;
           mainOutputUsesNativeDestination = false;
           applyAllSpeakerDelayNodes();
-        } else if (wasPlaying && outputBridgeAudio) {
+        } else if (wasPlaying && !audio.paused && outputBridgeAudio &&
+            state.speakerSettings?.outputRoutingBlocked !== true &&
+            state.speakerSettings?.bluetoothOutputSafetyBlocked !== true) {
           await outputBridgeAudio.play();
+          if (state.speakerSettings?.outputRoutingBlocked === true ||
+              state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
+            outputBridgeAudio.volume = 0;
+            try { outputBridgeAudio.pause(); } catch (pauseError) {}
+          }
         }
       } catch (error) {
         recordOutputRoutingDiagnostic("default-route-recovery-failed", {
