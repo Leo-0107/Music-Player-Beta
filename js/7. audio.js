@@ -219,7 +219,12 @@
     try {
       const outputRefresh = window.__musicPlayerOutputRoutingRefreshPromise;
       if (outputRefresh) await outputRefresh;
+      const initialOutputSafety = window.__musicPlayerInitialOutputSafetyPromise;
+      if (initialOutputSafety) await initialOutputSafety;
+      if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) return false;
       ensureGraph();
+      if (mainOutputSinkInitializationPromise) await mainOutputSinkInitializationPromise;
+      if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) return false;
 
       // 画面切り替え・スリープ復帰時はAudioContextの状態も即座に戻す。
       await waitForTruePeakLimiterWorklets();
@@ -1305,13 +1310,14 @@ let mainOutputUsesNativeDestination = false;
       // 保存済みの明示出力先がある場合、setSinkId成功を確認するまでdirect経路を開かない。
       mainOutputDirectGainNode.gain.value =
         state.speakerSettings?.outputRoutingBlocked === true ||
+        state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
         state.speakerSettings?.mainEnabled === false ||
         !!state.mainOutputDeviceId ? 0 : 1;
 
       // Androidのホーム画面追加PWAでは、AudioContext.setSinkId()を使うと
       // Chromeのスタンドアロン音声経路で出力が途切れたり音が不安定になる場合がある。
       // 明示的な出力機器を指定していない場合は、OS標準のdestinationへ直接出力する。
-      if (state.speakerSettings?.outputRoutingBlocked === true) {
+      if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
         mainOutputUsesDirectSink = false;
         mainOutputUsesNativeDestination = isAndroidStandalonePwa() && !state.mainOutputDeviceId;
         if (mainOutputUsesNativeDestination) {
@@ -1479,12 +1485,18 @@ let mainOutputUsesNativeDestination = false;
         console.warn("Music Player AudioContext resume failed:", error);
       }
     }
+    const initialOutputSafety = window.__musicPlayerInitialOutputSafetyPromise;
+    if (initialOutputSafety) await initialOutputSafety;
+    if (mainOutputSinkInitializationPromise) await mainOutputSinkInitializationPromise;
     const outputRefresh = window.__musicPlayerOutputRoutingRefreshPromise;
     await Promise.all([
       resumePromise,
       waitForTruePeakLimiterWorklets(context),
       outputRefresh || Promise.resolve()
     ]);
+    if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
+      throw new Error("Audio output remains blocked until the Bluetooth route is confirmed");
+    }
   }
 
   async function upgradePitchShifterToAudioWorklet(ctx) {
