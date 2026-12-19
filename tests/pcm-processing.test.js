@@ -6248,8 +6248,8 @@ test("YouTube delayed readiness and direct playPause resume revalidate output sa
   const overrideEnd = youtubeSource.indexOf("\n  const originalUpdatePlayPauseUI", overrideStart);
   assert.ok(overrideStart >= 0 && overrideEnd > overrideStart);
   const overrideSource = youtubeSource.slice(overrideStart, overrideEnd);
-  assert.match(overrideSource, /verifyOutputSafety\("youtube-playback"\)[\s\S]*?youtubePlayer\.playVideo\(\)/);
-  assert.match(overrideSource, /verifyOutputSafety\("youtube-playback"\)[\s\S]*?youtubePlayer\.loadVideoById/);
+  assert.match(overrideSource, /youtubeOutputRoutingBlocked \|\|[\s\S]*?verifyOutputSafety\("youtube-playback"\)[\s\S]*?youtubePlayer\.playVideo\(\)/);
+  assert.match(overrideSource, /youtubeOutputRoutingBlocked \|\|[\s\S]*?verifyOutputSafety\("youtube-playback"\)[\s\S]*?youtubePlayer\.loadVideoById/);
 });
 
 test("main route changes recheck Bluetooth after asynchronous sink switching before unmuting", () => {
@@ -6259,6 +6259,7 @@ test("main route changes recheck Bluetooth after asynchronous sink switching bef
   assert.match(routeSource, /await runOutputTransition\([\s\S]*?const outputsAfterSwitch = await enumerateAudioOutputs\(\)/);
   assert.match(routeSource, /bluetoothAfterSwitch\.connected && !bluetoothAfterSwitch\.defaultIsBluetooth[\s\S]*?blockBluetoothOutputUntilDefaultConfirmed/);
   assert.match(routeSource, /bluetoothAfterSwitch\.connected && normalized[\s\S]*?enforceBluetoothOutputSafety/);
+  assert.match(routeSource, /defaultPhysicalAfterSwitch = getDefaultPhysicalOutput[\s\S]*?defaultIdentityRequired/);
   assert.match(routeSource, /state\.speakerSettings\?\.bluetoothOutputSafetyBlocked === true[\s\S]*?options\.bluetoothSafetyOverride !== true/);
 });
 
