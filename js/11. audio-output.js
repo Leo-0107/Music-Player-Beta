@@ -1398,8 +1398,7 @@
       }
       if ((state.speakerSettings?.outputRoutingBlocked === true ||
            state.speakerSettings?.bluetoothOutputSafetyBlocked === true) &&
-          !(options.bluetoothSafetyOverride === true &&
-            bluetoothAfterSwitch.connected && bluetoothAfterSwitch.defaultIsBluetooth && !normalized)) {
+          options.bluetoothSafetyOverride !== true) {
         await enforceBluetoothOutputSafety(outputsAfterSwitch, "post-route-switch");
         return false;
       }
