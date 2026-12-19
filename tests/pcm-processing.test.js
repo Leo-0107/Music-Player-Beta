@@ -6200,6 +6200,18 @@ test("startup, foreground, devicechange, and manual playback paths honor Bluetoo
 
 
 
+test("confirmed OS-default playback avoids a redundant asynchronous device enumeration", () => {
+  const start = outputSource.indexOf("  function isMainOutputUsingSystemDefaultRoute()");
+  const end = outputSource.indexOf("  async function verifyOutputSafetyBeforePlayback", start);
+  assert.ok(start >= 0 && end > start);
+  const fastPathSource = outputSource.slice(start, end);
+  assert.match(fastPathSource, /outputDeviceChangeSequence !== lastProcessedOutputDeviceChangeSequence/);
+  assert.match(fastPathSource, /!isMultipleOutputEnabled\(\)/);
+  assert.match(fastPathSource, /const routeState = getBluetoothOutputState\(latestEnumeratedOutputDevices\)/);
+  assert.match(fastPathSource, /return !routeState.connected \|\| routeState.defaultIsBluetooth/);
+  assert.match(outputSource, /if \(canSkipPlaybackOutputSafetyRefresh\(\)\) return true/);
+});
+
 test("playback revalidates output safety immediately before manual, background, and YouTube playback", () => {
   assert.match(outputSource, /async function verifyOutputSafetyBeforePlayback\(reason = "playback-start"\)/);
   assert.match(outputSource, /latestOutputEnumerationSucceeded/);

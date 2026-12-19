@@ -1997,9 +1997,39 @@
     });
   }
 
+  function isMainOutputUsingSystemDefaultRoute() {
+    if (state.mainOutputDeviceId) return false;
+    if (mainOutputUsesNativeDestination) return true;
+    if (mainOutputUsesDirectSink && getAudioSinkKind(audioCtx) === "default") return true;
+    if (!mainOutputUsesDirectSink && outputBridgeAudio && getAudioSinkKind(outputBridgeAudio) === "default") return true;
+    return false;
+  }
+
+  function canSkipPlaybackOutputSafetyRefresh() {
+    if (!latestOutputEnumerationSucceeded ||
+        outputDeviceChangeSequence !== lastProcessedOutputDeviceChangeSequence ||
+        state.speakerSettings?.outputRoutingBlocked === true ||
+        state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
+        isMultipleOutputEnabled() ||
+        !isMainOutputUsingSystemDefaultRoute() ||
+        !latestEnumeratedOutputDevices.some(device => device?.kind === "audiooutput" && device.deviceId === "default")) {
+      return false;
+    }
+    const routeState = getBluetoothOutputState(latestEnumeratedOutputDevices);
+    return !routeState.connected || routeState.defaultIsBluetooth;
+  }
+
   async function enforceBluetoothOutputSafety(outputs, reason = "device-change") {
     const routeState = getBluetoothOutputState(outputs || []);
     const safetyWasBlocked = state.speakerSettings?.bluetoothOutputSafetyBlocked === true;
+    // 既にOS既定出力を使い、Bluetooth既定ルートも確認済みなら再生を一時停止して
+    // 同じdefault sinkへ再接続し直す必要はない。毎回の再生開始を妨げない。
+    if (routeState.connected && routeState.defaultIsBluetooth && !safetyWasBlocked &&
+        state.speakerSettings?.outputRoutingBlocked !== true &&
+        state.speakerSettings?.bluetoothOutputSafetyBlocked !== true &&
+        !isMultipleOutputEnabled() && isMainOutputUsingSystemDefaultRoute()) {
+      return false;
+    }
     if (!routeState.connected && !safetyWasBlocked) return false;
     if (!routeState.connected && safetyWasBlocked && isAndroidStandalonePwa()) {
       const defaultAlias = (outputs || []).find(device => device?.kind === "audiooutput" && device.deviceId === "default");
@@ -2072,6 +2102,9 @@
 
   async function verifyOutputSafetyBeforePlayback(reason = "playback-start") {
     try {
+      // 既定出力が確認済みで、明示sink／複数出力／保留中devicechangeがない場合は
+      // enumerateDevices()を再実行しない。クリック直後の再生許可を非同期処理で失わない。
+      if (canSkipPlaybackOutputSafetyRefresh()) return true;
       if (outputDeviceChangeSequence !== lastProcessedOutputDeviceChangeSequence) {
         if (document.visibilityState === "visible") {
           const refreshOutputRouting = window.__musicPlayerRefreshOutputRoutingAfterForeground;
