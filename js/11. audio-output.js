@@ -1893,6 +1893,7 @@
 
   function blockBluetoothOutputUntilDefaultConfirmed(reason = "unknown") {
     if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
+    const wasAlreadyBlocked = state.speakerSettings.bluetoothOutputSafetyBlocked === true;
     state.speakerSettings.multipleOutputEnabled = false;
     state.speakerSettings.outputRoutingBlocked = true;
     state.speakerSettings.bluetoothOutputSafetyBlocked = true;
@@ -1909,6 +1910,11 @@
     }
     syncExternalOutputSafety();
     saveState();
+    updateMultipleOutputToggleUI();
+    renderAdditionalOutputSpeakers();
+    if (!wasAlreadyBlocked) {
+      try { toast("Bluetoothイヤホンの出力先を確認できないため、音声出力を停止しました。端末の出力先を確認してください"); } catch (error) {}
+    }
     recordOutputRoutingDiagnostic("bluetooth-output-blocked-until-default-confirmed", {
       bluetoothOutputSafetyBlocked: true,
       bluetoothOutputSafetyReason: String(reason).slice(0, 64),
