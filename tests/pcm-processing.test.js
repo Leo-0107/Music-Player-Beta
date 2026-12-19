@@ -4041,6 +4041,7 @@ test("audio proxy does not start MediaElement playback when fallback cannot rest
       fallbackCalls++;
       return fallbackReady;
     },
+    async resumeAudioCtx() {},
     state: { currentSong: { mediaType: "audio" } },
     setGraphInputNode() {},
     sourceNode: {},
