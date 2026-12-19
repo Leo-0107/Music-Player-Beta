@@ -660,6 +660,13 @@
 
   async function playYoutubeItem(item) {
     if (!item || !/^[\w-]{11}$/.test(item.id)) return;
+    const initialOutputSafety = window.__musicPlayerInitialOutputSafetyPromise;
+    if (initialOutputSafety) await initialOutputSafety;
+    if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
+      setPlaybackIntent(false);
+      toast("Bluetoothイヤホンの出力先を確認できないため、音声再生を停止しています");
+      return false;
+    }
     const requestId = ++youtubeRequestSerial;
     currentYoutubeItem = item;
     pendingPlayId = item.id;
