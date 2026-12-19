@@ -2556,6 +2556,7 @@ test("local audio Proxy falls back to MediaElement when PCM preparation rejects 
       bufferedPlaybackMode = false;
       return true;
     },
+    async resumeAudioCtx() { events.push("output-safety-check"); },
     setGraphInputNode() {},
     sourceNode: {},
     filters: []
@@ -2564,7 +2565,7 @@ test("local audio Proxy falls back to MediaElement when PCM preparation rejects 
   sandbox.testAudio.src = "blob:multichannel-test";
   await sandbox.testAudio.play();
 
-  assert.deepEqual(events, ["media-element-fallback", "media-element-play"]);
+  assert.deepEqual(events, ["media-element-fallback", "output-safety-check", "media-element-play"]);
 });
 
 test("PCM preparation refuses an unknown duration before allocating decoded audio", async () => {
@@ -4704,6 +4705,8 @@ test("additional output runtime synchronization is fail-closed while multiple ou
   let created = 0;
   const sandbox = {
     audioCtx: {}, analyser: {},
+    outputDeviceChangeSequence: 0,
+    lastProcessedOutputDeviceChangeSequence: 0,
     state: { speakerSettings: { multipleOutputEnabled: false }, outputRoutes: [{ deviceId: "extra", enabled: true }] },
     isMultipleOutputEnabled: () => false,
     stopAllAdditionalOutputRuntimes() { stopped++; },
@@ -4896,6 +4899,8 @@ test("multi-output ON suppresses a saved route that aliases the current main spe
   let saved = 0, disconnected = 0, created = 0;
   const sandbox = {
     audioCtx: {}, analyser: {},
+    outputDeviceChangeSequence: 0,
+    lastProcessedOutputDeviceChangeSequence: 0,
     state: { speakerSettings: { multipleOutputEnabled: true, outputRoutingBlocked: false }, outputRoutes: [route] },
     isMultipleOutputEnabled: () => true,
     async enumerateAudioOutputs() { return [{ kind: "audiooutput", deviceId: "default" }, { kind: "audiooutput", deviceId: "speaker-alias" }]; },
@@ -6189,7 +6194,7 @@ test("playback revalidates output safety immediately before manual, background, 
   assert.match(audioSource, /verifyOutputSafety\("manual-playback"\)/);
   assert.match(audioSource, /verifyOutputSafety\("background-resume"\)/);
   assert.match(youtubeSource, /verifyOutputSafety\("youtube-playback"\)/);
-  assert.match(outputSource, /reason === "background-resume"[\s\S]*?setMainOutputDevice\("", \{/);
+  assert.match(outputSource, /\["background-resume", "manual-playback", "media-element-playback"\]\.includes\(reason\)[\s\S]*?setMainOutputDevice\("", \{/);
 });
 
 test("Bluetooth safety block cannot be bypassed by route failure recovery, main toggle, or multi-output sync", () => {
