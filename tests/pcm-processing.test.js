@@ -6259,6 +6259,7 @@ test("main route changes recheck Bluetooth after asynchronous sink switching bef
   assert.match(routeSource, /await runOutputTransition\([\s\S]*?const outputsAfterSwitch = await enumerateAudioOutputs\(\)/);
   assert.match(routeSource, /bluetoothAfterSwitch\.connected && !bluetoothAfterSwitch\.defaultIsBluetooth[\s\S]*?blockBluetoothOutputUntilDefaultConfirmed/);
   assert.match(routeSource, /bluetoothAfterSwitch\.connected && normalized[\s\S]*?enforceBluetoothOutputSafety/);
+  assert.match(routeSource, /state\.speakerSettings\?\.bluetoothOutputSafetyBlocked === true[\s\S]*?options\.bluetoothSafetyOverride !== true/);
 });
 
 test("previously blocked Android PWA output stays muted while the default physical identity is unresolved", () => {
