@@ -6185,6 +6185,7 @@ test("playback revalidates output safety immediately before manual, background, 
   assert.match(outputSource, /async function verifyOutputSafetyBeforePlayback\(reason = "playback-start"\)/);
   assert.match(outputSource, /latestOutputEnumerationSucceeded/);
   assert.match(outputSource, /window\.__musicPlayerVerifyOutputSafetyBeforePlayback = verifyOutputSafetyBeforePlayback/);
+  assert.match(outputSource, /outputDeviceChangeSequence !== lastProcessedOutputDeviceChangeSequence[\s\S]*?pending-devicechange/);
   assert.match(audioSource, /verifyOutputSafety\("manual-playback"\)/);
   assert.match(audioSource, /verifyOutputSafety\("background-resume"\)/);
   assert.match(youtubeSource, /verifyOutputSafety\("youtube-playback"\)/);
