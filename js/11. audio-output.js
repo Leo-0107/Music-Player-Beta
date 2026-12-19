@@ -2505,7 +2505,7 @@
 
     leftGain.gain.value = Number.isFinite(Number(route.left)) ? Number(route.left) : 1;
     rightGain.gain.value = Number.isFinite(Number(route.right)) ? Number(route.right) : 1;
-    media.autoplay = true;
+    media.autoplay = false;
     media.controls = false;
     media.playsInline = true;
     media.setAttribute("aria-hidden", "true");
@@ -2532,8 +2532,6 @@
       disposeAdditionalOutputRuntime(runtime);
       return null;
     }
-    speakerBusNode.connect(splitter);
-    runtime.connected = true;
     splitter.connect(leftGain, 0, 0);
     splitter.connect(rightGain, 1, 0);
     applyPairedSpeakerRouting();
@@ -2560,6 +2558,13 @@
       return null;
     }
 
+    try {
+      speakerBusNode.connect(splitter);
+      runtime.connected = true;
+    } catch (error) {
+      disposeAdditionalOutputRuntime(runtime);
+      return null;
+    }
     additionalOutputRuntimes.set(route.deviceId, runtime);
     applyPairedSpeakerRouting();
     if (route.enabled !== false && !audio.paused) {
