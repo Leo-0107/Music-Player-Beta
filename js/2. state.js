@@ -759,21 +759,22 @@
     try {
       raw = localStorage.getItem(k);
     } catch {
-      return { ...fallback, outputRoutingBlocked: false };
+      return { ...fallback, outputRoutingBlocked: false, bluetoothOutputSafetyBlocked: false };
     }
-    if (raw === null || raw === "") return { ...fallback, outputRoutingBlocked: false };
+    if (raw === null || raw === "") return { ...fallback, outputRoutingBlocked: false, bluetoothOutputSafetyBlocked: false };
     let stored;
     try {
       stored = JSON.parse(raw);
     } catch {
-      return { ...fallback, outputRoutingBlocked: false };
+      return { ...fallback, outputRoutingBlocked: false, bluetoothOutputSafetyBlocked: false };
     }
-    if (!isPlainObject(stored)) return { ...fallback, outputRoutingBlocked: false };
+    if (!isPlainObject(stored)) return { ...fallback, outputRoutingBlocked: false, bluetoothOutputSafetyBlocked: false };
 
     const settings = { ...fallback, ...stored };
     // A prior route-resolution failure must not persist as a global mute.
     // The actual sink is verified by the runtime routing initialization.
     settings.outputRoutingBlocked = false;
+    if (typeof settings.bluetoothOutputSafetyBlocked !== "boolean") settings.bluetoothOutputSafetyBlocked = false;
     if (typeof stored.multipleOutputEnabled !== "boolean") settings.multipleOutputEnabled = fallback.multipleOutputEnabled;
     if (typeof stored.mainEnabled !== "boolean") settings.mainEnabled = fallback.mainEnabled;
     if (typeof stored.autoDelayEnabled !== "boolean") settings.autoDelayEnabled = fallback.autoDelayEnabled;
@@ -873,7 +874,7 @@
       .map(normalizeOutputRoute)
       .filter(Boolean),
     mainOutputDeviceId: loadStr(STORAGE.mainOutputDevice, ""),
-    speakerSettings: loadSpeakerSettings(STORAGE.speakerSettings, { multipleOutputEnabled: false, outputRoutingBlocked: false, mainEnabled: true, channelMode: "stereo", autoDelayEnabled: true }),
+    speakerSettings: loadSpeakerSettings(STORAGE.speakerSettings, { multipleOutputEnabled: false, outputRoutingBlocked: false, bluetoothOutputSafetyBlocked: false, mainEnabled: true, channelMode: "stereo", autoDelayEnabled: true }),
     playlistSettings: loadPlaylistSettings(STORAGE.playlistSettings),
     activePlaylistName: null,
     playlistCycleOrder: [],
