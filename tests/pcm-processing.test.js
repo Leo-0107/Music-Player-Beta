@@ -6053,6 +6053,9 @@ test("Bluetooth output detection distinguishes a confirmed Bluetooth default fro
   assert.ok(start >= 0 && end > start, "Bluetooth output detection helpers must exist");
   const helperSource = outputSource.slice(start, end);
   const sandbox = {
+    normalizeDefaultOutputLabel(label) {
+      return String(label || "").replace(/^default\\s*[-:]\\s*/i, "").trim();
+    },
     getDefaultPhysicalOutput(outputs) {
       const alias = outputs.find(device => device.deviceId === "default");
       return outputs.find(device => device.deviceId !== "default" && device.groupId && device.groupId === alias?.groupId) || null;
@@ -6082,7 +6085,7 @@ test("Bluetooth output detection distinguishes a confirmed Bluetooth default fro
     "a confirmed built-in OS default must not be mistaken for Bluetooth");
 
   const bluetoothDefaultWithoutPhysicalIdentity = [
-    { kind: "audiooutput", deviceId: "default", label: "Default - Wireless Audio" },
+    { kind: "audiooutput", deviceId: "default", label: "Default - External Audio" },
     { kind: "audiooutput", deviceId: "bt-2", label: "Bluetooth Earbuds", groupId: "bt-2" }
   ];
   const unresolvedDefault = sandbox.getBluetoothOutputState(bluetoothDefaultWithoutPhysicalIdentity);
