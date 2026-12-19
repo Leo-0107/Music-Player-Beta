@@ -109,7 +109,7 @@
     );
     const bluetoothPhysicalOutputs = physicalOutputs.filter(isBluetoothAudioOutput);
     const defaultAliasLabel = normalizeDefaultOutputLabel(defaultAlias?.label || "");
-    const defaultAliasClearlyInternal = /(built[- ]?in|internal|speaker|内蔵|スピーカー)/i.test(defaultAliasLabel);
+    const defaultAliasClearlyInternal = /(built[- ]?in|internal|内蔵|本体)/i.test(defaultAliasLabel);
     // AndroidではOS既定出力のaliasだけが公開され、物理deviceId/groupIdが隠される場合がある。
     // その場合、既定aliasが明確な内蔵出力でなくBluetooth機器が列挙されていれば、
     // OS既定出力をBluetoothとして扱い、物理IDの欠落だけで再生を永久停止しない。

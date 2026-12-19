@@ -6054,7 +6054,7 @@ test("Bluetooth output detection distinguishes a confirmed Bluetooth default fro
   const helperSource = outputSource.slice(start, end);
   const sandbox = {
     normalizeDefaultOutputLabel(label) {
-      return String(label || "").replace(/^default\\s*[-:]\\s*/i, "").trim();
+      return String(label || "").replace(/^default\s*[-:]\s*/i, "").trim();
     },
     getDefaultPhysicalOutput(outputs) {
       const alias = outputs.find(device => device.deviceId === "default");
