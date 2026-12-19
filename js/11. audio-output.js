@@ -1925,6 +1925,7 @@
     if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
     state.speakerSettings.multipleOutputEnabled = false;
     state.mainOutputDeviceId = "";
+    try { pausePlaybackForOutputDeviceChange(); } catch (error) {}
     stopAllAdditionalOutputRuntimes();
     saveState();
 
