@@ -97,7 +97,7 @@
 
   function isBluetoothAudioOutput(device) {
     const label = String(device?.label || "").toLowerCase();
-    return /(bluetooth|headphones?|headsets?|earphones?|earbuds?|airpods|buds|wireless|ワイヤレス|イヤホン|ヘッドホン|ヘッドセット)/i.test(label);
+    return /(bluetooth|headphones?|headsets?|earphones?|earbuds?|airpods|buds|wireless|wh-|wf-|galaxy buds|pixel buds|freebuds|soundcore|jabra|jbl|beats|ワイヤレス|イヤホン|ヘッドホン|ヘッドセット)/i.test(label);
   }
 
   function getBluetoothOutputState(outputs = latestEnumeratedOutputDevices) {
