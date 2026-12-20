@@ -1201,10 +1201,10 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   let activeMenuCategoryTitle = "";
   let menuDetailOpen = false;
+  let settingsReturnTarget = "home";
 
   function openSidebar() {
     if (el.settingsTabContainer) el.settingsTabContainer.style.display = "none";
-    if (el.sidebar) el.sidebar.classList.remove("settingsPanel");
     if (el.sideTitle) el.sideTitle.textContent = "メニュー";
     state.menuOpen = true;
     if (el.sidebar) el.sidebar.classList.add("open");
@@ -1220,7 +1220,7 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   function closeSidebar() {
     state.menuOpen = false;
-    if (el.sidebar) el.sidebar.classList.remove("open", "settingsPanel", "menuLevelTwo");
+    if (el.sidebar) el.sidebar.classList.remove("open", "menuLevelTwo");
     if (el.overlay) el.overlay.classList.remove("open");
     document.body.classList.remove("menu-open");
     if (el.settingsTabContainer) el.settingsTabContainer.style.display = "none";
@@ -1385,12 +1385,6 @@ function updateSpatialAudioFromClock(isPlaying) {
   const btnMenuCategoryBack = document.getElementById("btnMenuCategoryBack");
 
   function renderSettingsStructure() {
-    const sidebarBody = el.sidebar?.querySelector(".sideBody");
-    if (!sidebarBody || !el.settingsTabContainer) {
-      throw new Error("設定レイヤーをメニュー内に配置できません");
-    }
-    sidebarBody.appendChild(el.settingsTabContainer);
-
     if (settingsCategoryHome) {
       settingsCategoryHome.innerHTML = "";
       Object.entries(SETTINGS_CATEGORIES).forEach(([, category]) => {
@@ -1472,15 +1466,15 @@ function updateSpatialAudioFromClock(isPlaying) {
   }
 
   function openSettingsFromMenu() {
+    settingsReturnTarget = navigationTabs.find(tab => tab.classList.contains("active"))?.dataset.target || "home";
     closeSidebar();
     if (el.settingsTabContainer) el.settingsTabContainer.style.display = "block";
-    if (el.mainMenuList) el.mainMenuList.style.display = "none";
-    state.menuOpen = true;
-    if (el.sidebar) el.sidebar.classList.add("open", "settingsPanel");
-    if (el.overlay) el.overlay.classList.add("open");
-    document.body.classList.add("menu-open");
-    if (el.sideTitle) el.sideTitle.textContent = "設定";
+    ["homeElements", "youtubeElements", "playlistElements"].forEach(id => {
+      const panel = document.getElementById(id);
+      if (panel) panel.style.display = "none";
+    });
     openSettingsDetail("optionsSection", "再生設定");
+    el.settingsTabContainer?.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
   let activeSettingsDetail = null;
@@ -1663,6 +1657,10 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   function activateNavigationTab(tab, swipeDirection = 0) {
     if (!tab) return;
+    if (el.settingsTabContainer?.style.display === "block") {
+      el.settingsTabContainer.style.display = "none";
+      resetSettingsNavigation();
+    }
     navigationTabs.forEach(item => item.classList.remove("active"));
     tab.classList.add("active");
     const target = tab.dataset.target;
@@ -1701,6 +1699,15 @@ function updateSpatialAudioFromClock(isPlaying) {
   navigationTabs.forEach(tab => {
     tab.addEventListener("click", () => activateNavigationTab(tab));
   });
+
+  const btnCloseSettingsPage = document.getElementById("btnCloseSettingsPage");
+  if (btnCloseSettingsPage) {
+    btnCloseSettingsPage.addEventListener("click", () => {
+      const returnTab = navigationTabs.find(tab => tab.dataset.target === settingsReturnTarget) ||
+        navigationTabs.find(tab => tab.dataset.target === "home");
+      if (returnTab) activateNavigationTab(returnTab);
+    });
+  }
 
   const navigationSwipeRoot = document.getElementById("shell") || document.querySelector(".shell");
   let navigationTouchStart = null;

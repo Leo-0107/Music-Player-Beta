@@ -691,15 +691,16 @@ test("custom theme background is also applied to the sidebar surface", () => {
   assert.ok(styleSource.includes("background: var(--bg);"));
 });
 
-test("settings categories remain visible beside their content in the centered settings layer", () => {
+test("settings are displayed inline in the app instead of a centered black layer", () => {
   assert.ok(indexSource.includes('class="settingsBackButton settingsCategoryTitle settingsCategoryBackTitle" id="btnSettingsCategoryBack"'));
   assert.ok(indexSource.includes('class="settingsBackButton settingsCategoryTitle settingsCategoryBackTitle" id="btnMenuCategoryBack"'));
   const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
   assert.ok(indexSource.includes('class="settingsSidebar"'));
   assert.ok(indexSource.includes('class="settingsContent"'));
+  assert.ok(indexSource.includes('id="btnCloseSettingsPage"'));
   assert.ok(!styleSource.includes(".settingsCategoryView > div.settingsCategoryTitle { display: none !important; }"));
   assert.ok(styleSource.includes(".settingsCategoryView > .settingsBackButton.settingsCategoryTitle"));
-  assert.match(styleSource, /\.sidebar\.settingsPanel\s*\{[^}]*left:\s*50%[^}]*width:\s*min\(1240px/);
+  assert.doesNotMatch(styleSource, /\.sidebar\.settingsPanel/);
   assert.match(styleSource, /\.settingsHome\s*\{[^}]*grid-template-columns:\s*minmax\(205px,\s*250px\)\s+minmax\(0,\s*1fr\)/);
 });
 
@@ -739,20 +740,20 @@ test("the menu contains only user and settings actions and reset controls live i
   assert.ok(indexSource.includes('id="btnResetSettings"'));
   assert.ok(!indexSource.includes('id="btnSettingsResetSettings"'));
   assert.ok(!indexSource.includes('data-target="settings"'));
-  assert.match(uiSource, /function openSettingsFromMenu\(\)[\s\S]*?classList\.add\("open", "settingsPanel"\)/);
+  assert.match(uiSource, /function openSettingsFromMenu\(\)[\s\S]*?settingsTabContainer\.style\.display = "block"/);
+  assert.doesNotMatch(uiSource, /classList\.add\("open", "settingsPanel"\)/);
   assert.ok(uiSource.includes("プロフィール機能は今後追加予定です。"));
 });
 
-test("settings controls are moved into the foreground sidebar before they are rendered", () => {
+test("settings container stays in the app shell and is not moved into the menu drawer", () => {
   const start = uiSource.indexOf("function renderSettingsStructure()");
   const end = uiSource.indexOf("\n  function openUserProfile", start);
   assert.ok(start >= 0 && end > start);
   const renderSource = uiSource.slice(start, end);
-  const movePanel = renderSource.indexOf("sidebarBody.appendChild(el.settingsTabContainer)");
-  const moveSections = renderSource.indexOf("settingsSectionHost.appendChild(section)");
-  assert.ok(movePanel >= 0 && moveSections > movePanel);
-  assert.match(renderSource, /el\.sidebar\?\.querySelector\("\.sideBody"\)/);
-  assert.match(styleSource, /\.sidebar\.settingsPanel \.sideBody\s*\{[^}]*display:\s*flex/);
+  assert.equal(renderSource.includes("sidebarBody.appendChild(el.settingsTabContainer)"), false);
+  assert.ok(renderSource.includes("settingsSectionHost.appendChild(section)"));
+  assert.match(indexSource, /id="playlistElements"[\s\S]*id="settingsTabContainer"/);
+  assert.match(uiSource, /el\.settingsTabContainer\?\.scrollIntoView\(\{ block: "start", behavior: "smooth" \}\)/);
 });
 
 test("mobile music data actions stack vertically at narrow widths", () => {
@@ -804,7 +805,7 @@ test("settings detail resets to its first screen when leaving settings or openin
   assert.match(uiSource.slice(resetStart, resetEnd), /settingsCategoryHome\.hidden = false/);
   assert.match(uiSource, /function closeSidebar\(\)[\s\S]*?resetSettingsNavigation\(\)/);
   assert.match(uiSource.slice(openSettingsStart, openSettingsEnd), /closeSidebar\(\)[\s\S]*?settingsTabContainer\.style\.display = "block"[\s\S]*?openSettingsDetail\("optionsSection", "再生設定"\)/);
-  assert.doesNotMatch(uiSource.slice(navigationStart, navigationEnd), /settingsTabContainer/);
+  assert.match(uiSource.slice(navigationStart, navigationEnd), /settingsTabContainer\.style\.display = "none"[\s\S]*?resetSettingsNavigation\(\)/);
 });
 
 test("range progress fill follows the value and speaker volume controls are long enough", () => {
@@ -5248,7 +5249,7 @@ test("left-right pan offsets remain effective in 4D, 8D, and 16D orbit modes", (
 });
 
 
-test("menu profile opens a placeholder and settings opens the centered settings layer", () => {
+test("menu profile opens a placeholder and settings switches to the inline settings page", () => {
   const profileStart = uiSource.indexOf("function openUserProfile()");
   const profileEnd = uiSource.indexOf("\n  function openSettingsFromMenu", profileStart);
   assert.ok(profileStart >= 0 && profileEnd > profileStart);
@@ -5261,9 +5262,10 @@ test("menu profile opens a placeholder and settings opens the centered settings 
   assert.ok(settingsStart >= 0 && settingsEnd > settingsStart);
   const settingsSource = uiSource.slice(settingsStart, settingsEnd);
   assert.match(settingsSource, /settingsTabContainer\.style\.display = "block"/);
-  assert.match(settingsSource, /mainMenuList\.style\.display = "none"/);
-  assert.match(settingsSource, /classList\.add\("open", "settingsPanel"\)/);
+  assert.match(settingsSource, /homeElements", "youtubeElements", "playlistElements/);
+  assert.doesNotMatch(settingsSource, /classList\.add\("open", "settingsPanel"\)/);
   assert.match(settingsSource, /openSettingsDetail\("optionsSection", "再生設定"\)/);
+  assert.match(settingsSource, /settingsTabContainer\?\.scrollIntoView/);
   const backStart = uiSource.indexOf("if (btnMenuCategoryBack) {");
   const backEnd = uiSource.indexOf("\n  if (btnSettingsCategoryBack)", backStart);
   assert.ok(backStart >= 0 && backEnd > backStart);
@@ -5528,7 +5530,7 @@ test("settings reorganization preserves playback, audio and visualization contro
   assert.match(uiSource, /const waveResetBtn = document\.getElementById\("btnWaveViewReset"\)/);
 });
 
-test("menu remains a drawer while settings opens as a centered responsive layer", () => {
+test("menu remains a drawer while settings uses the app page without a second layer", () => {
   const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
   const overlayRule = styleSource.match(/\.overlay\s*\{([^}]*)\}/);
   const overlayOpenRule = styleSource.match(/\.overlay\.open\s*\{([^}]*)\}/);
@@ -5545,8 +5547,7 @@ test("menu remains a drawer while settings opens as a centered responsive layer"
   assert.match(sidebarRule[1], /opacity:\s*0/);
   assert.match(sidebarOpenRule[1], /transform:\s*translateX\(0\)/);
   assert.match(sidebarOpenRule[1], /opacity:\s*1/);
-  assert.match(styleSource, /\.sidebar\.settingsPanel\s*\{[^}]*top:\s*50%[^}]*left:\s*50%[^}]*height:\s*min\(900px/);
-  assert.match(styleSource, /\.sidebar\.settingsPanel\.open\s*\{[^}]*transform:\s*translate\(-50%, -50%\)/);
+  assert.doesNotMatch(styleSource, /\.sidebar\.settingsPanel/);
   assert.match(styleSource, /@media \(max-width: 760px\)[\s\S]*?\.settingsHome\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\)/);
   assert.ok(!indexSource.includes('data-target="settings"'));
   assert.ok(uiSource.includes('userCard.addEventListener("click", openUserProfile)'));

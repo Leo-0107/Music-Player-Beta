@@ -960,31 +960,6 @@ input[type="range"]:disabled {
     opacity 0.22s ease,
     visibility 0s;
 }
-.sidebar.settingsPanel {
-  top: 50%;
-  right: auto;
-  bottom: auto;
-  left: 50%;
-  width: min(1240px, calc(100vw - 32px));
-  height: min(900px, calc(100dvh - 32px));
-  max-height: calc(100dvh - 32px);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  overflow: hidden;
-  transform: translate(-50%, calc(-50% + 12px));
-  transition:
-    transform 0.24s cubic-bezier(.2,.75,.25,1),
-    opacity 0.22s ease,
-    visibility 0s linear 0.24s;
-}
-.sidebar.settingsPanel.open {
-  transform: translate(-50%, -50%);
-  transition:
-    transform 0.24s cubic-bezier(.2,.75,.25,1),
-    opacity 0.22s ease,
-    visibility 0s;
-}
-
 .sidebarInner {
   display: flex;
   flex-direction: column;
@@ -2052,30 +2027,37 @@ body.theme-light #waveModeBtns .btn.active {
 }
 
 
-/* 設定レイヤー */
+/* 設定ページ */
 #settingsTabContainer {
   min-width: 0;
+  width: 100%;
+  height: auto;
 }
 .settingsHome {
   display: grid;
   grid-template-columns: minmax(205px, 250px) minmax(0, 1fr);
   gap: 0;
   width: 100%;
-  height: 100%;
   min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
 }
-#settingsTabContainer {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
+.settingsPageHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.settingsPageHeader strong {
+  font-size: 1.05rem;
 }
 .settingsSidebar {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  min-height: 0;
-  overflow: hidden;
+  min-height: 100%;
   padding: 14px;
   border-right: 1px solid var(--line);
 }
@@ -2084,23 +2066,15 @@ body.theme-light #waveModeBtns .btn.active {
   flex-direction: column;
   align-items: stretch;
   min-width: 0;
-  min-height: 0;
-  overflow: auto;
+  overflow: visible;
   padding: 20px;
 }
 .settingsCategoryView {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   min-width: 0;
-  min-height: 0;
 }
 .settingsCategoryView > .settingsCategoryTitle {
   flex: 0 0 auto;
-}
-@media (max-width: 760px) {
-  .settingsContent {
-    overflow: auto;
-    padding: 14px;
-  }
 }
 .settingsTitleRow {
   display: flex;
@@ -3730,18 +3704,6 @@ body.theme-light .navTab:not(:last-child) {
 
 .mainContent { touch-action: pan-y; }
 
-.sidebar.settingsPanel .sideBody {
-  display: flex;
-  min-height: 0;
-  overflow: hidden;
-  padding: 0;
-}
-.sidebar.settingsPanel #settingsTabContainer {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  height: auto;
-}
 .userProfilePlaceholder {
   grid-column: 1 / -1;
   display: flex;
@@ -3763,19 +3725,12 @@ body.theme-light .navTab:not(:last-child) {
   font-size: 1.05rem;
 }
 @media (max-width: 760px) {
-  .sidebar.settingsPanel {
-    width: calc(100vw - 16px);
-    height: calc(100dvh - 16px);
-    max-height: calc(100dvh - 16px);
-    border-radius: 18px;
-  }
   .settingsHome {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
   }
   .settingsSidebar {
     gap: 8px;
-    max-height: 37%;
     padding: 10px 12px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
@@ -3797,6 +3752,8 @@ body.theme-light .navTab:not(:last-child) {
     flex-direction: column;
     gap: 8px;
     overflow-y: auto;
+    max-height: min(34vh, 260px);
+    flex: 0 1 auto;
   }
   .settingsCategoryCard {
     min-height: 42px;
@@ -3804,6 +3761,7 @@ body.theme-light .navTab:not(:last-child) {
     font-size: .86rem;
   }
   .settingsContent {
+    overflow: visible;
     padding: 14px;
   }
 }
