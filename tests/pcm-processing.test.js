@@ -4469,6 +4469,8 @@ test("enabling multiple output retries a stale default block but preserves an ex
     const sandbox = {
       state,
       isMultipleOutputEnabled() { return false; },
+      async enumerateAudioOutputs() { return []; },
+      getBluetoothOutputState() { return { connected: false }; },
       resetTrackLoudnessNormalization() {},
       syncExternalOutputSafety() {},
       saveState() {},
