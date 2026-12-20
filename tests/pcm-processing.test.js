@@ -786,8 +786,10 @@ test("range progress fill follows the value and speaker volume controls are long
   const sandbox = {};
   vm.runInNewContext(uiSource.slice(start, end) + "\nthis.update = updateRangeProgressVisual;", sandbox);
   const properties = {};
+  let vertical = false;
   const range = {
     type: "range", id: "progress", min: "0", max: "100", value: "35",
+    classList: { contains() { return vertical; } },
     style: { setProperty(name, value) { properties[name] = value; } }
   };
   sandbox.update(range);
@@ -798,9 +800,17 @@ test("range progress fill follows the value and speaker volume controls are long
   range.id = "miniProgress";
   sandbox.update(range);
   assert.equal(properties["--range-progress"], "100%", "mini-player progress keeps its separate thumb-aligned rendering");
-  assert.match(styleSource, /input\[type="range"\]::-webkit-slider-runnable-track[\s\S]*?linear-gradient\(/);
-  assert.match(styleSource, /\.channelSlider\s*\{[^}]*height:\s*clamp\(180px,\s*32vh,\s*240px\)/);
-  assert.match(styleSource, /\.channelSlider::-webkit-slider-runnable-track\s*\{[^}]*to top/s);
+  delete properties["--range-progress"];
+  vertical = true;
+  range.id = "speakerVolume";
+  sandbox.update(range);
+  assert.equal(properties["--range-progress"], undefined, "vertical sliders do not use horizontal progress fill");
+  assert.match(styleSource, /input\[type="range"\]:not\(\.vSlider\):not\(\.channelSlider\)::-webkit-slider-runnable-track[\s\S]*?linear-gradient\(/);
+  assert.match(styleSource, /\.vTrack\s*\{[^}]*height:\s*180px/);
+  assert.match(styleSource, /\.vSlider\s*\{[^}]*height:\s*180px/);
+  assert.match(styleSource, /\.channelSlider\s*\{[^}]*height:\s*clamp\(200px,\s*36vh,\s*280px\)/);
+  assert.match(styleSource, /\.channelSlider::-webkit-slider-runnable-track\s*\{[^}]*height:\s*100%[^}]*background:\s*var\(--panel3\)/s);
+  assert.doesNotMatch(styleSource, /\.vSlider::-webkit-slider-runnable-track\s*\{[^}]*linear-gradient/);
   assert.ok(uiSource.includes("updateRangeProgressVisual(el.progress)"));
 });
 
@@ -6198,7 +6208,7 @@ test("playback speed slider centers 1x and range controls share consistent styli
   assert.equal((0.1 + 1.9) / 2, 1);
   assert.match(uiSource, /Math\.min\(1\.9, Math\.max\(0\.1, currentRate\)\)/);
   assert.ok(styleSource.includes("/* 共通レンジスライダー：設定・音量・調整バーの寸法と描画を統一 */"));
-  assert.ok(styleSource.includes('input[type="range"]::-webkit-slider-runnable-track'));
+  assert.ok(styleSource.includes('input[type="range"]:not(.vSlider):not(.channelSlider)::-webkit-slider-runnable-track'));
   assert.ok(styleSource.includes('input[type="range"]::-moz-range-thumb'));
   assert.ok(styleSource.includes("height: 16px;"));
 });

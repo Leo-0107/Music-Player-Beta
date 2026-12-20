@@ -53,7 +53,8 @@
   }
 
   function updateRangeProgressVisual(input) {
-    if (!input || input.type !== "range" || input.id === "miniProgress") return;
+    if (!input || input.type !== "range" || input.id === "miniProgress" ||
+        input.classList?.contains("vSlider") || input.classList?.contains("channelSlider")) return;
     const min = input.min === "" ? 0 : Number(input.min);
     const max = input.max === "" ? 100 : Number(input.max);
     if (!Number.isFinite(min) || !Number.isFinite(max)) return;
