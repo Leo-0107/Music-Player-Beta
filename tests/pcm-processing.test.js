@@ -713,8 +713,9 @@ test("2D spectrum and stereo peak meters retain their original rainbow colours",
   assert.ok(!uiSource.includes('const accentColor = document.body.style.getPropertyValue("--accent")'));
 });
 
-test("settings categories display their selected title and menu profile has a back path", () => {
-  assert.ok(uiSource.includes("settingsCategoryTitle.textContent = category.title"));
+test("settings navigation opens each selected section directly and menu profile has a back path", () => {
+  assert.ok(uiSource.includes("card.dataset.settingsSection = sectionId"));
+  assert.ok(uiSource.includes('card.addEventListener("click", () => openSettingsDetail(sectionId, title))'));
   assert.ok(uiSource.includes('btnSettingsCategoryBack.textContent = "← " + title'));
   assert.ok(uiSource.includes('btnMenuCategoryBack.textContent = "← メニュー"'));
   assert.ok(uiSource.includes('activeMenuCategoryTitle = "ユーザー"'));
@@ -743,7 +744,7 @@ test("mobile music data actions stack vertically at narrow widths", () => {
 
 test("settings detail header uses the selected operation title", () => {
   const start = uiSource.indexOf("function openSettingsDetail(secId, title)");
-  const end = uiSource.indexOf("function showSettingsCategory", start);
+  const end = uiSource.indexOf("\n  renderSettingsStructure();", start);
   const detailSource = uiSource.slice(start, end);
   assert.ok(detailSource.includes('btnSettingsCategoryBack.textContent = "← " + title'));
   assert.equal(detailSource.includes('btnSettingsCategoryBack.textContent = "← " + activeSettingsCategoryTitle'), false);
@@ -766,7 +767,7 @@ test("settings detail uses the category view's back header and returns to the se
   assert.ok(uiSource.includes('btnSettingsCategoryBack.hidden = true'));
   assert.ok(uiSource.includes("settingsCategoryView.appendChild(target)"));
   assert.ok(uiSource.includes("if (settingsCategoryTitle) settingsCategoryTitle.hidden = true;"));
-  assert.ok(uiSource.includes("if (settingsCategoryTitle) settingsCategoryTitle.hidden = false;"));
+  assert.match(uiSource, /settingsCategoryTitle\.hidden = false/);
 });
 
 test("settings detail resets to its first screen when leaving settings or opening a menu section", () => {
@@ -782,7 +783,7 @@ test("settings detail resets to its first screen when leaving settings or openin
   assert.match(uiSource.slice(resetStart, resetEnd), /restoreSettingsDetail\(\)/);
   assert.match(uiSource.slice(resetStart, resetEnd), /settingsCategoryHome\.hidden = false/);
   assert.match(uiSource, /function closeSidebar\(\)[\s\S]*?resetSettingsNavigation\(\)/);
-  assert.match(uiSource.slice(openSettingsStart, openSettingsEnd), /closeSidebar\(\)[\s\S]*?settingsTabContainer\.style\.display = "block"[\s\S]*?showSettingsCategory\("playback"\)/);
+  assert.match(uiSource.slice(openSettingsStart, openSettingsEnd), /closeSidebar\(\)[\s\S]*?settingsTabContainer\.style\.display = "block"[\s\S]*?openSettingsDetail\("optionsSection", "再生設定"\)/);
   assert.doesNotMatch(uiSource.slice(navigationStart, navigationEnd), /settingsTabContainer/);
 });
 
@@ -835,7 +836,6 @@ test("settings icons retain full colour and bottom navigation uses frosted glass
 test("navigation and settings interactions include subtle motion with reduced-motion support", () => {
   const cssSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
   assert.ok(uiSource.includes("animateUiEntry(activePanel)"));
-  assert.ok(uiSource.includes("animateUiEntry(settingsCategoryView)"));
   assert.ok(uiSource.includes("animateUiEntry(menuCategoryView)"));
   assert.ok(cssSource.includes("@keyframes navTabTap"));
   assert.ok(cssSource.includes("@keyframes uiEnter"));
@@ -5243,7 +5243,7 @@ test("menu profile opens a placeholder and settings opens the centered settings 
   assert.match(settingsSource, /settingsTabContainer\.style\.display = "block"/);
   assert.match(settingsSource, /mainMenuList\.style\.display = "none"/);
   assert.match(settingsSource, /classList\.add\("open", "settingsPanel"\)/);
-  assert.match(settingsSource, /showSettingsCategory\("playback"\)/);
+  assert.match(settingsSource, /openSettingsDetail\("optionsSection", "再生設定"\)/);
   const backStart = uiSource.indexOf("if (btnMenuCategoryBack) {");
   const backEnd = uiSource.indexOf("\n  if (btnSettingsCategoryBack)", backStart);
   assert.ok(backStart >= 0 && backEnd > backStart);
@@ -5300,11 +5300,12 @@ test("speaker output switches share the settings toggle layout", () => {
 });
 
 
-test("settings search covers category names, setting descriptions, and displays global results", () => {
+test("settings search filters the direct-navigation items by category, name, and description", () => {
   assert.match(uiSource, /function applySettingsSearch\(rawQuery\)/);
-  assert.match(uiSource, /category\.items\.forEach\(\(\[sectionId, icon, title, description = ""\]\)/);
-  assert.match(uiSource, /categoryMatches \|\| searchable\.includes\(query\)/);
-  assert.match(uiSource, /settingsSearchResultCard/);
+  assert.match(uiSource, /card\.dataset\.search\.includes\(query\)/);
+  assert.match(uiSource, /\[category\.title, title, description, sectionId\]/);
+  assert.match(uiSource, /card\.addEventListener\("click", \(\) => openSettingsDetail\(sectionId, title\)\)/);
+  assert.doesNotMatch(uiSource, /settingsSearchResultCard/);
   assert.match(uiSource, /一致する設定項目がありません/);
 });
 
@@ -5537,17 +5538,17 @@ test("menu remains a drawer while settings opens as a centered responsive layer"
 
 
 
-test("settings second-level detail is rendered in the same category layer without a bottom-sheet transition", () => {
+test("selecting a settings item opens its controls in the right pane without an extra list step", () => {
   const start = uiSource.indexOf("function openSettingsDetail(secId, title)");
-  const end = uiSource.indexOf("function showSettingsCategory", start);
+  const end = uiSource.indexOf("\n  renderSettingsStructure();", start);
   assert.ok(start >= 0 && end > start);
   const openSource = uiSource.slice(start, end);
   assert.ok(openSource.includes("settingsCategoryView.appendChild(target)"));
   assert.ok(openSource.includes('target.classList.add("active", "settingsInlineDetail")'));
   assert.equal(openSource.includes("settingsDetailOverlay"), false);
   assert.equal(openSource.includes("animateUiEntry"), false);
-  assert.ok(uiSource.includes("settingsCategoryCards.hidden = true"));
-  assert.ok(uiSource.includes("settingsCategoryCards.hidden = false"));
+  assert.ok(uiSource.includes('card.addEventListener("click", () => openSettingsDetail(sectionId, title))'));
+  assert.equal(indexSource.includes('id="settingsCategoryCards"'), false);
   assert.equal(indexSource.includes("settingsDetailOverlay"), false);
   assert.ok(indexSource.includes('id="eqPresetRow"'));
   assert.ok(indexSource.includes('id="eqBands"'));

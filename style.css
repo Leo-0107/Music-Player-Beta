@@ -2793,7 +2793,24 @@ body:not(.theme-light) .pill:hover {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  gap: 6px;
+  gap: 8px;
+}
+.settingsNavGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.settingsNavGroup:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.settingsNavGroupTitle {
+  padding: 2px 6px;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 700;
 }
 .settingsCategoryHome[hidden],
 .settingsCategoryView[hidden] {
@@ -2801,7 +2818,7 @@ body:not(.theme-light) .pill:hover {
 }
 .settingsCategoryCard {
   width: 100%;
-  min-height: 48px;
+  min-height: 42px;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -2817,6 +2834,13 @@ body:not(.theme-light) .pill:hover {
 .settingsCategoryCard.active {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+}
+.settingsSectionNav {
+  justify-content: flex-start;
+  border-radius: 12px;
+}
+.settingsSectionNav .settingsCardText {
+  min-width: 0;
 }
 #menuCategoryTitle {
   display: none;
@@ -3745,9 +3769,9 @@ body.theme-light .navTab:not(:last-child) {
     width: 100%;
   }
   .settingsCategoryHome {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
     overflow-y: auto;
   }
   .settingsCategoryCard {

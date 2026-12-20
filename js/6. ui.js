@@ -1332,7 +1332,6 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   const settingsCategoryHome = document.getElementById("settingsCategoryHome");
   const settingsCategoryView = document.getElementById("settingsCategoryView");
-  const settingsCategoryCards = document.getElementById("settingsCategoryCards");
   const settingsCategoryTitle = document.getElementById("settingsCategoryTitle");
   const btnSettingsCategoryBack = document.getElementById("btnSettingsCategoryBack");
   const settingsSearchClearButton = document.getElementById("settingsSearchClear");
@@ -1354,65 +1353,28 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   function applySettingsSearch(rawQuery) {
     updateSettingsSearchClearButton();
-    if (!settingsCategoryHome || !settingsCategoryView || !settingsCategoryCards) return;
+    if (!settingsCategoryHome || !settingsCategoryView) return;
     const query = String(rawQuery || "").trim().toLocaleLowerCase("ja");
     restoreSettingsDetail();
-    if (!query) {
-      settingsCategoryView.hidden = false;
-      settingsCategoryHome.hidden = false;
-      if (settingsCategoryTitle) {
-        settingsCategoryTitle.textContent = "左側から設定項目を選択してください";
-        settingsCategoryTitle.hidden = false;
-      }
-      settingsCategoryCards.innerHTML = "";
-      settingsCategoryCards.hidden = false;
-      if (btnSettingsCategoryBack) btnSettingsCategoryBack.hidden = true;
-      settingsCategoryHome.querySelectorAll(".settingsCategoryCard").forEach(card => card.classList.remove("active"));
-      return;
-    }
-    const results = [];
-    Object.entries(SETTINGS_CATEGORIES).forEach(([key, category]) => {
-      const categoryMatches = String(category.title || "").toLocaleLowerCase("ja").includes(query);
-      category.items.forEach(([sectionId, icon, title, description = ""]) => {
-        const searchable = [category.title, title, description, sectionId, key].join(" ").toLocaleLowerCase("ja");
-        if (categoryMatches || searchable.includes(query)) results.push({ sectionId, icon, title, description, categoryTitle: category.title });
+    let resultCount = 0;
+    settingsCategoryHome.querySelectorAll(".settingsNavGroup").forEach(group => {
+      let groupResultCount = 0;
+      group.querySelectorAll(".settingsSectionNav").forEach(card => {
+        const matches = !query || card.dataset.search.includes(query);
+        card.hidden = !matches;
+        if (matches) groupResultCount += 1;
       });
+      group.hidden = groupResultCount === 0;
+      resultCount += groupResultCount;
     });
-    settingsCategoryHome.hidden = false;
     settingsCategoryView.hidden = false;
     if (settingsCategoryTitle) {
-      settingsCategoryTitle.textContent = "検索結果（" + results.length + "件）";
+      settingsCategoryTitle.textContent = query
+        ? (resultCount ? "検索結果を左側から選択してください" : "一致する設定項目がありません")
+        : "左側から設定項目を選択してください";
       settingsCategoryTitle.hidden = false;
     }
-    settingsCategoryHome.querySelectorAll(".settingsCategoryCard").forEach(card => card.classList.remove("active"));
-    if (btnSettingsCategoryBack) {
-      btnSettingsCategoryBack.hidden = false;
-      btnSettingsCategoryBack.textContent = "← 設定";
-    }
-    settingsCategoryCards.hidden = false;
-    settingsCategoryCards.innerHTML = "";
-    if (!results.length) {
-      const empty = document.createElement("div");
-      empty.className = "settingsSearchEmpty";
-      empty.textContent = "一致する設定項目がありません";
-      settingsCategoryCards.appendChild(empty);
-      return;
-    }
-    results.forEach(result => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "settingsCard settingsSearchResultCard";
-      card.innerHTML = `
-        <span class="settingsIcon">${result.icon}</span>
-        <span class="settingsCardText">
-          <strong>${result.title}</strong>
-          <small>${result.categoryTitle} ・ ${result.description}</small>
-        </span>
-        <span class="settingsArrow">›</span>
-      `;
-      card.addEventListener("click", () => openSettingsDetail(result.sectionId, result.title));
-      settingsCategoryCards.appendChild(card);
-    });
+    if (btnSettingsCategoryBack) btnSettingsCategoryBack.hidden = true;
   }
 
   const menuCategoryHome = document.getElementById("menuCategoryHome");
@@ -1424,17 +1386,29 @@ function updateSpatialAudioFromClock(isPlaying) {
   function renderSettingsStructure() {
     if (settingsCategoryHome) {
       settingsCategoryHome.innerHTML = "";
-      Object.entries(SETTINGS_CATEGORIES).forEach(([key, category]) => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "settingsCategoryCard";
-        card.dataset.settingsCategory = key;
-        card.innerHTML = `
-          <span class="settingsIcon">${category.icon}</span>
-          <span class="settingsCardText"><strong>${category.title}</strong></span>
-          <span class="settingsArrow">›</span>
-        `;
-        settingsCategoryHome.appendChild(card);
+      Object.entries(SETTINGS_CATEGORIES).forEach(([, category]) => {
+        const group = document.createElement("div");
+        group.className = "settingsNavGroup";
+        const groupTitle = document.createElement("div");
+        groupTitle.className = "settingsNavGroupTitle";
+        groupTitle.textContent = category.title;
+        group.appendChild(groupTitle);
+        category.items.forEach(([sectionId, icon, title, description = ""]) => {
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "settingsCategoryCard settingsSectionNav";
+          card.dataset.settingsSection = sectionId;
+          card.setAttribute("aria-current", "false");
+          card.dataset.search = [category.title, title, description, sectionId]
+            .join(" ").toLocaleLowerCase("ja");
+          card.innerHTML = `
+            <span class="settingsIcon">${icon}</span>
+            <span class="settingsCardText"><strong>${title}</strong></span>
+          `;
+          card.addEventListener("click", () => openSettingsDetail(sectionId, title));
+          group.appendChild(card);
+        });
+        settingsCategoryHome.appendChild(group);
       });
     }
 
@@ -1492,7 +1466,7 @@ function updateSpatialAudioFromClock(isPlaying) {
     if (el.overlay) el.overlay.classList.add("open");
     document.body.classList.add("menu-open");
     if (el.sideTitle) el.sideTitle.textContent = "設定";
-    showSettingsCategory("playback");
+    openSettingsDetail("optionsSection", "再生設定");
   }
 
   let activeSettingsDetail = null;
@@ -1503,11 +1477,17 @@ function updateSpatialAudioFromClock(isPlaying) {
     target.classList.remove("active", "settingsInlineDetail");
     if (parent) parent.insertBefore(target, nextSibling && nextSibling.parentNode === parent ? nextSibling : null);
     activeSettingsDetail = null;
-    if (settingsCategoryTitle) settingsCategoryTitle.hidden = false;
-    if (settingsCategoryCards) settingsCategoryCards.hidden = false;
-    if (btnSettingsCategoryBack) {
-      btnSettingsCategoryBack.hidden = true;
+    if (settingsCategoryTitle) {
+      settingsCategoryTitle.textContent = String(el.settingsSearch?.value || "").trim()
+        ? "検索結果を左側から選択してください"
+        : "左側から設定項目を選択してください";
+      settingsCategoryTitle.hidden = false;
     }
+    if (btnSettingsCategoryBack) btnSettingsCategoryBack.hidden = true;
+    settingsCategoryHome?.querySelectorAll(".settingsSectionNav").forEach(card => {
+      card.classList.remove("active");
+      card.setAttribute("aria-current", "false");
+    });
   }
 
   function resetSettingsNavigation() {
@@ -1516,21 +1496,24 @@ function updateSpatialAudioFromClock(isPlaying) {
     if (settingsCategoryHome) settingsCategoryHome.hidden = false;
     if (el.settingsSearch) el.settingsSearch.value = "";
     updateSettingsSearchClearButton();
+    settingsCategoryHome?.querySelectorAll(".settingsNavGroup").forEach(group => {
+      group.hidden = false;
+      group.querySelectorAll(".settingsSectionNav").forEach(card => { card.hidden = false; });
+    });
     if (settingsCategoryTitle) {
       settingsCategoryTitle.textContent = "左側から設定項目を選択してください";
       settingsCategoryTitle.hidden = false;
     }
     if (btnSettingsCategoryBack) btnSettingsCategoryBack.hidden = true;
-    if (settingsCategoryCards) {
-      settingsCategoryCards.innerHTML = "";
-      settingsCategoryCards.hidden = false;
-    }
-    settingsCategoryHome?.querySelectorAll(".settingsCategoryCard").forEach(card => card.classList.remove("active"));
+    settingsCategoryHome?.querySelectorAll(".settingsSectionNav").forEach(card => {
+      card.classList.remove("active");
+      card.setAttribute("aria-current", "false");
+    });
   }
 
   function openSettingsDetail(secId, title) {
     const target = document.getElementById(secId);
-    if (!target || !settingsCategoryView || !settingsCategoryCards) return;
+    if (!target || !settingsCategoryView) return;
 
     restoreSettingsDetail();
     activeSettingsDetail = {
@@ -1539,54 +1522,22 @@ function updateSpatialAudioFromClock(isPlaying) {
       nextSibling: target.nextSibling
     };
     document.querySelectorAll(".panelSection").forEach(p => p.classList.remove("active"));
-    settingsCategoryCards.hidden = true;
     if (settingsCategoryTitle) settingsCategoryTitle.hidden = true;
     if (btnSettingsCategoryBack) {
       btnSettingsCategoryBack.hidden = false;
       btnSettingsCategoryBack.textContent = "← " + title;
     }
+    settingsCategoryHome?.querySelectorAll(".settingsSectionNav").forEach(card => {
+      const active = card.dataset.settingsSection === secId;
+      card.classList.toggle("active", active);
+      card.setAttribute("aria-current", active ? "page" : "false");
+    });
     target.classList.add("active", "settingsInlineDetail");
     settingsCategoryView.appendChild(target);
     settingsCategoryView.scrollTop = 0;
   }
 
-  function showSettingsCategory(key) {
-    const category = SETTINGS_CATEGORIES[key];
-    if (!category || !settingsCategoryHome || !settingsCategoryView || !settingsCategoryCards) return;
-
-    restoreSettingsDetail();
-    settingsCategoryHome.hidden = false;
-    settingsCategoryView.hidden = false;
-    settingsCategoryTitle.textContent = category.title;
-    if (btnSettingsCategoryBack) btnSettingsCategoryBack.hidden = true;
-    settingsCategoryHome.querySelectorAll(".settingsCategoryCard").forEach(card => {
-      card.classList.toggle("active", card.dataset.settingsCategory === key);
-    });
-    animateUiEntry(settingsCategoryView);
-    if (el.settingsSearch) el.settingsSearch.value = "";
-    updateSettingsSearchClearButton();
-
-    settingsCategoryCards.innerHTML = "";
-    category.items.forEach(([secId, icon, title, description = ""]) => {
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "settingsCard";
-      card.dataset.settingsSection = secId;
-      card.innerHTML = `
-        <span class="settingsIcon">${icon}</span>
-        <span class="settingsCardText"><strong>${title}</strong><small>${description}</small></span>
-        <span class="settingsArrow">›</span>
-      `;
-      card.addEventListener("click", () => openSettingsDetail(secId, title));
-      settingsCategoryCards.appendChild(card);
-    });
-  }
-
   renderSettingsStructure();
-
-  document.querySelectorAll("[data-settings-category]").forEach(card => {
-    card.addEventListener("click", () => showSettingsCategory(card.dataset.settingsCategory));
-  });
 
   if (btnMenuCategoryBack) {
     btnMenuCategoryBack.addEventListener("click", () => {
