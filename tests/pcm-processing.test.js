@@ -364,24 +364,18 @@ test("Build implementation commit and main source base commit are separately rep
   assert.match(indexSource, /previousBuildId !== BUILD_SOURCE_BASE_COMMIT_ID/);
 });
 
-test("clipping protection UI is labeled as noise prevention without promising a True Peak ceiling", () => {
+test("clipping protection uses a concise audio-clipping prevention label", () => {
   assert.match(indexSource, /<strong>音割れ防止<\/strong>/);
-  assert.match(indexSource, /True Peakの絶対上限を保証する機能ではありません/);
-  assert.match(outputSource, /el\.btnClippingProtection\.textContent = state\.clippingProtection \? "ON" : "OFF"/);
+  assert.match(outputSource, /el\.btnClippingProtection\.checked = !!state\.clippingProtection/);
 });
 
-test("audio ON/OFF settings put labels before right-aligned switch controls", () => {
-  const actionToggleIds = ["btnCrossfade", "btnSilenceSkip", "btnClippingProtection", "btnMicMonitor", "multipleOutputToggle"];
-  for (const id of actionToggleIds) {
-    const rowStart = indexSource.lastIndexOf('class="settingToggleActionRow', indexSource.indexOf(`id="${id}"`));
-    const rowEnd = indexSource.indexOf("</div>", indexSource.indexOf(`id="${id}"`));
-    assert.ok(rowStart >= 0 && rowEnd > rowStart, `${id} must be inside a toggle action row`);
-    const row = indexSource.slice(rowStart, rowEnd);
-    assert.ok(row.indexOf("<strong>") < row.indexOf(`id="${id}"`), `${id} label must precede its control`);
-    assert.match(row, new RegExp(`id="${id}"[^>]*role="switch"`));
-  }
-
-  const checkboxIds = ["resumePosition", "autoDelayEnabled", "normalizeTrackVolume", "integratedLufsEnabled", "truePeakLimiterEnabled"];
+test("settings ON/OFF controls use the same right-side switch layout", () => {
+  const checkboxIds = [
+    "btnCrossfade", "btnSilenceSkip", "resumePosition", "btnClippingProtection",
+    "btnMicMonitor", "autoDelayEnabled", "multipleOutputToggle", "normalizeTrackVolume",
+    "integratedLufsEnabled", "truePeakLimiterEnabled", "visualizerLowPerformance",
+    "visualizerShowFps", "visualizerShowLoad"
+  ];
   for (const id of checkboxIds) {
     const inputIndex = indexSource.indexOf(`id="${id}"`);
     const labelStart = indexSource.lastIndexOf('<label class="settingCheckRow settingToggleRow', inputIndex);
@@ -391,6 +385,51 @@ test("audio ON/OFF settings put labels before right-aligned switch controls", ()
     assert.ok(row.indexOf("<span") < row.indexOf(`id="${id}"`), `${id} label must precede its control`);
     assert.match(row, new RegExp(`id="${id}"[^>]*role="switch"`));
   }
+  assert.match(outputSource, /className = "settingCheckRow settingToggleRow additionalOutputSpeakerNameRow"/);
+  assert.match(outputSource, /const mainToggle = document\.createElement\("input"\)/);
+  assert.match(outputSource, /const toggle = document\.createElement\("input"\)/);
+  assert.match(uiSource, /toast\(state\.crossfade\s*\?\s*"曲の切り替え時に前後の曲を重ねて再生します。"\s*:\s*"クロスフェードをOFFにしました"\)/);
+});
+
+test("YouTube playback control reflects the selected video's actual play state", () => {
+  const start = youtubeSource.indexOf("  const originalUpdatePlayPauseUI = updatePlayPauseUI;");
+  const end = youtubeSource.indexOf("\n  const originalPrevTrack = prevTrack;", start);
+  assert.ok(start >= 0 && end > start, "YouTube playback-state override must exist");
+  const source = youtubeSource.slice(start, end);
+
+  const makeButton = () => ({
+    textContent: "",
+    active: null,
+    classList: { toggle(name, value) { if (name === "playing") this.active = value; } }
+  });
+  const buttons = { btnPlay: makeButton(), miniPlay: makeButton() };
+  let loadedVideoId = "previous-video";
+  const sandbox = {
+    updatePlayPauseUI() {},
+    currentYoutubeItem: { id: "selected-video" },
+    state: { currentSong: { mediaType: "youtube", youtubeId: "selected-video", name: "yt:selected-video" } },
+    isYoutubeSong(song) { return song?.mediaType === "youtube"; },
+    window: { YT: { PlayerState: { PLAYING: 1 } } },
+    youtubePlayer: {
+      getVideoData() { return { video_id: loadedVideoId }; },
+      getPlayerState() { return 1; }
+    },
+    el: buttons,
+    updateYoutubeMiniPlayer() {},
+    updateYoutubePlaybackControls() {},
+    navigator: { mediaSession: {} },
+    document: { getElementById() { return null; } }
+  };
+  vm.runInNewContext(source + "\nthis.syncPlayPauseUI = updatePlayPauseUI;", sandbox);
+
+  sandbox.syncPlayPauseUI();
+  assert.equal(buttons.btnPlay.textContent, "▶ 再生");
+  assert.equal(sandbox.navigator.mediaSession.playbackState, "paused");
+
+  loadedVideoId = "selected-video";
+  sandbox.syncPlayPauseUI();
+  assert.equal(buttons.btnPlay.textContent, "❚❚ 一時停止");
+  assert.equal(sandbox.navigator.mediaSession.playbackState, "playing");
 });
 
 test("manual audio diagnostic capture stores a snapshot without reporting an error", () => {
@@ -4039,11 +4078,7 @@ test("clipping protection toggles the main output through the limiter without di
 
   let saveCount = 0;
   const ui = {
-    textContent: "",
-    active: null,
     checked: null,
-    setAttribute(name, value) { if (name === "aria-checked") ui.checked = value; },
-    classList: { toggle(name, value) { if (name === "active") ui.active = value; } }
   };
   const sandbox = {
     state: { clippingProtection: false },
@@ -4070,9 +4105,7 @@ test("clipping protection toggles the main output through the limiter without di
   assert.equal(limiterNode.connections.has(truePeakLimiterNode), true);
   assert.equal(truePeakLimiterNode.connections.has(outputSplitter), true);
   assert.equal(truePeakLimiterNode.connections.has(analyser), true);
-  assert.equal(ui.textContent, "ON");
-  assert.equal(ui.active, true);
-  assert.equal(ui.checked, "true");
+  assert.equal(ui.checked, true);
 
   sandbox.setClippingProtection(false);
   assert.equal(channelMerger.connections.has(limiterNode), false);
@@ -4080,9 +4113,7 @@ test("clipping protection toggles the main output through the limiter without di
   assert.equal(channelMerger.connections.has(outputSplitter), false);
   assert.equal(channelMerger.connections.has(analyser), false);
   assert.equal(limiterNode.connections.has(truePeakLimiterNode), false);
-  assert.equal(ui.textContent, "OFF");
-  assert.equal(ui.active, false);
-  assert.equal(ui.checked, "false");
+  assert.equal(ui.checked, false);
 
   sandbox.setClippingProtection(true);
   sandbox.setClippingProtection(true);
@@ -4485,7 +4516,7 @@ test("multiple speaker output is opt-in and defaults to OFF", () => {
   assert.match(outputSource, /複数出力OFFは、列挙できない端末でもOS既定出力へ戻す明示的な選択/);
   assert.match(outputSource, /setMainOutputDevice\("", \{ failClosed: false \}\)/);
   assert.match(outputSource, /const isMain = state\.speakerSettings\?\.outputRoutingBlocked !== true/);
-  assert.match(indexSource, /id="multipleOutputToggle"[^>]*role="switch"[^>]*>OFF/);
+  assert.match(indexSource, /id="multipleOutputToggle" type="checkbox" role="switch"/);
   assert.ok(outputSource.includes('const normalized = isMultipleOutputEnabled() ? requestedId : ""'));
   assert.match(outputSource, /複数出力ONで使用/);
 });
@@ -5242,12 +5273,12 @@ test("visualizer FPS uses rendered frame intervals and updates the label every t
   assert.match(uiSource, /now - visualizerDisplayUpdateAt >= 2000/);
   assert.match(uiSource, /visualizerFrameTime = visualizerFrameTime \* 0\.8 \+ renderedFrameDeltaMs \* 0\.2/);
 });
-test("speaker output action buttons have a responsive gap and clear ON/OFF states", () => {
+test("speaker output switches share the settings toggle layout", () => {
   const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
-  assert.match(styleSource, /\.settingToggleActionRow,.settingToggleRow\{display:flex;align-items:center;justify-content:space-between/);
+  assert.match(styleSource, /\.settingToggleRow\{display:flex;align-items:center;justify-content:space-between/);
   assert.match(styleSource, /\.additionalOutputSpeakerNameRow\s*\{[\s\S]*?justify-content:\s*space-between/);
-  assert.match(outputSource, /toggle\.setAttribute\("aria-checked"/);
-  assert.match(outputSource, /mainToggle\.setAttribute\("aria-checked"/);
+  assert.match(outputSource, /toggle\.checked = isEnabled/);
+  assert.match(outputSource, /mainToggle\.checked = mainEnabled/);
 });
 
 
@@ -5453,7 +5484,7 @@ test("menu omits redundant playback, favorite, microphone-monitor and 3D-reset s
   assert.match(uiSource, /el\.btnFav\.addEventListener\("click"/);
   assert.match(uiSource, /el\.btnMainShuffle\.addEventListener\("click"/);
   assert.match(uiSource, /el\.btnMainRepeat\.addEventListener\("click"/);
-  assert.match(outputSource, /el\.btnMicMonitor\.addEventListener\("click"[\s\S]*?setMicMonitorEnabled/);
+  assert.match(outputSource, /el\.btnMicMonitor\.addEventListener\("change"[\s\S]*?setMicMonitorEnabled/);
   assert.match(uiSource, /const waveResetBtn = document\.getElementById\("btnWaveViewReset"\)/);
 });
 

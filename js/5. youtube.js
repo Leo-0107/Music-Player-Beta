@@ -1448,14 +1448,21 @@
 
   const originalUpdatePlayPauseUI = updatePlayPauseUI;
   updatePlayPauseUI = function() {
-    if (!currentYoutubeItem || !window.YT?.PlayerState) {
+    if (!isYoutubeSong(state.currentSong)) {
       originalUpdatePlayPauseUI();
       updateYoutubePlaybackControls();
       return;
     }
     let playing = false;
     try {
-      playing = !!youtubePlayer && youtubePlayer.getPlayerState?.() === YT.PlayerState.PLAYING;
+      const currentVideoId = state.currentSong.youtubeId || String(state.currentSong.name || "").slice(3);
+      const loadedVideoId = String(youtubePlayer?.getVideoData?.()?.video_id || "");
+      const playingState = window.YT?.PlayerState?.PLAYING;
+      playing = !!currentYoutubeItem &&
+        currentYoutubeItem.id === currentVideoId &&
+        loadedVideoId === currentVideoId &&
+        playingState !== undefined &&
+        youtubePlayer?.getPlayerState?.() === playingState;
     } catch {}
     if (el.btnPlay) {
       el.btnPlay.textContent = playing ? "❚❚ 一時停止" : "▶ 再生";

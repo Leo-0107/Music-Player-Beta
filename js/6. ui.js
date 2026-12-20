@@ -555,20 +555,15 @@
     });
   }
 
-  const updateAudioToggleButton = (button, enabled) => {
-    if (!button) return;
-    button.textContent = enabled ? "ON" : "OFF";
-    button.setAttribute("aria-checked", String(enabled));
-    button.classList.toggle("active", enabled);
-  };
-
   if (el.btnCrossfade) {
-    el.btnCrossfade.addEventListener("click", () => {
-      state.crossfade = !state.crossfade;
+    el.btnCrossfade.checked = !!state.crossfade;
+    el.btnCrossfade.addEventListener("change", () => {
+      state.crossfade = el.btnCrossfade.checked;
       saveState();
-      updateAudioToggleButton(el.btnCrossfade, state.crossfade);
+      toast(state.crossfade
+        ? "曲の切り替え時に前後の曲を重ねて再生します。"
+        : "クロスフェードをOFFにしました");
     });
-    updateAudioToggleButton(el.btnCrossfade, state.crossfade);
   }
 
   const resumePositionToggle = document.getElementById("resumePosition");
@@ -586,13 +581,12 @@
   }
 
   if (el.btnSilenceSkip) {
-    el.btnSilenceSkip.addEventListener("click", () => {
-      state.silenceSkip = !state.silenceSkip;
+    el.btnSilenceSkip.checked = !!state.silenceSkip;
+    el.btnSilenceSkip.addEventListener("change", () => {
+      state.silenceSkip = el.btnSilenceSkip.checked;
       silenceTimer = 0;
       saveState();
-      updateAudioToggleButton(el.btnSilenceSkip, state.silenceSkip);
     });
-    updateAudioToggleButton(el.btnSilenceSkip, state.silenceSkip);
   }
 
   if (el.pannerSlider) {

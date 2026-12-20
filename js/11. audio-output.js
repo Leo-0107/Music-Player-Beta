@@ -436,7 +436,7 @@
       if (audioCtx.audioWorklet && typeof AudioWorkletNode === "function") {
         try {
           if (!audioCtx._musicPlayerSpeakerDelayWorkletLoaded) {
-            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.87-r87", document.baseURI).href);
+            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.88-r88", document.baseURI).href);
             audioCtx._musicPlayerSpeakerDelayWorkletLoaded = true;
           }
           captureNode = new AudioWorkletNode(audioCtx, "speaker-delay-capture", {
@@ -1772,8 +1772,8 @@
       const actions = document.createElement("div");
       actions.className = "additionalOutputSpeakerActions";
 
-      const nameRow = document.createElement("div");
-      nameRow.className = "additionalOutputSpeakerNameRow";
+      const nameRow = document.createElement("label");
+      nameRow.className = "settingCheckRow settingToggleRow additionalOutputSpeakerNameRow";
       nameRow.appendChild(name);
 
       const status = document.createElement("small");
@@ -1784,17 +1784,14 @@
       status.style.marginRight = "8px";
 
       if (entry.selected) {
-        const mainToggle = document.createElement("button");
-        mainToggle.className = "btn small additionalOutputSpeakerToggle";
-        mainToggle.type = "button";
+        const mainToggle = document.createElement("input");
+        mainToggle.className = "additionalOutputSpeakerToggle";
+        mainToggle.type = "checkbox";
         mainToggle.setAttribute("role", "switch");
         const mainEnabled = state.speakerSettings?.mainEnabled !== false;
-        mainToggle.textContent = mainEnabled ? "ON" : "OFF";
-        mainToggle.classList.toggle("active", mainEnabled);
-        mainToggle.setAttribute("aria-checked", String(mainEnabled));
+        mainToggle.checked = mainEnabled;
         mainToggle.setAttribute("aria-label", entry.label + "の出力状態を切り替える");
-        mainToggle.addEventListener("click", e => {
-          e.stopPropagation();
+        mainToggle.addEventListener("change", () => {
           toggleMainOutput();
         });
         nameRow.appendChild(mainToggle);
@@ -1802,16 +1799,14 @@
       }
 
       if (!entry.selected) {
-        const toggle = document.createElement("button");
-        toggle.className = "btn small additionalOutputSpeakerToggle";
-        toggle.type = "button";
+        const toggle = document.createElement("input");
+        toggle.className = "additionalOutputSpeakerToggle";
+        toggle.type = "checkbox";
         toggle.setAttribute("role", "switch");
         const isEnabled = entry.route.enabled !== false;
-        toggle.textContent = isEnabled ? "ON" : "OFF";
-        toggle.classList.toggle("active", isEnabled);
-        toggle.setAttribute("aria-checked", String(isEnabled));
+        toggle.checked = isEnabled;
         toggle.setAttribute("aria-label", entry.label + "の使用状態を切り替える");
-        toggle.addEventListener("click", () => toggleAdditionalOutputSpeaker(entry.index));
+        toggle.addEventListener("change", () => toggleAdditionalOutputSpeaker(entry.index));
         nameRow.appendChild(toggle);
 
         const edit = document.createElement("button");
@@ -2419,10 +2414,7 @@
     const toggle = document.getElementById("multipleOutputToggle");
     if (!toggle) return;
     const enabled = isMultipleOutputEnabled();
-    toggle.textContent = enabled ? "ON" : "OFF";
-    toggle.title = enabled ? "複数スピーカー出力はONです" : "複数スピーカー出力はOFFです";
-    toggle.classList.toggle("active", enabled);
-    toggle.setAttribute("aria-checked", String(enabled));
+    toggle.checked = enabled;
   }
 
   async function setMultipleOutputEnabled(enabled) {
@@ -3458,11 +3450,13 @@
 
   const multipleOutputToggle = document.getElementById("multipleOutputToggle");
   if (multipleOutputToggle) {
-    multipleOutputToggle.addEventListener("click", () => {
-      setMultipleOutputEnabled(!isMultipleOutputEnabled()).catch(error => {
+    multipleOutputToggle.addEventListener("change", () => {
+      setMultipleOutputEnabled(multipleOutputToggle.checked)
+        .catch(error => {
         console.error("Music Player multiple-output setting failed:", error);
         toast("複数出力の設定を変更できませんでした");
-      });
+        })
+        .finally(updateMultipleOutputToggleUI);
     });
     updateMultipleOutputToggleUI();
   }
@@ -3773,19 +3767,13 @@
       if (runtime) applyAdditionalOutputRouteGraph(runtime, route.delayMs);
     }
     if (el.btnClippingProtection) {
-      el.btnClippingProtection.textContent = state.clippingProtection ? "ON" : "OFF";
-      el.btnClippingProtection.title = "DynamicsCompressorNodeによるピーク圧縮です。True Peakの絶対上限を保証する機能ではありません。";
-      el.btnClippingProtection.classList.toggle("active", state.clippingProtection);
-      el.btnClippingProtection.setAttribute("aria-checked", String(state.clippingProtection));
+      el.btnClippingProtection.checked = !!state.clippingProtection;
     }
   }
 
   if (el.btnClippingProtection) {
-    el.btnClippingProtection.addEventListener("click", () => setClippingProtection(!state.clippingProtection));
-    el.btnClippingProtection.textContent = state.clippingProtection ? "ON" : "OFF";
-    el.btnClippingProtection.title = "DynamicsCompressorNodeによるピーク圧縮です。True Peakの絶対上限を保証する機能ではありません。";
-    el.btnClippingProtection.classList.toggle("active", state.clippingProtection);
-    el.btnClippingProtection.setAttribute("aria-checked", String(state.clippingProtection));
+    el.btnClippingProtection.checked = !!state.clippingProtection;
+    el.btnClippingProtection.addEventListener("change", () => setClippingProtection(el.btnClippingProtection.checked));
   }
 
   function getOutputLatencyDiagnostics() {
@@ -3943,9 +3931,7 @@
 
   function updateMicMonitorUI() {
     if (el.btnMicMonitor) {
-      el.btnMicMonitor.textContent = state.micMonitor ? "ON" : "OFF";
-      el.btnMicMonitor.classList.toggle("active", state.micMonitor);
-      el.btnMicMonitor.setAttribute("aria-checked", String(state.micMonitor));
+      el.btnMicMonitor.checked = !!state.micMonitor;
     }
     if (el.micMonitorVolume) el.micMonitorVolume.value = currentMicMonitorVolumeTarget;
     if (el.micMonitorVolumeText) {
@@ -4217,8 +4203,8 @@
   }
 
   if (el.btnMicMonitor) {
-    el.btnMicMonitor.addEventListener("click", () => {
-      setMicMonitorEnabled(!state.micMonitor);
+    el.btnMicMonitor.addEventListener("change", () => {
+      setMicMonitorEnabled(el.btnMicMonitor.checked);
     });
   }
 
