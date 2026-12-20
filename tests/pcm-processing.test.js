@@ -696,6 +696,52 @@ test("settings detail uses the existing category back header without a separate 
   assert.ok(uiSource.includes("if (settingsCategoryTitle) settingsCategoryTitle.hidden = false;"));
 });
 
+test("settings detail resets to its first screen when leaving settings or opening a menu section", () => {
+  const resetStart = uiSource.indexOf("function resetSettingsNavigation()");
+  const resetEnd = uiSource.indexOf("\n  function openSettingsDetail", resetStart);
+  const menuStart = uiSource.indexOf("function openMenuDetail(");
+  const menuEnd = uiSource.indexOf("\n  const MENU_CATEGORIES", menuStart);
+  const openSettingsStart = uiSource.indexOf("function openSettingsFromMenu()");
+  const openSettingsEnd = uiSource.indexOf("\n  function openMenuAction", openSettingsStart);
+  const navigationStart = uiSource.indexOf("function activateNavigationTab(");
+  const navigationEnd = uiSource.indexOf("\n  navigationTabs.forEach", navigationStart);
+  assert.ok(resetStart >= 0 && resetEnd > resetStart);
+  assert.ok(menuStart >= 0 && menuEnd > menuStart);
+  assert.ok(openSettingsStart >= 0 && openSettingsEnd > openSettingsStart);
+  assert.ok(navigationStart >= 0 && navigationEnd > navigationStart);
+  assert.match(uiSource.slice(resetStart, resetEnd), /restoreSettingsDetail\(\)/);
+  assert.match(uiSource.slice(resetStart, resetEnd), /settingsCategoryHome\.hidden = false/);
+  assert.match(uiSource.slice(menuStart, menuEnd), /resetSettingsNavigation\(\)/);
+  assert.match(uiSource.slice(openSettingsStart, openSettingsEnd), /resetSettingsNavigation\(\)[\s\S]*?closeSidebar\(\)/);
+  assert.match(uiSource.slice(navigationStart, navigationEnd),
+    /previousTab\?\.dataset\.target === "settings" && tab\.dataset\.target !== "settings"\)[\s\S]*?resetSettingsNavigation\(\)/);
+});
+
+test("range progress fill follows the value and speaker volume controls are long enough", () => {
+  const start = uiSource.indexOf("function updateRangeProgressVisual(");
+  const end = uiSource.indexOf("\n  window.__musicPlayerUpdateRangeProgress", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {};
+  vm.runInNewContext(uiSource.slice(start, end) + "\nthis.update = updateRangeProgressVisual;", sandbox);
+  const properties = {};
+  const range = {
+    type: "range", id: "progress", min: "0", max: "100", value: "35",
+    style: { setProperty(name, value) { properties[name] = value; } }
+  };
+  sandbox.update(range);
+  assert.equal(properties["--range-progress"], "35%");
+  range.value = "120";
+  sandbox.update(range);
+  assert.equal(properties["--range-progress"], "100%");
+  range.id = "miniProgress";
+  sandbox.update(range);
+  assert.equal(properties["--range-progress"], "100%", "mini-player progress keeps its separate thumb-aligned rendering");
+  assert.match(styleSource, /input\[type="range"\]::-webkit-slider-runnable-track[\s\S]*?linear-gradient\(/);
+  assert.match(styleSource, /\.channelSlider\s*\{[^}]*height:\s*clamp\(180px,\s*32vh,\s*240px\)/);
+  assert.match(styleSource, /\.channelSlider::-webkit-slider-runnable-track\s*\{[^}]*to top/s);
+  assert.ok(uiSource.includes("updateRangeProgressVisual(el.progress)"));
+});
+
 test("settings icons retain full colour and bottom navigation uses frosted glass styling", () => {
   const cssSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
   assert.ok(cssSource.includes(".settingsIcon {\n  filter: none !important;"));

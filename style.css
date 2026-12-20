@@ -340,7 +340,13 @@ input[type="range"]::-webkit-slider-runnable-track {
   height: 6px;
   border: 0;
   border-radius: 999px;
-  background: var(--panel3);
+  background: linear-gradient(
+    90deg,
+    var(--accent) 0%,
+    var(--accent) var(--range-progress, 0%),
+    var(--panel3) var(--range-progress, 0%),
+    var(--panel3) 100%
+  );
 }
 input[type="range"]::-moz-range-track {
   height: 6px;
@@ -1725,13 +1731,22 @@ body.output-device-modal-open {
 .channelSlider {
   writing-mode: vertical-lr;
   direction: rtl;
-  width: 26px;
-  height: 120px;
+  width: 36px;
+  height: clamp(180px, 32vh, 240px);
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
   accent-color: var(--accent);
   touch-action: pan-x;
+}
+.channelSlider::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to top,
+    var(--accent) 0%,
+    var(--accent) var(--range-progress, 0%),
+    var(--panel3) var(--range-progress, 0%),
+    var(--panel3) 100%
+  );
 }
 .channelValue {
   font-size: .76rem;

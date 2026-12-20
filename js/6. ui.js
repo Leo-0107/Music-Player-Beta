@@ -51,6 +51,22 @@
     wrap.style.setProperty("--mini-progress-position", `${position}px`);
     wrap.style.setProperty("--mini-progress-size", `${thumbSize}px`);
   }
+
+  function updateRangeProgressVisual(input) {
+    if (!input || input.type !== "range" || input.id === "miniProgress") return;
+    const min = input.min === "" ? 0 : Number(input.min);
+    const max = input.max === "" ? 100 : Number(input.max);
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return;
+    const value = Number(input.value);
+    if (!Number.isFinite(value) || max <= min) return;
+    const percent = Math.max(0, Math.min(100, ((value - min) / (max - min)) * 100));
+    input.style?.setProperty("--range-progress", `${percent}%`);
+  }
+
+  window.__musicPlayerUpdateRangeProgress = updateRangeProgressVisual;
+  document.querySelectorAll('input[type="range"]').forEach(updateRangeProgressVisual);
+  document.addEventListener("input", event => updateRangeProgressVisual(event.target));
+
   function renderNetworkStatus(status) {
     if (!networkStatusElement) return;
     const labels = { online: "オンライン", offline: "オフライン", uncertain: "接続確認できず", checking: "接続確認中" };
@@ -274,7 +290,10 @@
 
   const syncProgressBars = (value, source = null) => {
     const safeValue = Math.max(0, Math.min(100, Number(value) || 0));
-    if (source !== "main" && el.progress) el.progress.value = safeValue;
+    if (source !== "main" && el.progress) {
+      el.progress.value = safeValue;
+      updateRangeProgressVisual(el.progress);
+    }
     if (source !== "mini" && el.miniProgress) {
       el.miniProgress.value = safeValue;
       updateMiniProgressVisual(safeValue);
@@ -1441,6 +1460,7 @@ function updateSpatialAudioFromClock(isPlaying) {
   }
 
   function openMenuDetail(secId, title, categoryTitle) {
+    resetSettingsNavigation();
     if (el.mainMenuList) el.mainMenuList.style.display = "flex";
     document.querySelectorAll("#mainMenuList > .menuTools").forEach(node => { node.hidden = true; });
     if (menuCategoryHome) menuCategoryHome.hidden = true;
@@ -1500,9 +1520,10 @@ function updateSpatialAudioFromClock(isPlaying) {
   };
 
   function openSettingsFromMenu() {
+    resetSettingsNavigation();
+    closeSidebar();
     const settingsTab = document.querySelector('.navTab[data-target="settings"]');
     if (settingsTab) settingsTab.click();
-    closeSidebar();
   }
 
   function openMenuAction(targetId) {
@@ -1569,6 +1590,23 @@ function updateSpatialAudioFromClock(isPlaying) {
       btnSettingsCategoryBack.hidden = false;
       btnSettingsCategoryBack.textContent = "← " + activeSettingsCategoryTitle;
     }
+  }
+
+  function resetSettingsNavigation() {
+    restoreSettingsDetail();
+    if (settingsCategoryView) settingsCategoryView.hidden = true;
+    if (settingsCategoryHome) settingsCategoryHome.hidden = false;
+    if (el.settingsSearch) el.settingsSearch.value = "";
+    updateSettingsSearchClearButton();
+    if (settingsCategoryTitle) {
+      settingsCategoryTitle.textContent = "";
+      settingsCategoryTitle.hidden = false;
+    }
+    if (settingsCategoryCards) {
+      settingsCategoryCards.innerHTML = "";
+      settingsCategoryCards.hidden = false;
+    }
+    activeSettingsCategoryTitle = "設定";
   }
 
   function openSettingsDetail(secId, title) {
@@ -1772,6 +1810,10 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   function activateNavigationTab(tab, swipeDirection = 0) {
     if (!tab) return;
+    const previousTab = navigationTabs.find(item => item.classList.contains("active"));
+    if (previousTab?.dataset.target === "settings" && tab.dataset.target !== "settings") {
+      resetSettingsNavigation();
+    }
     navigationTabs.forEach(item => item.classList.remove("active"));
     tab.classList.add("active");
     const target = tab.dataset.target;
