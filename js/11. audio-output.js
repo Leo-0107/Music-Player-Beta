@@ -436,7 +436,7 @@
       if (audioCtx.audioWorklet && typeof AudioWorkletNode === "function") {
         try {
           if (!audioCtx._musicPlayerSpeakerDelayWorkletLoaded) {
-            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.85-r85", document.baseURI).href);
+            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.5.86-r86", document.baseURI).href);
             audioCtx._musicPlayerSpeakerDelayWorkletLoaded = true;
           }
           captureNode = new AudioWorkletNode(audioCtx, "speaker-delay-capture", {
@@ -1772,6 +1772,10 @@
       const actions = document.createElement("div");
       actions.className = "additionalOutputSpeakerActions";
 
+      const nameRow = document.createElement("div");
+      nameRow.className = "additionalOutputSpeakerNameRow";
+      nameRow.appendChild(name);
+
       const status = document.createElement("small");
       status.className = "speakerRuntimeStatus";
       status.textContent = entry.selected
@@ -1783,28 +1787,32 @@
         const mainToggle = document.createElement("button");
         mainToggle.className = "btn small additionalOutputSpeakerToggle";
         mainToggle.type = "button";
+        mainToggle.setAttribute("role", "switch");
         const mainEnabled = state.speakerSettings?.mainEnabled !== false;
-        mainToggle.textContent = mainEnabled ? "出力中" : "出力OFF";
+        mainToggle.textContent = mainEnabled ? "ON" : "OFF";
         mainToggle.classList.toggle("active", mainEnabled);
-        mainToggle.setAttribute("aria-pressed", String(mainEnabled));
+        mainToggle.setAttribute("aria-checked", String(mainEnabled));
         mainToggle.setAttribute("aria-label", entry.label + "の出力状態を切り替える");
         mainToggle.addEventListener("click", e => {
           e.stopPropagation();
           toggleMainOutput();
         });
-        actions.appendChild(mainToggle);
+        nameRow.appendChild(mainToggle);
+        actions.appendChild(status);
       }
 
       if (!entry.selected) {
         const toggle = document.createElement("button");
         toggle.className = "btn small additionalOutputSpeakerToggle";
         toggle.type = "button";
+        toggle.setAttribute("role", "switch");
         const isEnabled = entry.route.enabled !== false;
-        toggle.textContent = isEnabled ? "使用中" : "未使用";
+        toggle.textContent = isEnabled ? "ON" : "OFF";
         toggle.classList.toggle("active", isEnabled);
-        toggle.setAttribute("aria-pressed", String(isEnabled));
+        toggle.setAttribute("aria-checked", String(isEnabled));
         toggle.setAttribute("aria-label", entry.label + "の使用状態を切り替える");
         toggle.addEventListener("click", () => toggleAdditionalOutputSpeaker(entry.index));
+        nameRow.appendChild(toggle);
 
         const edit = document.createElement("button");
         edit.className = "btn small ghost";
@@ -1821,14 +1829,13 @@
         remove.textContent = "削除";
         remove.addEventListener("click", () => removeAdditionalOutputSpeaker(entry.index));
 
-        actions.append(status, toggle, edit, remove);
+        actions.append(status, edit, remove);
       }
 
-      head.append(name);
       const actionRow = document.createElement("div");
       actionRow.className = "additionalOutputSpeakerActionRow";
       actionRow.append(actions);
-      head.append(actionRow);
+      head.append(nameRow, actionRow);
 
       const wrap = document.createElement("div");
       wrap.className = "channelVolumeWrap additionalChannelVolumeWrap";
@@ -2412,10 +2419,10 @@
     const toggle = document.getElementById("multipleOutputToggle");
     if (!toggle) return;
     const enabled = isMultipleOutputEnabled();
-    toggle.textContent = "複数出力：" + (enabled ? "ON" : "OFF");
+    toggle.textContent = enabled ? "ON" : "OFF";
     toggle.title = enabled ? "複数スピーカー出力はONです" : "複数スピーカー出力はOFFです";
     toggle.classList.toggle("active", enabled);
-    toggle.setAttribute("aria-pressed", String(enabled));
+    toggle.setAttribute("aria-checked", String(enabled));
   }
 
   async function setMultipleOutputEnabled(enabled) {
@@ -3766,17 +3773,19 @@
       if (runtime) applyAdditionalOutputRouteGraph(runtime, route.delayMs);
     }
     if (el.btnClippingProtection) {
-      el.btnClippingProtection.textContent = `ピーク圧縮: ${state.clippingProtection ? "ON" : "OFF"}`;
+      el.btnClippingProtection.textContent = state.clippingProtection ? "ON" : "OFF";
       el.btnClippingProtection.title = "DynamicsCompressorNodeによるピーク圧縮です。True Peakの絶対上限を保証する機能ではありません。";
       el.btnClippingProtection.classList.toggle("active", state.clippingProtection);
+      el.btnClippingProtection.setAttribute("aria-checked", String(state.clippingProtection));
     }
   }
 
   if (el.btnClippingProtection) {
     el.btnClippingProtection.addEventListener("click", () => setClippingProtection(!state.clippingProtection));
-    el.btnClippingProtection.textContent = `ピーク圧縮: ${state.clippingProtection ? "ON" : "OFF"}`;
+    el.btnClippingProtection.textContent = state.clippingProtection ? "ON" : "OFF";
     el.btnClippingProtection.title = "DynamicsCompressorNodeによるピーク圧縮です。True Peakの絶対上限を保証する機能ではありません。";
     el.btnClippingProtection.classList.toggle("active", state.clippingProtection);
+    el.btnClippingProtection.setAttribute("aria-checked", String(state.clippingProtection));
   }
 
   function getOutputLatencyDiagnostics() {
@@ -3934,8 +3943,9 @@
 
   function updateMicMonitorUI() {
     if (el.btnMicMonitor) {
-      el.btnMicMonitor.textContent = `マイクモニター: ${state.micMonitor ? "ON" : "OFF"}`;
+      el.btnMicMonitor.textContent = state.micMonitor ? "ON" : "OFF";
       el.btnMicMonitor.classList.toggle("active", state.micMonitor);
+      el.btnMicMonitor.setAttribute("aria-checked", String(state.micMonitor));
     }
     if (el.micMonitorVolume) el.micMonitorVolume.value = currentMicMonitorVolumeTarget;
     if (el.micMonitorVolumeText) {

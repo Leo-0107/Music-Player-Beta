@@ -1513,19 +1513,17 @@ kbd {
 }
 .speakerNameLine strong { color: var(--text); }
 .speakerDeviceActions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  justify-content: stretch;
-  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
 }
-.speakerDeviceActions .btn { width: 100%; min-width: 0; max-width: none; white-space: normal; }
-.speakerDeviceActions #multipleOutputToggle[aria-pressed="true"] {
+.speakerDeviceActions .btn { min-width: 0; max-width: none; white-space: normal; }
+#multipleOutputToggle.active {
   border-color: color-mix(in srgb, var(--accent) 70%, transparent);
   background: color-mix(in srgb, var(--accent) 18%, var(--panel2));
   color: var(--accent);
 }
-.speakerDeviceActions #multipleOutputToggle[aria-pressed="false"] { border-color: var(--line); color: var(--muted); }
+#multipleOutputToggle:not(.active) { border-color: var(--line); color: var(--muted); }
 .speakerDelayField {
   margin-top: 10px;
 }
@@ -1586,14 +1584,23 @@ kbd {
   justify-content: flex-end;
   min-width: 0;
 }
+.additionalOutputSpeakerNameRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
 .additionalOutputSpeakerActions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 6px;
-  flex: 0 0 auto;
+  min-width: 0;
 }
 .additionalOutputSpeakerToggle {
-  min-width: 76px;
+  min-width: 64px;
   cursor: pointer;
   border: 1px solid var(--line);
   box-sizing: border-box;
@@ -1605,6 +1612,7 @@ kbd {
 }
 .additionalOutputSpeakerName {
   min-width: 0;
+  flex: 1 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2328,14 +2336,6 @@ body.output-device-modal-open .sidebar {
   justify-content: space-between;
   gap: 16px;
 }
-.speakerSectionHeader .speakerDeviceActions {
-  flex: 0 0 min(48%, 420px);
-  margin-top: 0;
-  justify-content: stretch;
-}
-.speakerSectionHeader .speakerDeviceActions .btn {
-  max-width: none;
-}
 .speakerSectionHint,
 .speakerSectionNote {
   color: var(--muted);
@@ -2375,11 +2375,6 @@ body.output-device-modal-open .sidebar {
   .speakerSectionHeader {
     flex-direction: column;
   }
-  .speakerSectionHeader .speakerDeviceActions { width: 100%; flex: 1 1 auto; }
-  .speakerSectionHeader .speakerDeviceActions {
-    width: 100%;
-    flex: 0 0 auto;
-  }
 }
 @media (max-width: 520px) {
   .settingsGroupHeader {
@@ -2387,9 +2382,8 @@ body.output-device-modal-open .sidebar {
     flex-direction: column;
     gap: 2px;
   }
-  .speakerSectionHeader .speakerDeviceActions {
-    flex-direction: column;
-  }
+  .speakerDeviceActions { justify-content: stretch; }
+  .speakerDeviceActions .btn { width: 100%; }
 }
 
 
@@ -2951,6 +2945,22 @@ body:not(.theme-light) .pill:hover {
 .settingCheckRow input{margin-top:4px;flex:0 0 auto}
 .settingCheckRow span{display:flex;flex-direction:column;gap:3px}
 .settingCheckRow small{color:var(--muted);font-size:.8rem;line-height:1.45}
+.settingToggleActionRow,.settingToggleRow{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0}
+.settingToggleActionRow{padding:10px 0;border-bottom:1px solid var(--line)}
+.settingToggleActionRow:first-of-type{padding-top:0}
+.settingToggleRow{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
+.settingToggleCopy,.settingToggleRow>span{display:flex;flex:1 1 auto;flex-direction:column;gap:3px;min-width:0}
+.settingToggleCopy small,.settingToggleRow small{color:var(--muted);font-size:.78rem;line-height:1.45}
+.audioToggleButton{flex:0 0 72px;min-width:72px;min-height:40px;padding:8px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-weight:700}
+.audioToggleButton.active{border-color:color-mix(in srgb,var(--accent) 70%,transparent);background:color-mix(in srgb,var(--accent) 18%,var(--panel2));color:var(--accent)}
+.settingToggleRow input[type="checkbox"][role="switch"]{position:relative;width:42px;height:24px;margin:0;flex:0 0 42px;appearance:none;-webkit-appearance:none;border:1px solid var(--line);border-radius:999px;background:var(--panel3);cursor:pointer;transition:background .15s,border-color .15s}
+.settingToggleRow input[type="checkbox"][role="switch"]::before{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--muted);content:"";transition:transform .15s,background .15s}
+.settingToggleRow input[type="checkbox"][role="switch"]:checked{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 45%,var(--panel2))}
+.settingToggleRow input[type="checkbox"][role="switch"]:checked::before{transform:translateX(18px);background:var(--accent)}
+.settingToggleRow input[type="checkbox"][role="switch"]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.speakerOutputControls .settingToggleRow{align-items:center}
+.speakerOutputControls .settingToggleRow small{display:block;margin-top:3px}
+@media(max-width:480px){.settingToggleActionRow,.settingToggleRow{gap:10px}.settingToggleCopy small,.settingToggleRow small{font-size:.74rem}}
 .statsMetric{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 140px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
 .statsMetric>span{color:var(--muted);font-size:.8rem}
 .statsMetric>strong{font-size:1.1rem;overflow-wrap:anywhere}

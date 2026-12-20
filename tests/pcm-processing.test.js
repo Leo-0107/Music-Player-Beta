@@ -364,10 +364,33 @@ test("Build implementation commit and main source base commit are separately rep
   assert.match(indexSource, /previousBuildId !== BUILD_SOURCE_BASE_COMMIT_ID/);
 });
 
-test("peak compression UI does not promise a True Peak ceiling", () => {
-  assert.match(indexSource, /ピーク圧縮: ON/);
+test("clipping protection UI is labeled as noise prevention without promising a True Peak ceiling", () => {
+  assert.match(indexSource, /<strong>音割れ防止<\/strong>/);
   assert.match(indexSource, /True Peakの絶対上限を保証する機能ではありません/);
-  assert.match(outputSource, /ピーク圧縮: \$\{state\.clippingProtection/);
+  assert.match(outputSource, /el\.btnClippingProtection\.textContent = state\.clippingProtection \? "ON" : "OFF"/);
+});
+
+test("audio ON/OFF settings put labels before right-aligned switch controls", () => {
+  const actionToggleIds = ["btnCrossfade", "btnSilenceSkip", "btnClippingProtection", "btnMicMonitor", "multipleOutputToggle"];
+  for (const id of actionToggleIds) {
+    const rowStart = indexSource.lastIndexOf('class="settingToggleActionRow', indexSource.indexOf(`id="${id}"`));
+    const rowEnd = indexSource.indexOf("</div>", indexSource.indexOf(`id="${id}"`));
+    assert.ok(rowStart >= 0 && rowEnd > rowStart, `${id} must be inside a toggle action row`);
+    const row = indexSource.slice(rowStart, rowEnd);
+    assert.ok(row.indexOf("<strong>") < row.indexOf(`id="${id}"`), `${id} label must precede its control`);
+    assert.match(row, new RegExp(`id="${id}"[^>]*role="switch"`));
+  }
+
+  const checkboxIds = ["resumePosition", "autoDelayEnabled", "normalizeTrackVolume", "integratedLufsEnabled", "truePeakLimiterEnabled"];
+  for (const id of checkboxIds) {
+    const inputIndex = indexSource.indexOf(`id="${id}"`);
+    const labelStart = indexSource.lastIndexOf('<label class="settingCheckRow settingToggleRow', inputIndex);
+    const labelEnd = indexSource.indexOf("</label>", inputIndex);
+    assert.ok(labelStart >= 0 && labelEnd > inputIndex, `${id} must be inside a toggle row`);
+    const row = indexSource.slice(labelStart, labelEnd);
+    assert.ok(row.indexOf("<span") < row.indexOf(`id="${id}"`), `${id} label must precede its control`);
+    assert.match(row, new RegExp(`id="${id}"[^>]*role="switch"`));
+  }
 });
 
 test("manual audio diagnostic capture stores a snapshot without reporting an error", () => {
@@ -4008,6 +4031,8 @@ test("clipping protection toggles the main output through the limiter without di
   const ui = {
     textContent: "",
     active: null,
+    checked: null,
+    setAttribute(name, value) { if (name === "aria-checked") ui.checked = value; },
     classList: { toggle(name, value) { if (name === "active") ui.active = value; } }
   };
   const sandbox = {
@@ -4035,8 +4060,9 @@ test("clipping protection toggles the main output through the limiter without di
   assert.equal(limiterNode.connections.has(truePeakLimiterNode), true);
   assert.equal(truePeakLimiterNode.connections.has(outputSplitter), true);
   assert.equal(truePeakLimiterNode.connections.has(analyser), true);
-  assert.equal(ui.textContent, "ピーク圧縮: ON");
+  assert.equal(ui.textContent, "ON");
   assert.equal(ui.active, true);
+  assert.equal(ui.checked, "true");
 
   sandbox.setClippingProtection(false);
   assert.equal(channelMerger.connections.has(limiterNode), false);
@@ -4044,8 +4070,9 @@ test("clipping protection toggles the main output through the limiter without di
   assert.equal(channelMerger.connections.has(outputSplitter), false);
   assert.equal(channelMerger.connections.has(analyser), false);
   assert.equal(limiterNode.connections.has(truePeakLimiterNode), false);
-  assert.equal(ui.textContent, "ピーク圧縮: OFF");
+  assert.equal(ui.textContent, "OFF");
   assert.equal(ui.active, false);
+  assert.equal(ui.checked, "false");
 
   sandbox.setClippingProtection(true);
   sandbox.setClippingProtection(true);
@@ -4448,7 +4475,7 @@ test("multiple speaker output is opt-in and defaults to OFF", () => {
   assert.match(outputSource, /複数出力OFFは、列挙できない端末でもOS既定出力へ戻す明示的な選択/);
   assert.match(outputSource, /setMainOutputDevice\("", \{ failClosed: false \}\)/);
   assert.match(outputSource, /const isMain = state\.speakerSettings\?\.outputRoutingBlocked !== true/);
-  assert.match(indexSource, /id="multipleOutputToggle"[^>]*>複数出力：OFF/);
+  assert.match(indexSource, /id="multipleOutputToggle"[^>]*role="switch"[^>]*>OFF/);
   assert.ok(outputSource.includes('const normalized = isMultipleOutputEnabled() ? requestedId : ""'));
   assert.match(outputSource, /複数出力ONで使用/);
 });
@@ -5207,9 +5234,10 @@ test("visualizer FPS uses rendered frame intervals and updates the label every t
 });
 test("speaker output action buttons have a responsive gap and clear ON/OFF states", () => {
   const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
-  assert.match(styleSource, /\.speakerDeviceActions\s*\{[\s\S]*?display: grid;[\s\S]*?gap: 8px/);
-  assert.match(outputSource, /複数出力：/);
-  assert.match(outputSource, /toggle\.setAttribute\("aria-pressed"/);
+  assert.match(styleSource, /\.settingToggleActionRow,.settingToggleRow\{display:flex;align-items:center;justify-content:space-between/);
+  assert.match(styleSource, /\.additionalOutputSpeakerNameRow\s*\{[\s\S]*?justify-content:\s*space-between/);
+  assert.match(outputSource, /toggle\.setAttribute\("aria-checked"/);
+  assert.match(outputSource, /mainToggle\.setAttribute\("aria-checked"/);
 });
 
 

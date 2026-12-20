@@ -7,10 +7,10 @@
 <meta name="description" content="Music Player Betaは、音楽ファイルの再生、プレイリスト管理、イコライザー、音質調整、波形表示に対応したWeb音楽プレーヤーです。">
 <meta name="theme-color" content="#121212">
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
-<title>Music Player v7.5.85</title>
+<title>Music Player v7.5.86</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="stylesheet" href="style.css?v=7.5.85-r85">
+<link rel="stylesheet" href="style.css?v=7.5.86-r86">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -247,16 +247,22 @@
         </div>
         <div class="sectionCard">
           <div class="sectionTitle">再生機能</div>
-          <button class="btn small" id="btnCrossfade" style="width:100%; margin-bottom:8px;" aria-label="曲の切り替え時に前後の曲を重ねて再生">クロスフェード: ON</button>
-          <button class="btn small" id="btnSilenceSkip" style="width:100%;">無音スキップ: ON</button>
-          <label class="settingCheckRow" style="margin-top:10px;">
-            <input id="resumePosition" type="checkbox">
-            <span>前回の再生位置から再開</span>
+          <div class="settingToggleActionRow">
+            <span class="settingToggleCopy"><strong>クロスフェード</strong><small>曲の切り替え時に前後の曲を重ねて再生します。</small></span>
+            <button class="btn small audioToggleButton active" id="btnCrossfade" type="button" role="switch" aria-checked="true" aria-label="クロスフェード">ON</button>
+          </div>
+          <div class="settingToggleActionRow">
+            <span class="settingToggleCopy"><strong>無音スキップ</strong><small>曲の無音部分を検出して自動でスキップします。</small></span>
+            <button class="btn small audioToggleButton active" id="btnSilenceSkip" type="button" role="switch" aria-checked="true" aria-label="無音スキップ">ON</button>
+          </div>
+          <label class="settingCheckRow settingToggleRow">
+            <span class="settingToggleCopy"><strong>前回の再生位置から再開</strong><small>OFFの場合は曲の先頭から再生します。</small></span>
+            <input id="resumePosition" type="checkbox" role="switch" aria-label="前回の再生位置から再開">
           </label>
-          <div class="settingsHelpText">初期設定では曲の先頭から再開します。</div>
-          <button class="btn small" id="btnClippingProtection" style="width:100%; margin-top:10px;" title="DynamicsCompressorNodeによるピーク圧縮です。True Peakの絶対上限を保証する機能ではありません。">ピーク圧縮: ON</button>
-
-          
+          <div class="settingToggleActionRow">
+            <span class="settingToggleCopy"><strong>音割れ防止</strong><small>ピークを圧縮して音割れを抑えます。True Peakの絶対保証ではありません。</small></span>
+            <button class="btn small audioToggleButton active" id="btnClippingProtection" type="button" role="switch" aria-checked="true" aria-label="音割れ防止" title="DynamicsCompressorNodeによるピーク圧縮です。True Peakの絶対上限を保証する機能ではありません。">ON</button>
+          </div>
         </div>
         <div class="sectionCard">
           <div class="sectionTitle">立体音響</div>
@@ -277,8 +283,9 @@
       <div class="panelSection" id="inputSection">
         <div class="sectionCard">
           <div class="sectionTitle">入力設定</div>
-          <div class="field">
-            <button class="btn small" id="btnMicMonitor" style="width:100%;">マイクモニター: OFF</button>
+          <div class="settingToggleActionRow">
+            <span class="settingToggleCopy"><strong>マイクモニター</strong><small>マイク入力をリアルタイムで音声出力へ送ります。使用時はハウリングに注意してください。</small></span>
+            <button class="btn small audioToggleButton" id="btnMicMonitor" type="button" role="switch" aria-checked="false" aria-label="マイクモニター">OFF</button>
           </div>
           <div class="field" style="margin-top:10px;">
             <label>ハウリング抑制強度: <span id="micFeedbackStrengthText">100%</span></label>
@@ -303,9 +310,9 @@
           <div class="speakerSectionHint">
             出力機器間の音のズレを補正します。
           </div>
-          <label class="settingCheckRow" style="margin-top:12px;">
-            <input id="autoDelayEnabled" type="checkbox" checked>
-            <span><strong>自動遅延補正を有効にする</strong><small>OFFで補正を停止します（測定値は保持）。</small></span>
+          <label class="settingCheckRow settingToggleRow">
+            <span class="settingToggleCopy"><strong>自動遅延補正</strong><small>OFFで補正を停止します（測定値は保持）。</small></span>
+            <input id="autoDelayEnabled" type="checkbox" checked role="switch" aria-label="自動遅延補正">
           </label>
           <button class="btn small" id="btnAutoCalibrateSpeakers" type="button" style="width:100%; margin-top:10px;">スピーカーの遅延を測定</button>
           <button class="btn small" id="btnMeasureMicLatency" type="button" style="width:100%; margin-top:8px;">マイクで遅延を測定</button>
@@ -380,16 +387,19 @@
               <div class="sectionTitle" style="margin-bottom:4px;">スピーカー</div>
               <div class="speakerSectionHint">ONで複数の機器から同時に再生します。</div>
             </div>
-            <div class="speakerDeviceActions">
-              <button class="btn small ghost" id="multipleOutputToggle" type="button" aria-pressed="false">複数出力：OFF</button>
-              <button class="btn small" id="btnOpenSpeakerAdd" type="button">＋ 同時出力する機器を追加</button>
-            </div>
+          </div>
+          <div class="settingToggleActionRow speakerMultipleOutputRow">
+            <span class="settingToggleCopy"><strong>複数出力</strong><small>選択した複数の機器から同時に再生します。</small></span>
+            <button class="btn small audioToggleButton" id="multipleOutputToggle" type="button" role="switch" aria-checked="false" aria-label="複数出力">OFF</button>
+          </div>
+          <div class="speakerDeviceActions">
+            <button class="btn small" id="btnOpenSpeakerAdd" type="button">＋ 同時出力する機器を追加</button>
           </div>
           <div id="additionalOutputSpeakers" class="speakerList"></div>
           <div class="speakerOutputControls">
-            <label class="settingCheckRow" for="normalizeTrackVolume">
-              <input type="checkbox" id="normalizeTrackVolume" checked>
+            <label class="settingCheckRow settingToggleRow" for="normalizeTrackVolume">
               <span><strong>曲ごとの音量差を自動補正</strong><small>再生中の平均音量を測定し、急な音量変化を抑えながら曲間の差を緩やかに調整します。LUFS補正ON時は一時停止し、解除すると元の設定に戻ります。</small></span>
+              <input type="checkbox" id="normalizeTrackVolume" checked role="switch" aria-label="曲ごとの音量差を自動補正">
             </label>
             <div class="field speakerOutputLevel">
               <label for="outputLevelDb">全体の出力レベル: <span id="outputLevelDbText">0.0 dB</span></label>
@@ -405,18 +415,18 @@
               </div>
               <div class="settingsHelpText">小さい音を聞き取りやすくし、大きな音を圧縮して音量差を抑えます。0%でOFF、数値入力もできます。</div>
             </div>
-            <label class="settingCheckRow" for="integratedLufsEnabled">
-              <input type="checkbox" id="integratedLufsEnabled">
+            <label class="settingCheckRow settingToggleRow" for="integratedLufsEnabled">
               <span><strong>Integrated LUFSで曲間音量を補正</strong><small>BS.1770系のK-weightingとゲートを使って再生中の音量を測定し、目標LUFSへ補正します。既存のRMS補正より優先し、初期状態はOFFです。</small></span>
+              <input type="checkbox" id="integratedLufsEnabled" role="switch" aria-label="Integrated LUFSで曲間音量を補正">
             </label>
             <div class="field speakerOutputLevel">
               <label for="integratedLufsTarget">目標Integrated LUFS: <span id="integratedLufsTargetText">−16 LUFS</span></label>
               <input type="range" id="integratedLufsTarget" min="-24" max="-8" step="1" value="-16">
               <div class="settingsHelpText">曲全体の測定が進むと補正が徐々に適用されます。測定値: <strong id="integratedLufsMeter">未測定</strong></div>
             </div>
-            <label class="settingCheckRow" for="truePeakLimiterEnabled">
-              <input type="checkbox" id="truePeakLimiterEnabled" checked>
+            <label class="settingCheckRow settingToggleRow" for="truePeakLimiterEnabled">
               <span><strong>True Peak推定リミッター</strong><small>4倍線形補間でピークを推定し、128サンプルのlookaheadを使ってブロック単位で抑制します。厳密な規格適合・全DACでの絶対保証ではありません。</small></span>
+              <input type="checkbox" id="truePeakLimiterEnabled" checked role="switch" aria-label="True Peak推定リミッター">
             </label>
             <div class="field speakerOutputLevel">
               <label for="truePeakCeiling">ピーク上限: <span id="truePeakCeilingText">−1.0 dBTP</span></label>
@@ -999,8 +1009,8 @@
 (() => {
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
-  const APP_VERSION = "v7.5.85";
-  const BUILD_REVISION = 85;
+  const APP_VERSION = "v7.5.86";
+  const BUILD_REVISION = 86;
   const DIAGNOSTIC_HISTORY_LIMIT = 10;
   const DIAGNOSTIC_REPORT_MAX_CHARS = 10000;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
@@ -1624,7 +1634,7 @@
 })();;
 </script>
 
-<script defer src="js/1. ctrl.js?v=7.5.85-r85"></script>
+<script defer src="js/1. ctrl.js?v=7.5.86-r86"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {
