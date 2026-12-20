@@ -803,6 +803,16 @@ test("wave visualizer renderer is isolated in its own shared-scope module", () =
   assert.ok(serviceWorkerSource.includes("\"./js/15. wave-visualizer.js\""));
 });
 
+test("particle-field spectrum bands are sampled once and reused for all particles", () => {
+  const particleFieldStart = visualizerSource.indexOf('case "a3":');
+  const particleFieldEnd = visualizerSource.indexOf('case "a4":', particleFieldStart);
+  const particleFieldSource = visualizerSource.slice(particleFieldStart, particleFieldEnd);
+  assert.match(particleFieldSource, /const particleBands = v\.particleBands\?\.length === count/);
+  assert.match(particleFieldSource, /for \(let i = 0; i < count; i\+\+\) particleBands\[i\] = spectrumValue\(i, count\)/);
+  assert.match(particleFieldSource, /val=particleBands\[i%count\]/);
+  assert.doesNotMatch(particleFieldSource, /spectrumValue\(i%count,count\)/);
+});
+
 test("JavaScript files are numbered and grouped by responsibility with all paths synchronized", () => {
   const expectedFiles = [
     "1. ctrl.js", "2. state.js", "3. storage.js", "4. library.js",

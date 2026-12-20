@@ -220,10 +220,14 @@ function drawNewWaveVisualizer(ctx, width, height, dt, isPlaying, lowPerformance
           orb.addColorStop(0,"rgba(125,255,235,.28)");orb.addColorStop(.55,"rgba(25,170,165,.13)");orb.addColorStop(1,"rgba(0,40,65,.02)");
           ctx.fillStyle=orb;ctx.fill();
           ctx.strokeStyle="rgba(80,255,226,.8)";ctx.lineWidth=1.2;ctx.shadowBlur=glow?15:0;ctx.shadowColor="#42ffe0";ctx.stroke();ctx.shadowBlur=0;
+          const particleBands = v.particleBands?.length === count
+            ? v.particleBands
+            : (v.particleBands = new Float64Array(count));
+          for (let i = 0; i < count; i++) particleBands[i] = spectrumValue(i, count);
           const particles=lowPerformance?220:420;
           for(let i=0;i<particles;i++){
             const a=i*2.399963+t*(i%2?.08:-.06), seed=(Math.sin(i*127.1)*43758.5)%1;
-            const r=radius*(.08+Math.abs(seed)*.96), val=spectrumValue(i%count,count);
+            const r=radius*(.08+Math.abs(seed)*.96), val=particleBands[i%count];
             const x=Math.cos(a)*r*(.65+val*.5),y=Math.sin(a)*r*1.12;
             const size=.5+(i%4)*.45+val*1.2;
             ctx.fillStyle="hsla("+(165+(i%70))+",100%,"+(62+val*28)+"%,"+(.25+val*.65)+")";
@@ -231,7 +235,7 @@ function drawNewWaveVisualizer(ctx, width, height, dt, isPlaying, lowPerformance
           }
           const spokes=lowPerformance?72:144;
           for(let i=0;i<spokes;i++){
-            const a=i/spokes*TAU, val=spectrumValue(i,spokes), r0=radius*1.34;
+            const a=i/spokes*TAU, val=spokes===count?particleBands[i]:spectrumValue(i,spokes), r0=radius*1.34;
             const r1=r0+short*(.012+val*.055);
             ctx.strokeStyle="rgba(90,245,230,"+(.24+val*.62)+")";ctx.lineWidth=lowPerformance?1:1.25;
             ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.stroke();
