@@ -3580,14 +3580,20 @@ body.theme-light .navTab:not(:last-child) {
     font-size: .68rem;
   }
 }
-.settingsCategoryView > .panelSection.active.settingsInlineDetail {
+.settingsSectionHost {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.settingsSectionHost > .panelSection.active.settingsInlineDetail {
   display: block;
   width: 100%;
   min-width: 0;
   animation: none !important;
   transform: none !important;
 }
-.settingsCategoryView > .panelSection.active.settingsInlineDetail.uiEnter {
+.settingsSectionHost > .panelSection.active.settingsInlineDetail.uiEnter {
   animation: none !important;
 }
 .themeBackgroundEditor {

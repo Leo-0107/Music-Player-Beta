@@ -1333,6 +1333,7 @@ function updateSpatialAudioFromClock(isPlaying) {
   const settingsCategoryHome = document.getElementById("settingsCategoryHome");
   const settingsCategoryView = document.getElementById("settingsCategoryView");
   const settingsCategoryTitle = document.getElementById("settingsCategoryTitle");
+  const settingsSectionHost = document.getElementById("settingsSectionHost");
   const btnSettingsCategoryBack = document.getElementById("btnSettingsCategoryBack");
   const settingsSearchClearButton = document.getElementById("settingsSearchClear");
 
@@ -1407,6 +1408,13 @@ function updateSpatialAudioFromClock(isPlaying) {
           `;
           card.addEventListener("click", () => openSettingsDetail(sectionId, title));
           group.appendChild(card);
+
+          const section = document.getElementById(sectionId);
+          if (!settingsSectionHost || !section) {
+            throw new Error("設定セクションを表示できません: " + sectionId);
+          }
+          section.classList.add("settingsInlineDetail");
+          settingsSectionHost.appendChild(section);
         });
         settingsCategoryHome.appendChild(group);
       });
@@ -1473,9 +1481,7 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   function restoreSettingsDetail() {
     if (!activeSettingsDetail) return;
-    const { target, parent, nextSibling } = activeSettingsDetail;
-    target.classList.remove("active", "settingsInlineDetail");
-    if (parent) parent.insertBefore(target, nextSibling && nextSibling.parentNode === parent ? nextSibling : null);
+    activeSettingsDetail.classList.remove("active");
     activeSettingsDetail = null;
     if (settingsCategoryTitle) {
       settingsCategoryTitle.textContent = String(el.settingsSearch?.value || "").trim()
@@ -1509,19 +1515,23 @@ function updateSpatialAudioFromClock(isPlaying) {
       card.classList.remove("active");
       card.setAttribute("aria-current", "false");
     });
+    settingsSectionHost?.querySelectorAll(".panelSection").forEach(section => {
+      section.classList.remove("active");
+    });
   }
 
   function openSettingsDetail(secId, title) {
     const target = document.getElementById(secId);
-    if (!target || !settingsCategoryView) return;
+    if (!target || !settingsCategoryView || target.parentElement !== settingsSectionHost) {
+      console.error("設定セクションを表示できません:", secId);
+      return;
+    }
 
     restoreSettingsDetail();
-    activeSettingsDetail = {
-      target,
-      parent: target.parentNode,
-      nextSibling: target.nextSibling
-    };
-    document.querySelectorAll(".panelSection").forEach(p => p.classList.remove("active"));
+    activeSettingsDetail = target;
+    settingsSectionHost.querySelectorAll(".panelSection").forEach(section => {
+      section.classList.remove("active");
+    });
     if (settingsCategoryTitle) settingsCategoryTitle.hidden = true;
     if (btnSettingsCategoryBack) {
       btnSettingsCategoryBack.hidden = false;
@@ -1533,8 +1543,8 @@ function updateSpatialAudioFromClock(isPlaying) {
       card.setAttribute("aria-current", active ? "page" : "false");
     });
     target.classList.add("active", "settingsInlineDetail");
-    settingsCategoryView.appendChild(target);
     settingsCategoryView.scrollTop = 0;
+    target.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
   renderSettingsStructure();

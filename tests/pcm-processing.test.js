@@ -770,8 +770,10 @@ test("settings detail uses the category view's back header and returns to the se
   assert.ok(!indexSource.includes('id="btnSettingsDetailBack"'));
   assert.ok(!indexSource.includes("settingsDetailOverlay"));
   assert.ok(!indexSource.includes("settingsDetailPanelTitle"));
+  assert.ok(indexSource.includes('id="settingsSectionHost"'));
   assert.ok(uiSource.includes('btnSettingsCategoryBack.hidden = true'));
-  assert.ok(uiSource.includes("settingsCategoryView.appendChild(target)"));
+  assert.ok(uiSource.includes("settingsSectionHost.appendChild(section)"));
+  assert.ok(uiSource.includes("target.parentElement !== settingsSectionHost"));
   assert.ok(uiSource.includes("if (settingsCategoryTitle) settingsCategoryTitle.hidden = true;"));
   assert.match(uiSource, /settingsCategoryTitle\.hidden = false/);
 });
@@ -5549,7 +5551,8 @@ test("selecting a settings item opens its controls in the right pane without an 
   const end = uiSource.indexOf("\n  renderSettingsStructure();", start);
   assert.ok(start >= 0 && end > start);
   const openSource = uiSource.slice(start, end);
-  assert.ok(openSource.includes("settingsCategoryView.appendChild(target)"));
+  assert.ok(openSource.includes('settingsSectionHost.querySelectorAll(".panelSection")'));
+  assert.ok(openSource.includes('target.parentElement !== settingsSectionHost'));
   assert.ok(openSource.includes('target.classList.add("active", "settingsInlineDetail")'));
   assert.equal(openSource.includes("settingsDetailOverlay"), false);
   assert.equal(openSource.includes("animateUiEntry"), false);
@@ -5560,7 +5563,7 @@ test("selecting a settings item opens its controls in the right pane without an 
   assert.ok(indexSource.includes('id="eqBands"'));
   assert.ok(audioSource.includes("function renderEqualizer()"));
   const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
-  assert.ok(styleSource.includes(".settingsCategoryView > .panelSection.active.settingsInlineDetail"));
+  assert.ok(styleSource.includes(".settingsSectionHost > .panelSection.active.settingsInlineDetail"));
   assert.ok(styleSource.includes(".settingsGrid[hidden]"));
   assert.match(styleSource, /\.settingsGrid\[hidden\]\s*\{\s*display:\s*none !important;/);
   assert.ok(styleSource.includes("animation: none !important"));
