@@ -3793,18 +3793,10 @@ body.theme-light .navTab:not(:last-child) {
 #pillSongs,
 #miniTimeNow,
 #miniTimeAll { color: var(--text); }
-.networkStatus.isOnline,
-.networkStatus.isOffline,
 .networkStatus.isUncertain,
-.networkStatus.isChecking { color: var(--text); }
-.networkStatus.isOnline {
-  background: color-mix(in srgb, var(--accent) 18%, var(--panel2));
-  border: 1px solid color-mix(in srgb, var(--accent) 48%, var(--line));
-}
-.networkStatus.isOffline {
-  background: color-mix(in srgb, var(--danger) 20%, var(--panel2));
-  border: 1px solid color-mix(in srgb, var(--danger) 48%, var(--line));
-}
+.networkStatus.isChecking { color: var(--muted); }
+.networkStatus.isOnline { color: #22c55e; }
+.networkStatus.isOffline { color: #ef4444; }
 #waveModeBtns .btn {
   transition: transform .12s ease, background-color .15s ease, color .15s ease, border-color .15s ease;
 }
