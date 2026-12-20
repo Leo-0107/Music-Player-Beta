@@ -719,6 +719,12 @@ test("settings navigation opens each selected section directly and menu profile 
   assert.ok(uiSource.includes('btnSettingsCategoryBack.textContent = "← " + title'));
   assert.ok(uiSource.includes('btnMenuCategoryBack.textContent = "← メニュー"'));
   assert.ok(uiSource.includes('activeMenuCategoryTitle = "ユーザー"'));
+  const sectionIds = [...uiSource.matchAll(/\["([A-Za-z][A-Za-z0-9]+Section)",\s*"[^"]+",\s*"[^"]+"/g)]
+    .map(match => match[1]);
+  assert.ok(sectionIds.length >= 14, "all settings sections should remain navigable");
+  for (const id of sectionIds) {
+    assert.ok(indexSource.includes(`id="${id}"`), `${id} must have a renderable settings section`);
+  }
 });
 
 test("the menu contains only user and settings actions and reset controls live in settings", () => {
