@@ -4399,11 +4399,108 @@ test("multiple speaker output is opt-in and defaults to OFF", () => {
   assert.match(stateSource, /multipleOutputEnabled:\s*false/);
   assert.match(stateSource, /state\.speakerSettings\.multipleOutputEnabled !== true[\s\S]*?state\.mainOutputDeviceId = ""/);
   assert.doesNotMatch(stateSource, /state\.speakerSettings\.outputRoutingBlocked = false/);
-  assert.match(outputSource, /if \(routingBlocked\) \{[\s\S]*?stopAllAdditionalOutputRuntimes\(\)/);
+  assert.match(outputSource, /複数出力OFFは、列挙できない端末でもOS既定出力へ戻す明示的な選択/);
+  assert.match(outputSource, /setMainOutputDevice\("", \{ failClosed: false \}\)/);
   assert.match(outputSource, /const isMain = state\.speakerSettings\?\.outputRoutingBlocked !== true/);
   assert.match(indexSource, /id="multipleOutputToggle"[^>]*>複数出力：OFF/);
   assert.ok(outputSource.includes('const normalized = isMultipleOutputEnabled() ? requestedId : ""'));
   assert.match(outputSource, /複数出力ONで使用/);
+});
+
+test("turning multiple output OFF restores the OS default even after a blocked route", async () => {
+  const start = outputSource.indexOf("  async function setMultipleOutputEnabled(enabled)");
+  const end = outputSource.indexOf("\n  function hasAdditionalOutput", start);
+  assert.ok(start >= 0 && end > start, "multiple-output setting handler must exist");
+  const helperSource = outputSource.slice(start, end);
+
+  const calls = [];
+  const state = {
+    speakerSettings: { multipleOutputEnabled: true, outputRoutingBlocked: true },
+    mainOutputDeviceId: "disconnected-headset"
+  };
+  const audio = { paused: false };
+  const sandbox = {
+    state,
+    isMultipleOutputEnabled() { return true; },
+    pausePlaybackForOutputDeviceChange() {
+      calls.push("pause");
+      audio.paused = true;
+    },
+    resetTrackLoudnessNormalization() {},
+    syncExternalOutputSafety() {},
+    saveState() {},
+    async setMainOutputDevice(deviceId, options) {
+      calls.push({ deviceId, options });
+      state.mainOutputDeviceId = "";
+      state.speakerSettings.outputRoutingBlocked = false;
+      return true;
+    },
+    async syncAdditionalOutputRuntimes() {},
+    updateMultipleOutputToggleUI() {},
+    renderAdditionalOutputSpeakers() {},
+    toast(message) { calls.push(message); },
+    audio,
+    async startOutputBridge() {}
+  };
+  vm.runInNewContext(helperSource + "\nthis.setMultipleOutputEnabled = setMultipleOutputEnabled;", sandbox);
+  assert.equal(await sandbox.setMultipleOutputEnabled(false), true);
+  assert.equal(calls[0], "pause");
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[1])), {
+    deviceId: "",
+    options: { failClosed: false }
+  });
+  assert.equal(audio.paused, true);
+  assert.equal(sandbox.state.speakerSettings.multipleOutputEnabled, false);
+  assert.equal(sandbox.state.speakerSettings.outputRoutingBlocked, false);
+  assert.equal(calls.some(message => typeof message === "string" && message.includes("停止中")), false);
+});
+
+test("enabling multiple output retries a stale default block but preserves an explicit blocked sink", async () => {
+  const start = outputSource.indexOf("  async function setMultipleOutputEnabled(enabled)");
+  const end = outputSource.indexOf("\n  function hasAdditionalOutput", start);
+  const helperSource = outputSource.slice(start, end);
+
+  const makeSandbox = mainOutputDeviceId => {
+    const calls = [];
+    const state = {
+      speakerSettings: { multipleOutputEnabled: false, outputRoutingBlocked: true },
+      mainOutputDeviceId
+    };
+    const sandbox = {
+      state,
+      isMultipleOutputEnabled() { return false; },
+      resetTrackLoudnessNormalization() {},
+      syncExternalOutputSafety() {},
+      saveState() {},
+      async setMainOutputDevice(deviceId, options) {
+        calls.push({ deviceId, options });
+        state.speakerSettings.outputRoutingBlocked = false;
+        return true;
+      },
+      async syncAdditionalOutputRuntimes() {},
+      updateMultipleOutputToggleUI() {},
+      renderAdditionalOutputSpeakers() {},
+      toast(message) { calls.push(message); },
+      audio: { paused: true },
+      async startOutputBridge() {}
+    };
+    vm.runInNewContext(helperSource + "\nthis.setMultipleOutputEnabled = setMultipleOutputEnabled;", sandbox);
+    return { sandbox, calls };
+  };
+
+  const unresolvedDefault = makeSandbox("");
+  assert.equal(await unresolvedDefault.sandbox.setMultipleOutputEnabled(true), true);
+  assert.deepEqual(JSON.parse(JSON.stringify(unresolvedDefault.calls[0])), {
+    deviceId: "",
+    options: { failClosed: false }
+  });
+  assert.equal(unresolvedDefault.sandbox.state.speakerSettings.outputRoutingBlocked, false);
+
+  const explicitSink = makeSandbox("disconnected-headset");
+  assert.equal(await explicitSink.sandbox.setMultipleOutputEnabled(true), false);
+  assert.equal(explicitSink.calls.some(call => typeof call === "object"), false);
+  assert.equal(explicitSink.sandbox.state.speakerSettings.outputRoutingBlocked, true);
+  assert.equal(explicitSink.sandbox.state.speakerSettings.multipleOutputEnabled, true);
 });
 
 test("OS default output resolves to the named physical speaker without an ambiguous label match", () => {
@@ -5857,13 +5954,14 @@ test("BR58 default-route recovery policy rejects internal, unknown, unresolved, 
     wasBlockedBeforeChange: false,
     audioContextDefaultSinkConfirmed: false
   };
-  const bluetooth = { deviceId: "bt-1", label: "Bluetooth Headset" };
+  const bluetooth = { kind: "audiooutput", deviceId: "bt-1", label: "Bluetooth Headset" };
   assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth }), true);
-  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { deviceId: "hdmi-1", label: "HDMI Display Audio" } }), true);
-  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { deviceId: "speaker-1", label: "Built-in Speaker" } }), false);
-  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { deviceId: "unknown-1", label: "Speaker" } }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { kind: "audiooutput", deviceId: "hdmi-1", label: "HDMI Display Audio" } }), true);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { kind: "audiooutput", deviceId: "speaker-1", label: "Built-in Speaker" } }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { kind: "audiooutput", deviceId: "unknown-1", label: "Speaker" } }), false);
   assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: null }), false);
-  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { deviceId: "default", label: "Bluetooth" } }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { kind: "audiooutput", deviceId: "default", label: "Bluetooth" } }), false);
+  assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: { kind: "audioinput", deviceId: "bt-mouse", label: "Bluetooth Mouse" } }), false);
   assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth, multipleOutputEnabled: true }), false);
   assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth, selectedMainOutputIdBeforeChange: "explicit-1" }), false);
   assert.equal(sandbox.canRecoverDefaultOutputRoute({ ...base, defaultPhysicalOutput: bluetooth, disconnectedSelectedMainOutputId: "old-1" }), false);
@@ -5874,6 +5972,51 @@ test("BR58 default-route recovery policy rejects internal, unknown, unresolved, 
   const guard = outputSource.indexOf("if (options?.expectedDefaultOutputDeviceId)");
   const unblock = outputSource.indexOf("state.speakerSettings.outputRoutingBlocked = false", guard);
   assert.ok(guard >= 0 && unblock > guard, "post-switch default identity must be checked before unblocking");
+});
+
+test("Bluetooth input devices are never classified as external audio outputs", () => {
+  const start = outputSource.indexOf("  function getOutputDevicePriority(device)");
+  const end = outputSource.indexOf("\n  function canRecoverDefaultOutputRoute", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {};
+  vm.runInNewContext(outputSource.slice(start, end) + "\nthis.getOutputDevicePriority = getOutputDevicePriority;", sandbox);
+  assert.equal(sandbox.getOutputDevicePriority({
+    kind: "audioinput", deviceId: "bluetooth-mouse", label: "Bluetooth Mouse"
+  }), 1);
+  assert.equal(sandbox.getOutputDevicePriority({
+    kind: "audiooutput", deviceId: "bluetooth-headphones", label: "Bluetooth Headphones"
+  }), 0);
+  assert.equal(sandbox.getOutputDevicePriority({
+    kind: "audiooutput", deviceId: "internal-speaker", label: "Built-in Speaker"
+  }), 1);
+});
+
+test("Android standalone PWA keeps the native OS default output without enumerated sinks", () => {
+  const start = outputSource.indexOf("  function isAndroidStandalonePwa()");
+  const end = outputSource.indexOf("\n  function ensureOutputBridge", start);
+  assert.ok(start >= 0 && end > start);
+  const sandbox = {
+    navigator: { userAgent: "Mozilla/5.0 (Linux; Android 14)" },
+    window: { matchMedia: query => ({ matches: query === "(display-mode: standalone)" }) }
+  };
+  vm.runInNewContext(outputSource.slice(start, end) +
+    "\nthis.isAndroidStandalonePwa = isAndroidStandalonePwa;", sandbox);
+  assert.equal(sandbox.isAndroidStandalonePwa(), true);
+  assert.match(audioSource, /else if \(isAndroidStandalonePwa\(\) && !state\.mainOutputDeviceId\) \{\s*mainOutputUsesDirectSink = false;\s*mainOutputUsesNativeDestination = true;\s*analyser\.connect\(mainOutputDirectGainNode\);\s*mainOutputDirectGainNode\.connect\(audioCtx\.destination\);/);
+});
+
+test("AudioContext is initialized once and reused for playback and sink switches", () => {
+  const start = audioSource.indexOf("  function ensureGraph(){");
+  const end = audioSource.indexOf("\n  async function resumeAudioCtx", start);
+  assert.ok(start >= 0 && end > start);
+  const ensureGraphSource = audioSource.slice(start, end);
+  assert.match(ensureGraphSource, /if\(audioGraphReady\) return/);
+  assert.match(ensureGraphSource, /if \(!audioCtx\) \{\s*audioCtx = new \(window\.AudioContext \|\| window\.webkitAudioContext\)/);
+  assert.equal((audioSource.match(/new \(window\.AudioContext \|\| window\.webkitAudioContext\)/g) || []).length, 1);
+  assert.doesNotMatch(outputSource.slice(
+    outputSource.indexOf("async function setMainOutputDevice("),
+    outputSource.indexOf("\n  function getUnifiedSpeakerEntries", outputSource.indexOf("async function setMainOutputDevice("))
+  ), /new (?:window\.)?(?:AudioContext|webkitAudioContext)/);
 });
 
 test("BR57 file import uses timer-task yields instead of animation-frame waits", () => {

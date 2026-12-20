@@ -2435,22 +2435,17 @@
       updateMultipleOutputToggleUI();
       return true;
     }
+    const routingBlocked = state.speakerSettings.outputRoutingBlocked === true;
+    if (routingBlocked && !audio.paused) pausePlaybackForOutputDeviceChange();
     if (!next) {
       resetTrackLoudnessNormalization();
-      const routingBlocked = state.speakerSettings.outputRoutingBlocked === true;
       state.speakerSettings.multipleOutputEnabled = false;
       state.mainOutputDeviceId = "";
       syncExternalOutputSafety();
       saveState();
-      if (routingBlocked) {
-        // 出力遮断中に複数出力をOFFにしても、既定スピーカーへ自動復帰させない。
-        stopAllAdditionalOutputRuntimes();
-        updateMultipleOutputToggleUI();
-        renderAdditionalOutputSpeakers();
-        toast("複数出力をOFFにしました。出力先を選び直すまで音声出力は停止中です");
-        return true;
-      }
-      const switched = await setMainOutputDevice("", { failClosed: true });
+      // 複数出力OFFは、列挙できない端末でもOS既定出力へ戻す明示的な選択。
+      // 既定出力への切り替えに失敗した場合は既存の遮断状態を維持する。
+      const switched = await setMainOutputDevice("", { failClosed: false });
       await syncAdditionalOutputRuntimes();
       updateMultipleOutputToggleUI();
       renderAdditionalOutputSpeakers();
@@ -2463,6 +2458,17 @@
     syncExternalOutputSafety();
     saveState();
     updateMultipleOutputToggleUI();
+    if (routingBlocked && !state.mainOutputDeviceId) {
+      const restored = await setMainOutputDevice("", { failClosed: false });
+      if (!restored) {
+        state.speakerSettings.multipleOutputEnabled = false;
+        saveState();
+        updateMultipleOutputToggleUI();
+        renderAdditionalOutputSpeakers();
+        toast("OS既定の音声出力へ切り替えできませんでした。複数出力はOFFのままです");
+        return false;
+      }
+    }
     await syncAdditionalOutputRuntimes();
     if (state.speakerSettings.outputRoutingBlocked !== true && !audio.paused) await startOutputBridge();
     renderAdditionalOutputSpeakers();
@@ -3060,8 +3066,9 @@
   }
 
   function getOutputDevicePriority(device) {
+    if (device?.kind !== "audiooutput") return 1;
     const label = String(device?.label || "").toLowerCase();
-    const externalPattern = /(hdmi|displayport|headphone|headset|earphone|bluetooth|usb|wireless|ヘッドホン|ヘッドセット|イヤホン|bluetooth|無線|usb)/i;
+    const externalPattern = /(hdmi|displayport|headphone|headset|earphone|bluetooth|usb|wireless|ヘッドホン|ヘッドセット|イヤホン|無線)/i;
     return externalPattern.test(label) ? 0 : 1;
   }
 
