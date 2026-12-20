@@ -743,6 +743,18 @@ test("the menu contains only user and settings actions and reset controls live i
   assert.ok(uiSource.includes("プロフィール機能は今後追加予定です。"));
 });
 
+test("settings controls are moved into the foreground sidebar before they are rendered", () => {
+  const start = uiSource.indexOf("function renderSettingsStructure()");
+  const end = uiSource.indexOf("\n  function openUserProfile", start);
+  assert.ok(start >= 0 && end > start);
+  const renderSource = uiSource.slice(start, end);
+  const movePanel = renderSource.indexOf("sidebarBody.appendChild(el.settingsTabContainer)");
+  const moveSections = renderSource.indexOf("settingsSectionHost.appendChild(section)");
+  assert.ok(movePanel >= 0 && moveSections > movePanel);
+  assert.match(renderSource, /el\.sidebar\?\.querySelector\("\.sideBody"\)/);
+  assert.match(styleSource, /\.sidebar\.settingsPanel \.sideBody\s*\{[^}]*display:\s*flex/);
+});
+
 test("mobile music data actions stack vertically at narrow widths", () => {
   assert.ok(styleSource.includes(".settingsTools:first-child .settingsToolRow { grid-template-columns: minmax(0, 1fr); }"));
   assert.ok(!styleSource.includes(".settingsDataTools .settingsTools:first-child .settingsToolRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }"));

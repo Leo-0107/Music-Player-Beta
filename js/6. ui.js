@@ -1385,6 +1385,12 @@ function updateSpatialAudioFromClock(isPlaying) {
   const btnMenuCategoryBack = document.getElementById("btnMenuCategoryBack");
 
   function renderSettingsStructure() {
+    const sidebarBody = el.sidebar?.querySelector(".sideBody");
+    if (!sidebarBody || !el.settingsTabContainer) {
+      throw new Error("設定レイヤーをメニュー内に配置できません");
+    }
+    sidebarBody.appendChild(el.settingsTabContainer);
+
     if (settingsCategoryHome) {
       settingsCategoryHome.innerHTML = "";
       Object.entries(SETTINGS_CATEGORIES).forEach(([, category]) => {
