@@ -691,12 +691,16 @@ test("custom theme background is also applied to the sidebar surface", () => {
   assert.ok(styleSource.includes("background: var(--bg);"));
 });
 
-test("settings and menu category headings are represented only by their back title", () => {
+test("settings categories remain visible beside their content in the centered settings layer", () => {
   assert.ok(indexSource.includes('class="settingsBackButton settingsCategoryTitle settingsCategoryBackTitle" id="btnSettingsCategoryBack"'));
   assert.ok(indexSource.includes('class="settingsBackButton settingsCategoryTitle settingsCategoryBackTitle" id="btnMenuCategoryBack"'));
   const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
-  assert.ok(styleSource.includes(".settingsCategoryView > div.settingsCategoryTitle { display: none !important; }"));
+  assert.ok(indexSource.includes('class="settingsSidebar"'));
+  assert.ok(indexSource.includes('class="settingsContent"'));
+  assert.ok(!styleSource.includes(".settingsCategoryView > div.settingsCategoryTitle { display: none !important; }"));
   assert.ok(styleSource.includes(".settingsCategoryView > .settingsBackButton.settingsCategoryTitle"));
+  assert.match(styleSource, /\.sidebar\.settingsPanel\s*\{[^}]*left:\s*50%[^}]*width:\s*min\(1240px/);
+  assert.match(styleSource, /\.settingsHome\s*\{[^}]*grid-template-columns:\s*minmax\(205px,\s*250px\)\s+minmax\(0,\s*1fr\)/);
 });
 
 test("2D spectrum and stereo peak meters retain their original rainbow colours", () => {
@@ -709,20 +713,27 @@ test("2D spectrum and stereo peak meters retain their original rainbow colours",
   assert.ok(!uiSource.includes('const accentColor = document.body.style.getPropertyValue("--accent")'));
 });
 
-test("settings and menu category back labels follow the selected category", () => {
-  assert.ok(uiSource.includes('btnSettingsCategoryBack.textContent = "← " + category.title'));
-  assert.ok(uiSource.includes('menuBack.textContent = "← " + category.title'));
-  assert.ok(uiSource.includes('btnMenuCategoryBack.textContent = "← " + title'));
-  assert.ok(uiSource.includes('openMenuDetail(targetId, title, category.title)'));
+test("settings categories display their selected title and menu profile has a back path", () => {
+  assert.ok(uiSource.includes("settingsCategoryTitle.textContent = category.title"));
+  assert.ok(uiSource.includes('btnSettingsCategoryBack.textContent = "← " + title'));
+  assert.ok(uiSource.includes('btnMenuCategoryBack.textContent = "← メニュー"'));
+  assert.ok(uiSource.includes('activeMenuCategoryTitle = "ユーザー"'));
 });
 
-test("menu tools stay hidden after entering the first category level", () => {
-  assert.match(styleSource, /\.menuTools\[hidden\]\s*\{\s*display:\s*none\s*!important;/);
-  const categoryStart = uiSource.indexOf("function showMenuCategory(");
-  const categoryEnd = uiSource.indexOf("\n  let activeSettingsDetail", categoryStart);
-  assert.ok(categoryStart >= 0 && categoryEnd > categoryStart);
-  const categorySource = uiSource.slice(categoryStart, categoryEnd);
-  assert.ok(categorySource.includes('node.hidden = true'));
+test("the menu contains only user and settings actions and reset controls live in settings", () => {
+  const menuRenderStart = uiSource.indexOf("if (menuCategoryHome) {", uiSource.indexOf("function renderSettingsStructure()"));
+  const menuRenderEnd = uiSource.indexOf("\n  }\n\n  function openUserProfile", menuRenderStart);
+  assert.ok(menuRenderStart >= 0 && menuRenderEnd > menuRenderStart);
+  const menuRender = uiSource.slice(menuRenderStart, menuRenderEnd);
+  assert.ok(menuRender.includes("ユーザー"));
+  assert.ok(menuRender.includes("設定"));
+  assert.equal((menuRender.match(/menuCategoryHome\.appendChild/g) || []).length, 2);
+  assert.ok(indexSource.includes('id="dataManagementSection"'));
+  assert.ok(indexSource.includes('id="btnResetSettings"'));
+  assert.ok(!indexSource.includes('id="btnSettingsResetSettings"'));
+  assert.ok(!indexSource.includes('data-target="settings"'));
+  assert.match(uiSource, /function openSettingsFromMenu\(\)[\s\S]*?classList\.add\("open", "settingsPanel"\)/);
+  assert.ok(uiSource.includes("プロフィール機能は今後追加予定です。"));
 });
 
 test("mobile music data actions stack vertically at narrow widths", () => {
@@ -747,12 +758,12 @@ test("settings keyword search uses the specified custom clear glyph", () => {
   assert.ok(styleSource.includes("#settingsSearch::-webkit-search-cancel-button"));
 });
 
-test("settings detail uses the existing category back header without a separate sheet", () => {
+test("settings detail uses the category view's back header and returns to the selected list", () => {
   assert.ok(indexSource.includes('class="settingsBackButton settingsCategoryTitle settingsCategoryBackTitle" id="btnSettingsCategoryBack"'));
   assert.ok(!indexSource.includes('id="btnSettingsDetailBack"'));
   assert.ok(!indexSource.includes("settingsDetailOverlay"));
   assert.ok(!indexSource.includes("settingsDetailPanelTitle"));
-  assert.ok(uiSource.includes('btnSettingsCategoryBack.textContent = "← " + activeSettingsCategoryTitle'));
+  assert.ok(uiSource.includes('btnSettingsCategoryBack.hidden = true'));
   assert.ok(uiSource.includes("settingsCategoryView.appendChild(target)"));
   assert.ok(uiSource.includes("if (settingsCategoryTitle) settingsCategoryTitle.hidden = true;"));
   assert.ok(uiSource.includes("if (settingsCategoryTitle) settingsCategoryTitle.hidden = false;"));
@@ -761,22 +772,18 @@ test("settings detail uses the existing category back header without a separate 
 test("settings detail resets to its first screen when leaving settings or opening a menu section", () => {
   const resetStart = uiSource.indexOf("function resetSettingsNavigation()");
   const resetEnd = uiSource.indexOf("\n  function openSettingsDetail", resetStart);
-  const menuStart = uiSource.indexOf("function openMenuDetail(");
-  const menuEnd = uiSource.indexOf("\n  const MENU_CATEGORIES", menuStart);
   const openSettingsStart = uiSource.indexOf("function openSettingsFromMenu()");
-  const openSettingsEnd = uiSource.indexOf("\n  function openMenuAction", openSettingsStart);
+  const openSettingsEnd = uiSource.indexOf("\n  let activeSettingsDetail", openSettingsStart);
   const navigationStart = uiSource.indexOf("function activateNavigationTab(");
   const navigationEnd = uiSource.indexOf("\n  navigationTabs.forEach", navigationStart);
   assert.ok(resetStart >= 0 && resetEnd > resetStart);
-  assert.ok(menuStart >= 0 && menuEnd > menuStart);
   assert.ok(openSettingsStart >= 0 && openSettingsEnd > openSettingsStart);
   assert.ok(navigationStart >= 0 && navigationEnd > navigationStart);
   assert.match(uiSource.slice(resetStart, resetEnd), /restoreSettingsDetail\(\)/);
   assert.match(uiSource.slice(resetStart, resetEnd), /settingsCategoryHome\.hidden = false/);
-  assert.match(uiSource.slice(menuStart, menuEnd), /resetSettingsNavigation\(\)/);
-  assert.match(uiSource.slice(openSettingsStart, openSettingsEnd), /resetSettingsNavigation\(\)[\s\S]*?closeSidebar\(\)/);
-  assert.match(uiSource.slice(navigationStart, navigationEnd),
-    /previousTab\?\.dataset\.target === "settings" && tab\.dataset\.target !== "settings"\)[\s\S]*?resetSettingsNavigation\(\)/);
+  assert.match(uiSource, /function closeSidebar\(\)[\s\S]*?resetSettingsNavigation\(\)/);
+  assert.match(uiSource.slice(openSettingsStart, openSettingsEnd), /closeSidebar\(\)[\s\S]*?settingsTabContainer\.style\.display = "block"[\s\S]*?showSettingsCategory\("playback"\)/);
+  assert.doesNotMatch(uiSource.slice(navigationStart, navigationEnd), /settingsTabContainer/);
 });
 
 test("range progress fill follows the value and speaker volume controls are long enough", () => {
@@ -829,7 +836,7 @@ test("navigation and settings interactions include subtle motion with reduced-mo
   const cssSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
   assert.ok(uiSource.includes("animateUiEntry(activePanel)"));
   assert.ok(uiSource.includes("animateUiEntry(settingsCategoryView)"));
-  assert.ok(uiSource.includes("animateUiEntry(target)"));
+  assert.ok(uiSource.includes("animateUiEntry(menuCategoryView)"));
   assert.ok(cssSource.includes("@keyframes navTabTap"));
   assert.ok(cssSource.includes("@keyframes uiEnter"));
   assert.ok(cssSource.includes("@media (prefers-reduced-motion: reduce)"));
@@ -5221,26 +5228,27 @@ test("left-right pan offsets remain effective in 4D, 8D, and 16D orbit modes", (
 });
 
 
-test("menu detail updates the back title to the selected operation and keeps library/settings tools hidden", () => {
-  const openStart = uiSource.indexOf("function openMenuDetail(");
-  const openEnd = uiSource.indexOf("\n  const MENU_CATEGORIES", openStart);
-  assert.ok(openStart >= 0 && openEnd > openStart);
-  const openSource = uiSource.slice(openStart, openEnd);
-  assert.match(openSource, /menuCategoryView\) menuCategoryView\.hidden = false/);
-  assert.match(openSource, /menuCategoryCards\) menuCategoryCards\.hidden = true/);
-  assert.ok(openSource.includes('node.hidden = true'));
-  assert.ok(openSource.includes('btnMenuCategoryBack.textContent = "← " + title'));
-  assert.match(openSource, /sideTitle\) el\.sideTitle\.textContent = "メニュー"/);
-  assert.match(openSource, /btnSideBack\) el\.btnSideBack\.style\.display = "none"/);
+test("menu profile opens a placeholder and settings opens the centered settings layer", () => {
+  const profileStart = uiSource.indexOf("function openUserProfile()");
+  const profileEnd = uiSource.indexOf("\n  function openSettingsFromMenu", profileStart);
+  assert.ok(profileStart >= 0 && profileEnd > profileStart);
+  const profileSource = uiSource.slice(profileStart, profileEnd);
+  assert.match(profileSource, /menuCategoryView\.hidden = false/);
+  assert.match(profileSource, /プロフィール機能は今後追加予定です/);
+  assert.ok(profileSource.includes('btnMenuCategoryBack.textContent = "← メニュー"'));
+  const settingsStart = uiSource.indexOf("function openSettingsFromMenu()");
+  const settingsEnd = uiSource.indexOf("\n  let activeSettingsDetail", settingsStart);
+  assert.ok(settingsStart >= 0 && settingsEnd > settingsStart);
+  const settingsSource = uiSource.slice(settingsStart, settingsEnd);
+  assert.match(settingsSource, /settingsTabContainer\.style\.display = "block"/);
+  assert.match(settingsSource, /mainMenuList\.style\.display = "none"/);
+  assert.match(settingsSource, /classList\.add\("open", "settingsPanel"\)/);
+  assert.match(settingsSource, /showSettingsCategory\("playback"\)/);
   const backStart = uiSource.indexOf("if (btnMenuCategoryBack) {");
   const backEnd = uiSource.indexOf("\n  if (btnSettingsCategoryBack)", backStart);
   assert.ok(backStart >= 0 && backEnd > backStart);
   const backSource = uiSource.slice(backStart, backEnd);
-  assert.match(backSource, /if \(menuDetailOpen\)[\s\S]*?menuDetailOpen = false/);
-  assert.ok(backSource.includes('btnMenuCategoryBack.textContent = "← " + activeMenuCategoryTitle'));
-  assert.match(backSource, /menuCategoryCards\.hidden = false/);
-  assert.match(backSource, /menuCategoryView\) menuCategoryView\.hidden = true/);
-  assert.match(backSource, /node\.hidden = false/);
+  assert.match(backSource, /activeMenuCategoryTitle === "ユーザー"[\s\S]*?resetSidebarView\(\)/);
 });
 
 
@@ -5478,19 +5486,20 @@ test("Service Worker activation deletes only obsolete Music Player cache namespa
 });
 
 
-test("menu omits redundant playback, favorite, microphone-monitor and 3D-reset shortcuts while preserving their controls", () => {
-  const menuConfigMatch = uiSource.match(/const MENU_CATEGORIES = \{[\s\S]*?\n  \};/);
-  assert.ok(menuConfigMatch, "menu category configuration should exist");
-  const menuConfig = menuConfigMatch[0];
+test("settings reorganization preserves playback, audio and visualization controls", () => {
   const removedShortcuts = [
     "btnPlay", "btnPrev", "btnNext", "btnRewind10", "btnForward10",
     "btnMainShuffle", "btnMainRepeat", "btnFav", "btnMicMonitor", "btnWaveViewReset"
   ];
   for (const id of removedShortcuts) {
-    assert.equal(menuConfig.includes(id), false, `${id} should not be a menu shortcut`);
     assert.ok(indexSource.includes(`id="${id}"`), `${id} should remain available in its original UI`);
   }
-  assert.ok(menuConfig.includes("optionsSection"), "playback settings should remain accessible from the menu");
+  assert.ok(uiSource.includes('["optionsSection", "🎛️", "再生設定"'));
+  assert.ok(uiSource.includes('["speakerSection", "🔊", "出力設定"'));
+  assert.ok(uiSource.includes('["visualizerDetailSection", "📈", "ビジュアライザー詳細"'));
+  assert.ok(indexSource.includes('id="btnAddMusic"'));
+  assert.ok(indexSource.includes('id="btnResetFiles"'));
+  assert.ok(indexSource.includes('id="btnResetSettings"'));
   assert.match(uiSource, /el\.btnFav\.addEventListener\("click"/);
   assert.match(uiSource, /el\.btnMainShuffle\.addEventListener\("click"/);
   assert.match(uiSource, /el\.btnMainRepeat\.addEventListener\("click"/);
@@ -5498,7 +5507,7 @@ test("menu omits redundant playback, favorite, microphone-monitor and 3D-reset s
   assert.match(uiSource, /const waveResetBtn = document\.getElementById\("btnWaveViewReset"\)/);
 });
 
-test("menu first and second levels both remain in the left drawer and hide library/settings tools in level two", () => {
+test("menu remains a drawer while settings opens as a centered responsive layer", () => {
   const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
   const overlayRule = styleSource.match(/\.overlay\s*\{([^}]*)\}/);
   const overlayOpenRule = styleSource.match(/\.overlay\.open\s*\{([^}]*)\}/);
@@ -5515,15 +5524,12 @@ test("menu first and second levels both remain in the left drawer and hide libra
   assert.match(sidebarRule[1], /opacity:\s*0/);
   assert.match(sidebarOpenRule[1], /transform:\s*translateX\(0\)/);
   assert.match(sidebarOpenRule[1], /opacity:\s*1/);
-  assert.equal(styleSource.includes(".sidebar.menuLevelTwo {"), false);
-  assert.match(uiSource, /function setMenuLevelTwo\(enabled\)[\s\S]*?classList\.toggle\("menuLevelTwo", Boolean\(enabled\)\)/);
-  const categoryStart = uiSource.indexOf("function showMenuCategory(");
-  const categoryEnd = uiSource.indexOf("\n  let activeSettingsDetail", categoryStart);
-  const categorySource = uiSource.slice(categoryStart, categoryEnd);
-  assert.ok(categorySource.includes('node.hidden = true'));
-  const backStart = uiSource.indexOf("if (btnMenuCategoryBack) {");
-  const backEnd = uiSource.indexOf("\n  if (btnSettingsCategoryBack)", backStart);
-  assert.ok(uiSource.slice(backStart, backEnd).includes('node.hidden = false'));
+  assert.match(styleSource, /\.sidebar\.settingsPanel\s*\{[^}]*top:\s*50%[^}]*left:\s*50%[^}]*height:\s*min\(900px/);
+  assert.match(styleSource, /\.sidebar\.settingsPanel\.open\s*\{[^}]*transform:\s*translate\(-50%, -50%\)/);
+  assert.match(styleSource, /@media \(max-width: 760px\)[\s\S]*?\.settingsHome\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\)/);
+  assert.ok(!indexSource.includes('data-target="settings"'));
+  assert.ok(uiSource.includes('userCard.addEventListener("click", openUserProfile)'));
+  assert.ok(uiSource.includes('settingsCard.addEventListener("click", openSettingsFromMenu)'));
   assert.match(uiSource, /document\.body\.classList\.add\("menu-open"\)/);
   assert.match(styleSource, /body\.menu-open\s*\{[^}]*overflow:\s*hidden/s);
   assert.match(indexSource, /z-index["']?,?\s*["']2147483647/);
@@ -5556,9 +5562,7 @@ test("settings second-level detail is rendered in the same category layer withou
 
 test("settings search input text and caret follow active theme tokens", () => {
   const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
-  const ruleStart = styleSource.lastIndexOf("#settingsSearch {");
-  assert.ok(ruleStart >= 0);
-  const searchRule = styleSource.slice(ruleStart, styleSource.indexOf("}", ruleStart));
+  const searchRule = styleSource.match(/^#settingsSearch \{([^}]*)\}/m)?.[1] || "";
   assert.ok(searchRule.includes("color: var(--text)"));
   assert.ok(searchRule.includes("caret-color: var(--accent)"));
 });

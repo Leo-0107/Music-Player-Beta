@@ -1017,7 +1017,7 @@
     micFeedbackStatus: document.getElementById("micFeedbackStatus"),
     waveParticleCount: document.getElementById("waveParticleCount"),
     waveParticleCountText: document.getElementById("waveParticleCountText"),
-    btnSettingsResetSettings: document.getElementById("btnSettingsResetSettings"),
+    settingsTabContainer: document.getElementById("settingsTabContainer"),
     settingsSearch: document.getElementById("settingsSearch"),
     visualizerLowPerformance: document.getElementById("visualizerLowPerformance"),
     visualizerShowFps: document.getElementById("visualizerShowFps"),

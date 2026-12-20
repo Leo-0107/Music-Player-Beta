@@ -1201,9 +1201,11 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   let activeMenuCategoryTitle = "";
   let menuDetailOpen = false;
-  let activeSettingsCategoryTitle = "設定";
 
   function openSidebar() {
+    if (el.settingsTabContainer) el.settingsTabContainer.style.display = "none";
+    if (el.sidebar) el.sidebar.classList.remove("settingsPanel");
+    if (el.sideTitle) el.sideTitle.textContent = "メニュー";
     state.menuOpen = true;
     if (el.sidebar) el.sidebar.classList.add("open");
     if (el.overlay) el.overlay.classList.add("open");
@@ -1218,15 +1220,16 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   function closeSidebar() {
     state.menuOpen = false;
-    if (el.sidebar) el.sidebar.classList.remove("open", "settingsBottomSheet", "menuLevelTwo");
+    if (el.sidebar) el.sidebar.classList.remove("open", "settingsPanel", "menuLevelTwo");
     if (el.overlay) el.overlay.classList.remove("open");
     document.body.classList.remove("menu-open");
+    if (el.settingsTabContainer) el.settingsTabContainer.style.display = "none";
     resetSidebarView();
+    resetSettingsNavigation();
   }
 
   function resetSidebarView() {
     if (el.mainMenuList) el.mainMenuList.style.display = "flex";
-    document.querySelectorAll("#mainMenuList > .menuTools").forEach(node => { node.hidden = false; });
     if (menuCategoryView) menuCategoryView.hidden = true;
     if (menuCategoryHome) menuCategoryHome.hidden = false;
     activeMenuCategoryTitle = "";
@@ -1258,7 +1261,6 @@ function updateSpatialAudioFromClock(isPlaying) {
       }
       document.querySelectorAll(".panelSection").forEach(p => p.classList.remove("active"));
       if (el.mainMenuList) el.mainMenuList.style.display = "flex";
-      document.querySelectorAll("#mainMenuList > .menuTools").forEach(node => { node.hidden = false; });
       if (menuCategoryHome) menuCategoryHome.hidden = true;
       if (menuCategoryView) menuCategoryView.hidden = false;
       if (menuCategoryCards) menuCategoryCards.hidden = false;
@@ -1318,6 +1320,13 @@ function updateSpatialAudioFromClock(isPlaying) {
       items: [
         ["queueSection", "⏭️", "再生キュー", "次に再生する曲の確認・並べ替え"]
       ]
+    },
+    data: {
+      icon: "💾",
+      title: "データ管理",
+      items: [
+        ["dataManagementSection", "💾", "データ管理", "音楽データと設定の追加・リセット"]
+      ]
     }
   };
 
@@ -1347,17 +1356,18 @@ function updateSpatialAudioFromClock(isPlaying) {
     updateSettingsSearchClearButton();
     if (!settingsCategoryHome || !settingsCategoryView || !settingsCategoryCards) return;
     const query = String(rawQuery || "").trim().toLocaleLowerCase("ja");
+    restoreSettingsDetail();
     if (!query) {
-      settingsCategoryView.hidden = true;
+      settingsCategoryView.hidden = false;
       settingsCategoryHome.hidden = false;
       if (settingsCategoryTitle) {
-        settingsCategoryTitle.textContent = "";
+        settingsCategoryTitle.textContent = "左側から設定項目を選択してください";
         settingsCategoryTitle.hidden = false;
       }
       settingsCategoryCards.innerHTML = "";
       settingsCategoryCards.hidden = false;
-      activeSettingsCategoryTitle = "設定";
-      if (btnSettingsCategoryBack) btnSettingsCategoryBack.textContent = "← 設定";
+      if (btnSettingsCategoryBack) btnSettingsCategoryBack.hidden = true;
+      settingsCategoryHome.querySelectorAll(".settingsCategoryCard").forEach(card => card.classList.remove("active"));
       return;
     }
     const results = [];
@@ -1368,13 +1378,13 @@ function updateSpatialAudioFromClock(isPlaying) {
         if (categoryMatches || searchable.includes(query)) results.push({ sectionId, icon, title, description, categoryTitle: category.title });
       });
     });
-    settingsCategoryHome.hidden = true;
+    settingsCategoryHome.hidden = false;
     settingsCategoryView.hidden = false;
     if (settingsCategoryTitle) {
       settingsCategoryTitle.textContent = "検索結果（" + results.length + "件）";
       settingsCategoryTitle.hidden = false;
     }
-    activeSettingsCategoryTitle = "検索結果";
+    settingsCategoryHome.querySelectorAll(".settingsCategoryCard").forEach(card => card.classList.remove("active"));
     if (btnSettingsCategoryBack) {
       btnSettingsCategoryBack.hidden = false;
       btnSettingsCategoryBack.textContent = "← 設定";
@@ -1405,7 +1415,6 @@ function updateSpatialAudioFromClock(isPlaying) {
     });
   }
 
-  const menuSettingsMirror = document.getElementById("menuSettingsMirror");
   const menuCategoryHome = document.getElementById("menuCategoryHome");
   const menuCategoryView = document.getElementById("menuCategoryView");
   const menuCategoryTitle = document.getElementById("menuCategoryTitle");
@@ -1431,25 +1440,23 @@ function updateSpatialAudioFromClock(isPlaying) {
 
     if (menuCategoryHome) {
       menuCategoryHome.innerHTML = "";
-      Object.entries(MENU_CATEGORIES).forEach(([key, category]) => {
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = "menuQuickCategoryCard";
-        card.dataset.menuCategory = key;
-        card.innerHTML = `
-          <span class="settingsIcon">${category.icon}</span>
-          <span class="settingsCardText"><strong>${category.title}</strong></span>
-          <span class="settingsArrow">›</span>
-        `;
-        menuCategoryHome.appendChild(card);
-      });
+      const userCard = document.createElement("button");
+      userCard.type = "button";
+      userCard.className = "menuQuickCategoryCard";
+      userCard.innerHTML = `
+        <span class="settingsIcon">👤</span>
+        <span class="settingsCardText"><strong>ユーザー</strong></span>
+        <span class="settingsArrow">›</span>
+      `;
+      userCard.addEventListener("click", openUserProfile);
+      menuCategoryHome.appendChild(userCard);
 
       const settingsCard = document.createElement("button");
       settingsCard.type = "button";
       settingsCard.className = "menuQuickCategoryCard";
       settingsCard.innerHTML = `
         <span class="settingsIcon">⚙️</span>
-        <span class="settingsCardText"><strong>詳細設定</strong></span>
+        <span class="settingsCardText"><strong>設定</strong></span>
         <span class="settingsArrow">›</span>
       `;
       settingsCard.addEventListener("click", openSettingsFromMenu);
@@ -1457,121 +1464,35 @@ function updateSpatialAudioFromClock(isPlaying) {
     }
   }
 
-  function openMenuDetail(secId, title, categoryTitle) {
-    resetSettingsNavigation();
-    if (el.mainMenuList) el.mainMenuList.style.display = "flex";
-    document.querySelectorAll("#mainMenuList > .menuTools").forEach(node => { node.hidden = true; });
-    if (menuCategoryHome) menuCategoryHome.hidden = true;
-    if (menuCategoryView) menuCategoryView.hidden = false;
-    if (menuCategoryCards) menuCategoryCards.hidden = true;
-    document.querySelectorAll(".panelSection").forEach(p => p.classList.remove("active"));
-    const target = document.getElementById(secId);
-    if (target) {
-      target.classList.add("active");
-      animateUiEntry(target);
-    }
-    activeMenuCategoryTitle = categoryTitle || activeMenuCategoryTitle;
-    menuDetailOpen = true;
-    if (btnMenuCategoryBack) btnMenuCategoryBack.textContent = "← " + title;
-    if (el.btnSideBack) el.btnSideBack.style.display = "none";
-    if (el.sideTitle) el.sideTitle.textContent = "メニュー";
-    animateUiEntry(menuCategoryView);
-  }
-
-  const MENU_CATEGORIES = {
-    playback: {
-      icon: "▶️",
-      title: "再生操作",
-      
-      items: [
-        ["section", "optionsSection", "🎚️", "速度・ピッチ", ]
-      ]
-    },
-    library: {
-      icon: "♫",
-      title: "曲操作",
-      
-      items: [
-        ["click", "btnAddMusic", "＋", "音楽 / ZIP / フォルダを追加"],
-        ["section", "queueSection", "⏭️", "再生キュー", ],
-        ["section", "playlistSection", "📋", "プレイリスト", ],
-      ]
-    },
-    audio: {
-      icon: "🔊",
-      title: "出力操作",
-      
-      items: [
-        ["section", "speakerSection", "🔊", "スピーカー", ],
-        ["section", "inputSection", "🎙️", "マイク", ]
-      ]
-    },
-    display: {
-      icon: "〰️",
-      title: "表示操作",
-      
-      items: [
-        ["section", "waveSection", "〰️", "波形", ],
-        ["section", "visualizerDetailSection", "📈", "ビジュアライザー", ],
-      ]
-    }
-  };
-
-  function openSettingsFromMenu() {
-    resetSettingsNavigation();
-    closeSidebar();
-    const settingsTab = document.querySelector('.navTab[data-target="settings"]');
-    if (settingsTab) settingsTab.click();
-  }
-
-  function openMenuAction(targetId) {
-    const target = document.getElementById(targetId);
-    if (!target) return;
-    target.click();
-  }
-
-  function showMenuCategory(key) {
-    const category = MENU_CATEGORIES[key];
-    if (!category || !menuCategoryHome || !menuCategoryView || !menuCategoryCards) return;
+  function openUserProfile() {
+    if (!menuCategoryHome || !menuCategoryView || !menuCategoryCards) return;
     menuCategoryHome.hidden = true;
     menuCategoryView.hidden = false;
-    setMenuLevelTwo(true);
-    document.querySelectorAll("#mainMenuList > .menuTools").forEach(node => { node.hidden = true; });
-    menuCategoryTitle.textContent = category.title;
+    menuCategoryTitle.textContent = "プロフィール";
     menuCategoryCards.hidden = false;
-    if (el.btnSideBack) el.btnSideBack.style.display = "none";
-    if (el.sideTitle) el.sideTitle.textContent = "メニュー";
-    const menuBack = document.getElementById("btnMenuCategoryBack");
-    if (menuBack) menuBack.textContent = "← " + category.title;
-    activeMenuCategoryTitle = category.title;
-    menuDetailOpen = false;
+    menuCategoryCards.innerHTML = `
+      <div class="userProfilePlaceholder">
+        <span class="settingsIcon" aria-hidden="true">👤</span>
+        <strong>プロフィール</strong>
+        <span>プロフィール機能は今後追加予定です。</span>
+      </div>
+    `;
+    activeMenuCategoryTitle = "ユーザー";
+    menuDetailOpen = true;
+    if (btnMenuCategoryBack) btnMenuCategoryBack.textContent = "← メニュー";
     animateUiEntry(menuCategoryView);
-    menuCategoryCards.innerHTML = "";
+  }
 
-    category.items.forEach(item => {
-      const type = item[0];
-      const targetId = item[1];
-      const icon = item[2];
-      const title = item[3];
-
-      const card = document.createElement("button");
-      card.type = "button";
-      card.className = "menuQuickActionCard";
-      card.innerHTML = `
-        <span class="settingsIcon">${icon}</span>
-        <span class="settingsCardText"><strong>${title}</strong></span>
-        <span class="settingsArrow">${type === "click" ? "" : "›"}</span>
-      `;
-
-      card.addEventListener("click", () => {
-        if (type === "click") {
-          openMenuAction(targetId);
-          return;
-        }
-        openMenuDetail(targetId, title, category.title);
-      });
-      menuCategoryCards.appendChild(card);
-    });
+  function openSettingsFromMenu() {
+    closeSidebar();
+    if (el.settingsTabContainer) el.settingsTabContainer.style.display = "block";
+    if (el.mainMenuList) el.mainMenuList.style.display = "none";
+    state.menuOpen = true;
+    if (el.sidebar) el.sidebar.classList.add("open", "settingsPanel");
+    if (el.overlay) el.overlay.classList.add("open");
+    document.body.classList.add("menu-open");
+    if (el.sideTitle) el.sideTitle.textContent = "設定";
+    showSettingsCategory("playback");
   }
 
   let activeSettingsDetail = null;
@@ -1585,26 +1506,26 @@ function updateSpatialAudioFromClock(isPlaying) {
     if (settingsCategoryTitle) settingsCategoryTitle.hidden = false;
     if (settingsCategoryCards) settingsCategoryCards.hidden = false;
     if (btnSettingsCategoryBack) {
-      btnSettingsCategoryBack.hidden = false;
-      btnSettingsCategoryBack.textContent = "← " + activeSettingsCategoryTitle;
+      btnSettingsCategoryBack.hidden = true;
     }
   }
 
   function resetSettingsNavigation() {
     restoreSettingsDetail();
-    if (settingsCategoryView) settingsCategoryView.hidden = true;
+    if (settingsCategoryView) settingsCategoryView.hidden = false;
     if (settingsCategoryHome) settingsCategoryHome.hidden = false;
     if (el.settingsSearch) el.settingsSearch.value = "";
     updateSettingsSearchClearButton();
     if (settingsCategoryTitle) {
-      settingsCategoryTitle.textContent = "";
+      settingsCategoryTitle.textContent = "左側から設定項目を選択してください";
       settingsCategoryTitle.hidden = false;
     }
+    if (btnSettingsCategoryBack) btnSettingsCategoryBack.hidden = true;
     if (settingsCategoryCards) {
       settingsCategoryCards.innerHTML = "";
       settingsCategoryCards.hidden = false;
     }
-    activeSettingsCategoryTitle = "設定";
+    settingsCategoryHome?.querySelectorAll(".settingsCategoryCard").forEach(card => card.classList.remove("active"));
   }
 
   function openSettingsDetail(secId, title) {
@@ -1633,11 +1554,14 @@ function updateSpatialAudioFromClock(isPlaying) {
     const category = SETTINGS_CATEGORIES[key];
     if (!category || !settingsCategoryHome || !settingsCategoryView || !settingsCategoryCards) return;
 
-    settingsCategoryHome.hidden = true;
+    restoreSettingsDetail();
+    settingsCategoryHome.hidden = false;
     settingsCategoryView.hidden = false;
     settingsCategoryTitle.textContent = category.title;
-    activeSettingsCategoryTitle = category.title;
-    if (btnSettingsCategoryBack) btnSettingsCategoryBack.textContent = "← " + category.title;
+    if (btnSettingsCategoryBack) btnSettingsCategoryBack.hidden = true;
+    settingsCategoryHome.querySelectorAll(".settingsCategoryCard").forEach(card => {
+      card.classList.toggle("active", card.dataset.settingsCategory === key);
+    });
     animateUiEntry(settingsCategoryView);
     if (el.settingsSearch) el.settingsSearch.value = "";
     updateSettingsSearchClearButton();
@@ -1664,13 +1588,13 @@ function updateSpatialAudioFromClock(isPlaying) {
     card.addEventListener("click", () => showSettingsCategory(card.dataset.settingsCategory));
   });
 
-  document.querySelectorAll("[data-menu-category]").forEach(card => {
-    card.addEventListener("click", () => showMenuCategory(card.dataset.menuCategory));
-  });
-
   if (btnMenuCategoryBack) {
     btnMenuCategoryBack.addEventListener("click", () => {
       if (menuDetailOpen) {
+        if (activeMenuCategoryTitle === "ユーザー") {
+          resetSidebarView();
+          return;
+        }
         document.querySelectorAll(".panelSection").forEach(p => p.classList.remove("active"));
         menuDetailOpen = false;
         if (menuCategoryCards) menuCategoryCards.hidden = false;
@@ -1681,7 +1605,6 @@ function updateSpatialAudioFromClock(isPlaying) {
         return;
       }
       setMenuLevelTwo(false);
-      document.querySelectorAll("#mainMenuList > .menuTools").forEach(node => { node.hidden = false; });
       if (menuCategoryView) menuCategoryView.hidden = true;
       if (menuCategoryHome) menuCategoryHome.hidden = false;
       if (menuCategoryTitle) menuCategoryTitle.textContent = "";
@@ -1700,42 +1623,7 @@ function updateSpatialAudioFromClock(isPlaying) {
         restoreSettingsDetail();
         return;
       }
-      if (settingsCategoryView) settingsCategoryView.hidden = true;
-      if (settingsCategoryHome) settingsCategoryHome.hidden = false;
-      if (el.settingsSearch) el.settingsSearch.value = "";
-      updateSettingsSearchClearButton();
-      if (settingsCategoryTitle) {
-        settingsCategoryTitle.textContent = "";
-        settingsCategoryTitle.hidden = false;
-      }
-      if (settingsCategoryCards) {
-        settingsCategoryCards.innerHTML = "";
-        settingsCategoryCards.hidden = false;
-      }
-      btnSettingsCategoryBack.hidden = false;
-      btnSettingsCategoryBack.textContent = "← " + activeSettingsCategoryTitle;
-    });
-  }
-
-  const settingsAddMusic = document.getElementById("btnSettingsAddMusic");
-  if (settingsAddMusic) {
-    settingsAddMusic.addEventListener("click", () => {
-      const sourceBtn = document.getElementById("btnAddMusic");
-      if (sourceBtn) sourceBtn.click();
-    });
-  }
-
-  const settingsResetFiles = document.getElementById("btnSettingsResetFiles");
-  if (settingsResetFiles) {
-    settingsResetFiles.addEventListener("click", () => {
-      const sourceBtn = document.getElementById("btnResetFiles");
-      if (sourceBtn) sourceBtn.click();
-    });
-  }
-
-  if (el.btnSettingsResetSettings) {
-    el.btnSettingsResetSettings.addEventListener("click", () => {
-      if (el.btnResetSettings) el.btnResetSettings.click();
+      resetSettingsNavigation();
     });
   }
 
@@ -1808,10 +1696,6 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   function activateNavigationTab(tab, swipeDirection = 0) {
     if (!tab) return;
-    const previousTab = navigationTabs.find(item => item.classList.contains("active"));
-    if (previousTab?.dataset.target === "settings" && tab.dataset.target !== "settings") {
-      resetSettingsNavigation();
-    }
     navigationTabs.forEach(item => item.classList.remove("active"));
     tab.classList.add("active");
     const target = tab.dataset.target;
@@ -1819,14 +1703,12 @@ function updateSpatialAudioFromClock(isPlaying) {
     const homeEl = document.getElementById("homeElements");
     const ytEl = document.getElementById("youtubeElements");
     const plEl = document.getElementById("playlistElements");
-    const setEl = document.getElementById("settingsTabContainer");
 
     if (homeEl) homeEl.style.display = target === "home" ? "block" : "none";
     if (ytEl) ytEl.style.display = target === "youtube" ? "flex" : "none";
     if (plEl) plEl.style.display = target === "playlist" ? "flex" : "none";
-    if (setEl) setEl.style.display = target === "settings" ? "block" : "none";
     window.__musicPlayerUpdateYoutubeMiniPlayer?.();
-    const activePanel = ({ home: homeEl, youtube: ytEl, playlist: plEl, settings: setEl })[target];
+    const activePanel = ({ home: homeEl, youtube: ytEl, playlist: plEl })[target];
 
     if (swipeDirection && activePanel) {
       activePanel.classList.remove("uiEnter", "tabSwipeInFromLeft", "tabSwipeInFromRight");
