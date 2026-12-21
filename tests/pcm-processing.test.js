@@ -33,7 +33,7 @@ const releaseTag = `${String(appVersion).replace(/^v/, "")}-r${buildRevision}`;
 
 test("release version synchronization and diagnostic history bound are explicit", () => {
   assert.ok(appVersion);
-  assert.ok(buildRevision > 0);
+  assert.ok(Number.isInteger(buildRevision) && buildRevision >= 0);
   assert.match(indexSource, /const DIAGNOSTIC_HISTORY_LIMIT = 10;/);
   assert.doesNotMatch(indexSource, /entries = entries\.slice\(-10\)/);
   assert.match(indexSource, /entries = saved\.slice\(-DIAGNOSTIC_HISTORY_LIMIT\)/);
