@@ -3805,24 +3805,83 @@
       apiCapabilities,
       audioContextErrorDiagnostics,
       outputRouteEnvironment,
-      outputRoutingDiagnostics
+      outputRoutingDiagnostics,
+      outputLatencyStatus: "unavailable",
+      outputTimestampStatus: "unavailable",
+      audioPlaybackStats: { status: "unavailable" }
     };
-    const baseLatency = Number.isFinite(Number(audioCtx.baseLatency)) ? Number(audioCtx.baseLatency) : null;
-    const outputLatency = Number.isFinite(Number(audioCtx.outputLatency)) ? Number(audioCtx.outputLatency) : null;
-    const manualDelay = Number(mainDelayNode?.delayTime?.value) || 0;
+
+    const readFiniteNumber = value => {
+      if (value == null) return null;
+      const numeric = Number(value);
+      return Number.isFinite(numeric) ? numeric : null;
+    };
+    const toMs = value => value == null ? null : Math.round(value * 1000 * 10) / 10;
+    const baseLatency = readFiniteNumber(audioCtx.baseLatency);
+    const outputLatencySupported = "outputLatency" in audioCtx;
+    const outputLatency = outputLatencySupported ? readFiniteNumber(audioCtx.outputLatency) : null;
+    const outputLatencyStatus = !outputLatencySupported
+      ? "unsupported"
+      : outputLatency == null ? "unavailable" : "available";
+    const manualDelay = readFiniteNumber(mainDelayNode?.delayTime?.value);
+    const apiEstimatedLatencyMs = baseLatency == null || outputLatency == null
+      ? null
+      : Math.max(0, (baseLatency + outputLatency) * 1000);
+    const estimatedTotalMs = apiEstimatedLatencyMs == null || manualDelay == null
+      ? null
+      : Math.max(0, apiEstimatedLatencyMs + manualDelay * 1000);
+
+    const outputTimestampSupported = typeof audioCtx.getOutputTimestamp === "function";
     let timestamp = null;
-    try {
-      if (typeof audioCtx.getOutputTimestamp === "function") timestamp = audioCtx.getOutputTimestamp();
-    } catch {}
+    let outputTimestampReadError = false;
+    if (outputTimestampSupported) {
+      try {
+        timestamp = audioCtx.getOutputTimestamp();
+      } catch {
+        outputTimestampReadError = true;
+      }
+    }
+    const outputTimestampStatus = !outputTimestampSupported
+      ? "unsupported"
+      : timestamp ? "available" : outputTimestampReadError ? "error" : "unavailable";
     const contextGapMs = timestamp && Number.isFinite(Number(timestamp.contextTime)) && Number(timestamp.contextTime) >= 0
       ? (audioCtx.currentTime - Number(timestamp.contextTime)) * 1000
       : null;
     const performanceAgeMs = timestamp && Number.isFinite(Number(timestamp.performanceTime)) && Number(timestamp.performanceTime) > 0
       ? performance.now() - Number(timestamp.performanceTime)
       : null;
-    const estimatedTotalMs = baseLatency == null || outputLatency == null
-      ? null
-      : Math.max(0, (baseLatency + outputLatency + manualDelay) * 1000);
+
+    let audioPlaybackStats = { status: apiCapabilities.audioPlaybackStats ? "unavailable" : "unsupported" };
+    if (apiCapabilities.audioPlaybackStats) {
+      try {
+        const stats = audioCtx.playbackStats;
+        if (stats) {
+          const metric = value => readFiniteNumber(value);
+          const secondsToMs = value => {
+            const seconds = metric(value);
+            return seconds == null ? null : toMs(seconds);
+          };
+          const metrics = {
+            underrunEvents: metric(stats.underrunEvents),
+            underrunDurationMs: secondsToMs(stats.underrunDuration),
+            totalDurationMs: secondsToMs(stats.totalDuration),
+            avgLatencyMs: secondsToMs(stats.averageLatency),
+            minLatencyMs: secondsToMs(stats.minimumLatency),
+            maxLatencyMs: secondsToMs(stats.maximumLatency)
+          };
+          const availableMetrics = Object.fromEntries(
+            Object.entries(metrics).filter(([, value]) => value != null)
+          );
+          audioPlaybackStats = {
+            status: Object.keys(availableMetrics).length ? "available" : "unavailable",
+            ...availableMetrics
+          };
+        }
+      } catch {
+        audioPlaybackStats = { status: "error" };
+      }
+    }
+
     const diagnostics = {
       available: true,
       apiCapabilities,
@@ -3830,28 +3889,18 @@
       outputRouteEnvironment,
       outputRoutingDiagnostics,
       sampleRate: Number(audioCtx.sampleRate) || null,
-      baseLatencyMs: baseLatency == null ? null : Math.round(baseLatency * 1000 * 10) / 10,
-      outputLatencyMs: outputLatency == null ? null : Math.round(outputLatency * 1000 * 10) / 10,
-      manualDelayMs: Math.round(manualDelay * 1000 * 10) / 10,
+      baseLatencyMs: toMs(baseLatency),
+      outputLatencyMs: toMs(outputLatency),
+      outputLatencyStatus,
+      manualDelayMs: toMs(manualDelay),
+      apiEstimatedLatencyMs: apiEstimatedLatencyMs == null ? null : Math.round(apiEstimatedLatencyMs * 10) / 10,
       estimatedTotalMs: estimatedTotalMs == null ? null : Math.round(estimatedTotalMs * 10) / 10,
+      outputTimestampStatus,
       outputTimestampAvailable: !!timestamp,
       outputTimestampContextGapMs: contextGapMs == null ? null : Math.round(contextGapMs * 10) / 10,
       outputTimestampPerformanceAgeMs: performanceAgeMs == null ? null : Math.round(performanceAgeMs * 10) / 10,
       contextState: audioCtx.state,
-      audioPlaybackStats: (() => {
-        try {
-          const stats = audioCtx.playbackStats;
-          if (!stats) return null;
-          const metric = value => Number.isFinite(Number(value)) ? Number(value) : null;
-          return {
-            underrunEvents: metric(stats.underrunEvents),
-            underrunDurationMs: metric(stats.underrunDuration) === null ? null : Math.round(stats.underrunDuration * 1000 * 10) / 10,
-            averageLatencyMs: metric(stats.averageLatency) === null ? null : Math.round(stats.averageLatency * 1000 * 10) / 10,
-            minimumLatencyMs: metric(stats.minimumLatency) === null ? null : Math.round(stats.minimumLatency * 1000 * 10) / 10,
-            maximumLatencyMs: metric(stats.maximumLatency) === null ? null : Math.round(stats.maximumLatency * 1000 * 10) / 10
-          };
-        } catch { return null; }
-      })(),
+      audioPlaybackStats,
       sinkChanges: window.__musicPlayerSinkChangeDiagnostics
         ? { ...window.__musicPlayerSinkChangeDiagnostics }
         : { requestCount: 0, successCount: 0, failureCount: 0, eventCount: 0, eventObserved: false },
@@ -3920,11 +3969,12 @@
     const estimated = diagnostics.estimatedTotalMs == null ? "--" : Math.round(diagnostics.estimatedTotalMs);
     const base = diagnostics.baseLatencyMs == null ? "--" : diagnostics.baseLatencyMs;
     const output = diagnostics.outputLatencyMs == null ? "--" : diagnostics.outputLatencyMs;
+    const manual = diagnostics.manualDelayMs == null ? "--" : diagnostics.manualDelayMs;
     const sync = diagnostics.outputTimestampContextGapMs == null ? "--" : diagnostics.outputTimestampContextGapMs;
     el.micMonitorLatencyText.textContent =
       (state.micMonitor ? "マイクモニター推定: 約" + estimated + " ms" : "マイクモニターOFF") +
       " / 出力遅延: base " + base + " ms + output " + output + " ms" +
-      " / 手動補正 " + diagnostics.manualDelayMs + " ms / 出力同期差 " + sync + " ms";
+      " / 手動補正 " + manual + " ms / 出力同期差 " + sync + " ms";
   }
 
   function updateMicMonitorUI() {
