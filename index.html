@@ -1316,7 +1316,7 @@
 
   const AUDIO_DIAGNOSTIC_BASELINE_KEY = "mp_audio_diagnostic_baseline_v1";
   const AUDIO_DIAGNOSTIC_IMPORTANT_PATH = /(?:audioSignal|postLimiterSignal|rms|peak|signalDetected|contextState|playbackIntent|activeLocalPlayback|paused|mainOutput|directGain|outputRoutingBlocked|route|sink|bridge|pcmPump|pcmQueue|underrun|pumpDelay|pumpDuration|latePump|deviceChange|recovery|setMainResult|defaultSinkChangePending|audioContextDefaultSinkConfirmed|canRecoverDefaultOutput|physicalOutputCount|errorCode|readyState|networkState|volume)/i;
-  const AUDIO_DIAGNOSTIC_ALWAYS_PATH = /(?:audioSignal\.(?:contextState|signalDetected|postLimiterSignal\.(?:rms|peak))|playbackStats\.(?:playbackIntent|activeLocalPlayback)|mainOutput\.(?:route|directGain|outputRoutingBlocked)|outputRoutingDiagnostics\.(?:audioContextSinkKind|bridgeSinkKind|lastSetMainResult|canRecoverDefaultOutput)|pcmQueue\.(?:active|underrun)|pcmPump\.(?:active|pumpCount|lastDelayMs|maxDelayMs|latePumpCount|lastPumpDurationMs|maxPumpDurationMs))/i;
+  const AUDIO_DIAGNOSTIC_ALWAYS_PATH = /(?:audioSignal\.(?:contextState|signalDetected|postLimiterSignal\.(?:rms|peak))|playbackStats\.(?:playbackIntent|activeLocalPlayback)|mainOutput\.(?:route|directGain|outputRoutingBlocked)|outputRoutingDiagnostics\.(?:audioContextSinkKind|bridgeSinkKind|lastSetMainResult|canRecoverDefaultOutput)|outputLatency\.(?:apiEstimatedLatencyMs|estimatedTotalMs|outputLatencyStatus|outputTimestampStatus|audioPlaybackStats\.(?:status|underrunEvents|underrunDurationMs|totalDurationMs|avgLatencyMs|minLatencyMs|maxLatencyMs))|pcmQueue\.(?:active|underrun)|pcmPump\.(?:active|pumpCount|lastDelayMs|maxDelayMs|latePumpCount|lastPumpDurationMs|maxPumpDurationMs))/i;
 
   function flattenAudioDiagnostic(value, prefix = "", result = {}) {
     if (value == null || typeof value !== "object") {
@@ -1360,7 +1360,12 @@
   function compactAudioDiagnostic(snapshot, previous = null) {
     const flattened = flattenAudioDiagnostic(snapshot);
     const keys = Object.keys(flattened).sort();
-    const selectedKeys = keys.slice(0, 64);
+    const priorityKeys = keys.filter(key => AUDIO_DIAGNOSTIC_ALWAYS_PATH.test(key));
+    const prioritySet = new Set(priorityKeys);
+    const selectedKeys = [
+      ...priorityKeys.slice(0, 64),
+      ...keys.filter(key => !prioritySet.has(key)).slice(0, Math.max(0, 64 - priorityKeys.length))
+    ].sort();
     const current = {};
     selectedKeys.forEach(key => { current[key] = flattened[key]; });
     const changed = {};
@@ -1372,7 +1377,7 @@
     // Keep a small always-present status set so a diff can be interpreted without
     // reopening the previous report. Missing fields are intentionally not invented.
     const status = {};
-    selectedKeys.filter(key => AUDIO_DIAGNOSTIC_ALWAYS_PATH.test(key)).slice(0, 12).forEach(key => {
+    selectedKeys.filter(key => AUDIO_DIAGNOSTIC_ALWAYS_PATH.test(key)).slice(0, 16).forEach(key => {
       status[shortenAudioDiagnosticKey(key)] = current[key];
     });
     return {
@@ -1474,8 +1479,15 @@
   function summarizeLiveAudioDiagnostics(value) {
     if (!value) return null;
     const flat = flattenAudioDiagnostic(value);
+    const keys = Object.keys(flat).sort();
+    const priorityKeys = keys.filter(key => AUDIO_DIAGNOSTIC_ALWAYS_PATH.test(key)).slice(0, 16);
+    const prioritySet = new Set(priorityKeys);
+    const selectedKeys = [
+      ...priorityKeys,
+      ...keys.filter(key => !prioritySet.has(key)).slice(0, Math.max(0, 16 - priorityKeys.length))
+    ].sort();
     const result = {};
-    Object.keys(flat).sort().slice(0, 16).forEach(key => { result[shortenAudioDiagnosticKey(key)] = flat[key]; });
+    selectedKeys.forEach(key => { result[shortenAudioDiagnosticKey(key)] = flat[key]; });
     return result;
   }
 
