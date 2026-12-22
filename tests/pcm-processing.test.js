@@ -464,7 +464,8 @@ test("manual audio diagnostics emit baseline and changed fields instead of full 
   assert.match(indexSource, /poc=physicalOutputCount/);
   assert.match(indexSource, /mode: previous \? "delta" : "baseline"/);
   assert.match(indexSource, /omittedUnchangedCount/);
-  assert.match(indexSource, /const selectedKeys = keys\.slice\(0, 64\)/);
+  assert.match(indexSource, /const priorityKeys = keys\.filter\(key => AUDIO_DIAGNOSTIC_ALWAYS_PATH\.test\(key\)\)/);
+  assert.match(indexSource, /priorityKeys\.slice\(0, 64\)/);
   assert.match(indexSource, /selectedKeys\.forEach\(key =>/);
   assert.match(indexSource, /omittedFieldCount/);
   assert.match(indexSource, /DIAGNOSTIC_REPORT_MAX_CHARS = 10000/);
@@ -474,6 +475,23 @@ test("manual audio diagnostics emit baseline and changed fields instead of full 
   assert.match(indexSource, /deviceId|deviceName|label|url|filename|title|songName|trackName|stack/);
   assert.match(indexSource, /要点形式/);
   assert.doesNotMatch(indexSource, /AudioSignal: " \+ JSON\.stringify\(audioSignalDiagnostics\)/);
+});
+
+
+test("playback statistics and output latency diagnostics distinguish API estimates and unavailable values", () => {
+  assert.ok(outputSource.includes("audioPlaybackStats: { status: \"unavailable\" }"));
+  assert.ok(outputSource.includes("status: apiCapabilities.audioPlaybackStats ? \"unavailable\" : \"unsupported\""));
+  assert.ok(outputSource.includes("totalDurationMs:"));
+  assert.ok(outputSource.includes("avgLatencyMs:"));
+  assert.ok(outputSource.includes("minLatencyMs:"));
+  assert.ok(outputSource.includes("maxLatencyMs:"));
+  assert.ok(outputSource.includes("outputLatencyStatus"));
+  assert.ok(outputSource.includes("outputTimestampStatus"));
+  assert.ok(outputSource.includes("apiEstimatedLatencyMs"));
+  assert.ok(outputSource.includes("estimatedTotalMs"));
+  assert.ok(outputSource.includes("if (value == null) return null;"));
+  assert.ok(indexSource.includes("apiEstimatedLatencyMs"));
+  assert.ok(indexSource.includes("priorityKeys"));
 });
 
 test("audio diagnostics include final signal, media state, and main output route", () => {
