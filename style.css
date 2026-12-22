@@ -3741,7 +3741,9 @@ body.theme-light .navTab:not(:last-child) {
     gap: 10px;
   }
   .settingsTitleRow .settingsSearchControl {
-    max-width: 320px;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
     margin-left: auto;
   }
   .settingsTitleRow #settingsSearch {
