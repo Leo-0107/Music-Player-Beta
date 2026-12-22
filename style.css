@@ -3800,3 +3800,9 @@ body.theme-light .navTab:not(:last-child) {
 #waveModeBtns .btn {
   transition: transform .12s ease, background-color .15s ease, color .15s ease, border-color .15s ease;
 }
+
+
+/* Settings page: hide the global menu and current-track header while settings are open. */
+body.settings-page-open .header {
+  display: none !important;
+}
