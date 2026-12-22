@@ -398,6 +398,44 @@
     });
   }
 
+  function getTrackStorageSummaryFromDB() {
+    return new Promise(resolve => {
+      if (!db) return resolve(null);
+      let mediaBytes = 0;
+      let coverBytes = 0;
+      let trackCount = 0;
+      let settled = false;
+      const finish = value => {
+        if (settled) return;
+        settled = true;
+        resolve(value);
+      };
+      try {
+        const tx = db.transaction("tracks", "readonly");
+        const request = tx.objectStore("tracks").openCursor();
+        request.onsuccess = () => {
+          const cursor = request.result;
+          if (!cursor) {
+            finish({ mediaBytes, coverBytes, trackCount });
+            return;
+          }
+          const track = cursor.value || {};
+          const mediaSize = Number(track.blob?.size);
+          const coverSize = Number(track.coverBlob?.size);
+          if (Number.isFinite(mediaSize) && mediaSize > 0) mediaBytes += mediaSize;
+          if (Number.isFinite(coverSize) && coverSize > 0) coverBytes += coverSize;
+          trackCount++;
+          cursor.continue();
+        };
+        request.onerror = () => finish(null);
+        tx.onerror = () => finish(null);
+        tx.onabort = () => finish(null);
+      } catch {
+        finish(null);
+      }
+    });
+  }
+
   function decodeID3String(byteArray) {
     if (!byteArray || !byteArray.length) return "";
     const encoding = byteArray[0];
