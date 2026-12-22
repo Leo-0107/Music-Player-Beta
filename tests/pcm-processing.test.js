@@ -21,6 +21,7 @@ const visualizerSource = fs.readFileSync(path.join(root, "js/15. wave-visualizer
 const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const youtubeSource = fs.readFileSync(path.join(root, "js/5. youtube.js"), "utf8");
 const librarySource = fs.readFileSync(path.join(root, "js/4. library.js"), "utf8");
+const storageSource = fs.readFileSync(path.join(root, "js/3. storage.js"), "utf8");
 const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
 
 const controllerSource = fs.readFileSync(path.join(root, "js/1. ctrl.js"), "utf8");
@@ -6331,7 +6332,7 @@ test("PageSpeed accessibility, SEO, contrast, and browser API findings are addre
   assert.doesNotMatch(uiSource, /redirect: "error"/);
   assert.doesNotMatch(styleSource, /appearance:\s*slider-vertical/);
   assert.match(styleSource, /#pillSongs,[\s\S]*?#miniTimeAll \{ color: var\(--text\); \}/);
-  assert.match(styleSource, /\.networkStatus\.isOnline,[\s\S]*?color: var\(--text\)/);
+  assert.match(styleSource, /\.networkStatus\.isOnline \{ color: #22c55e; \}/);
   assert.match(styleSource, /#waveModeBtns \.btn \{[\s\S]*?transition:[^}]*border-color/);
   assert.doesNotMatch(styleSource.match(/#waveModeBtns \.btn \{([^}]*)\}/)?.[1] || "", /box-shadow/);
 });
@@ -6608,11 +6609,46 @@ test("main route changes recheck Bluetooth after asynchronous sink switching bef
   assert.match(routeSource, /state\.speakerSettings\?\.bluetoothOutputSafetyBlocked === true[\s\S]*?options\.bluetoothSafetyOverride !== true/);
 });
 
-test("previously blocked Android PWA output can recover through the OS default alias without a physical device id", () => {
+test("previously blocked Android PWA output can recover through the native OS default without a visible alias or physical id", () => {
   const start = outputSource.indexOf("  async function enforceBluetoothOutputSafety(");
   const end = outputSource.indexOf("\n  async function verifyOutputSafetyBeforePlayback", start);
   const safetySource = outputSource.slice(start, end);
-  assert.match(safetySource, /safetyWasBlocked && isAndroidStandalonePwa\(\)[\s\S]*?default-alias-unavailable[\s\S]*?return true/);
-  assert.doesNotMatch(safetySource, /!defaultPhysical \|\| !defaultLabel/);
+  assert.match(safetySource, /safetyWasBlocked && isAndroidStandalonePwa\(\)[\s\S]*?if \(!latestOutputEnumerationSucceeded\)[\s\S]*?output-enumeration-failed/);
+  assert.doesNotMatch(safetySource, /!latestOutputEnumerationSucceeded \|\| !defaultAlias/);
+  assert.match(safetySource, /await setMainOutputDevice\("", \{ failClosed: true, bluetoothSafetyOverride: true \}\)/);
+  const verifyStart = outputSource.indexOf("  async function verifyOutputSafetyBeforePlayback(");
+  const verifyEnd = outputSource.indexOf("\n  window.__musicPlayerVerifyOutputSafetyBeforePlayback", verifyStart);
+  const verifySource = outputSource.slice(verifyStart, verifyEnd);
+  assert.match(verifySource, /isAndroidStandalonePwa\(\) && !latestOutputEnumerationSucceeded/);
+  assert.doesNotMatch(verifySource, /!outputs\.some\(device => device\?\.kind === "audiooutput" && device\.deviceId === "default"\)/);
   assert.match(outputSource, /nativeDefaultRouteConfirmed[\s\S]*?audioCtx\?\.state === "running"/);
+});
+
+
+
+test("input and output device changes both pause playback until the user presses play", () => {
+  const listenerStart = outputSource.indexOf('navigator.mediaDevices.addEventListener("devicechange"');
+  const listenerEnd = outputSource.indexOf("\n  window.__musicPlayerInitialOutputSafetyPromise", listenerStart);
+  assert.ok(listenerStart >= 0 && listenerEnd > listenerStart, "devicechange listener must exist");
+  const listenerSource = outputSource.slice(listenerStart, listenerEnd);
+  assert.match(listenerSource, /pausePlaybackForOutputDeviceChange\(\)/);
+  assert.doesNotMatch(listenerSource, /(?:audio|outputBridgeAudio)\.play\s*\(/);
+  assert.doesNotMatch(listenerSource, /setPlaybackIntent\(true\)/);
+  const pauseStart = outputSource.indexOf("  function pausePlaybackForOutputDeviceChange()");
+  const pauseEnd = outputSource.indexOf("\n  function muteAllAppOutputsForRoutingFailure", pauseStart);
+  const pauseSource = outputSource.slice(pauseStart, pauseEnd);
+  assert.match(pauseSource, /__musicPlayerPauseYoutubeForOutputDeviceChange/);
+  assert.match(pauseSource, /setPlaybackIntent\(false\)/);
+  assert.match(pauseSource, /audio\.pause\(\)/);
+  assert.match(pauseSource, /updatePlayPauseUI\(false\)/);
+});
+
+test("file import warns against cumulative saved media and recovers after an interrupted import", () => {
+  assert.match(storageSource, /function getTrackStorageSummaryFromDB\(\)[\s\S]*?openCursor\(\)[\s\S]*?track\.blob\?\.size[\s\S]*?track\.coverBlob\?\.size/);
+  assert.match(librarySource, /getTrackStorageSummaryFromDB\(\)/);
+  assert.match(librarySource, /storedMediaBytes \+ directMediaBytes/);
+  assert.match(librarySource, /projectedLibraryMediaBytes = storedMediaBytes \+ directMediaBytes \+ extractedBytes \+ zipExpandedBytes/);
+  assert.match(librarySource, /FILE_IMPORT_RECOVERY_KEY[\s\S]*?localStorage\.setItem\(FILE_IMPORT_RECOVERY_KEY[\s\S]*?await loadFilesInternal\(files\)[\s\S]*?finally[\s\S]*?fileImportInProgress = false/);
+  assert.match(librarySource, /前回のファイル読み込みは途中で終了しました/);
+  assert.match(librarySource, /cleanupImportProgress[\s\S]*?progressResizeObserver\?\.disconnect\(\)[\s\S]*?removeEventListener\("resize", syncProgressPosition\)/);
 });
