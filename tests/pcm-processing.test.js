@@ -6291,6 +6291,22 @@ test("2D waveform resets track-local analysis and rejects frequency-only broadba
   assert.equal(sandbox.check(narrowBand, silence), false,
     "a narrow-band signal must not be classified as a broadband anomaly");
 
+  const spikeSandbox = { window: {}, Date, Math, Number };
+  vm.runInNewContext(uiSource.slice(helperStart, helperEnd) +
+    "\nthis.rejectSpike = isTransientWaveSpectrumSpike;", spikeSandbox);
+  const spikeGuard = {};
+  const normalSpectrum = new Uint8Array(128).fill(20);
+  const normalTime = new Float32Array(256).fill(0.01);
+  assert.equal(spikeSandbox.rejectSpike(normalSpectrum, normalTime, spikeGuard), false,
+    "the first coherent spectrum frame must establish a baseline");
+  const isolatedSpectrumSpike = new Uint8Array(128).fill(100);
+  assert.equal(spikeSandbox.rejectSpike(isolatedSpectrumSpike, normalTime, spikeGuard), true,
+    "a spectrum-only surge without a matching time-domain rise must be rejected");
+  const realTransientTime = new Float32Array(256).fill(0.2);
+  assert.equal(spikeSandbox.rejectSpike(isolatedSpectrumSpike, realTransientTime, spikeGuard), false,
+    "a genuine time-domain transient must remain visible");
+  assert.equal(spikeSandbox.window.__musicPlayerWaveformDiagnostics.rejectedSpikeFrames, 1);
+
   const resetStart = uiSource.indexOf("function getWaveAnalysisTrackKey");
   const resetEnd = uiSource.indexOf("\n  const visualizerPerformanceStats", resetStart);
   assert.ok(resetStart >= 0 && resetEnd > resetStart, "track reset helper must exist");
@@ -6327,6 +6343,8 @@ test("2D waveform resets track-local analysis and rejects frequency-only broadba
   assert.match(uiSource, /if \(!isPlaying && waveDecayActive && state\.waveMode === "2d"\)/);
   assert.match(audioSource, /analyser\.smoothingTimeConstant = 0/);
   assert.match(audioSource, /waveTimeFloatData = new Float32Array\(analyser\.fftSize\)/);
+  assert.match(audioSource, /waveformDiagnostics: window\.__musicPlayerWaveformDiagnostics/);
+  assert.match(indexSource, /waveformDiagnostics/);
 });
 
 test("rapid track changes invalidate delayed and in-flight stale playback starts", () => {
