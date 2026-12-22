@@ -2035,12 +2035,10 @@
     }
     if (!routeState.connected && !safetyWasBlocked) return false;
     if (!routeState.connected && safetyWasBlocked && isAndroidStandalonePwa()) {
-      const defaultAlias = (outputs || []).find(device => device?.kind === "audiooutput" && device.deviceId === "default");
-      const defaultPhysical = getDefaultPhysicalOutput(outputs || []);
-      // AndroidのenumerateDevices()はOS既定出力aliasのみ返し、物理deviceIdを公開しないことがある。
-      // aliasの存在と列挙成功を確認したうえで、下のnative-default再バインドを実行して復旧する。
-      if (!latestOutputEnumerationSucceeded || !defaultAlias) {
-        blockBluetoothOutputUntilDefaultConfirmed(reason + ":default-alias-unavailable");
+      // Android PWAではdefault alias／物理deviceIdが公開されないことがある。
+      // 列挙自体が成功しているなら、IDの有無だけで遮断を継続せずnative defaultを再確認する。
+      if (!latestOutputEnumerationSucceeded) {
+        blockBluetoothOutputUntilDefaultConfirmed(reason + ":output-enumeration-failed");
         return true;
       }
     }
@@ -2136,8 +2134,8 @@
         if (outputDeviceChangeSequence !== lastProcessedOutputDeviceChangeSequence) return false;
       }
       const outputs = await enumerateAudioOutputs();
-      if (isAndroidStandalonePwa() &&
-          (!latestOutputEnumerationSucceeded || !outputs.some(device => device?.kind === "audiooutput" && device.deviceId === "default"))) {
+      if (isAndroidStandalonePwa() && !latestOutputEnumerationSucceeded) {
+        // default aliasがなくても、列挙成功時はnative OS既定出力の確認へ進む。
         blockBluetoothOutputUntilDefaultConfirmed(reason + ":output-enumeration-unavailable");
         return false;
       }
@@ -3541,8 +3539,8 @@
   if (navigator.mediaDevices?.addEventListener) {
     navigator.mediaDevices.addEventListener("devicechange", () => {
       const sequence = ++outputDeviceChangeSequence;
-      // OS may switch its default output before async enumeration completes. Pause immediately
-      // on devicechange (also while hidden) to avoid audio leaking to a newly connected output.
+      // MediaDevices.devicechangeは入力／出力の両方で発火するため、どちらの変更でも即時停止する。
+      // OS既定出力の切替も含め、変更後にユーザーが再生ボタンを押すまで自動再開しない。
       pausePlaybackForOutputDeviceChange();
       recordOutputRoutingDiagnostic("playback-paused-devicechange-event", {
         playbackIntentAfterPause: false,
