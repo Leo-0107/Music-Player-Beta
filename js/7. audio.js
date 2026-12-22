@@ -1474,7 +1474,10 @@ let mainOutputUsesNativeDestination = false;
         rms: rms == null ? null : Math.round(rms * 1000000) / 1000000,
         peak: peak == null ? null : Math.round(peak * 1000000) / 1000000,
         signalDetected: rms == null ? null : rms > 0.00003
-      }
+      },
+      waveformDiagnostics: window.__musicPlayerWaveformDiagnostics
+        ? { ...window.__musicPlayerWaveformDiagnostics }
+        : { rejectedSpikeFrames: 0, lastSpectrumPeakRatio: null, lastSpectrumRmsRatio: null, lastTimeRms: null, lastTimePeak: null }
     };
   }
   window.__musicPlayerGetAudioSignalDiagnostics = getAudioSignalDiagnostics;
