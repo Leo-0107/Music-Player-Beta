@@ -359,7 +359,41 @@
     return jsZipLoadPromise;
   }
 
-  async function loadFiles(fileList){
+  const FILE_IMPORT_RECOVERY_KEY = "mp_file_import_in_progress_v1";
+  let fileImportInProgress = false;
+  let activeFileImportCleanup = null;
+
+  try {
+    if (localStorage.getItem(FILE_IMPORT_RECOVERY_KEY)) {
+      localStorage.removeItem(FILE_IMPORT_RECOVERY_KEY);
+      setTimeout(() => toast("前回のファイル読み込みは途中で終了しました。保存済みの曲は維持されています。必要なファイルを再度選択してください。"), 0);
+    }
+  } catch {}
+
+  async function loadFiles(fileList) {
+    const files = Array.from(fileList || []);
+    if (!files.length) return;
+    if (fileImportInProgress) {
+      toast("別のファイルを読み込み中です。完了してから再度お試しください。");
+      return;
+    }
+    fileImportInProgress = true;
+    try {
+      try { localStorage.setItem(FILE_IMPORT_RECOVERY_KEY, String(Date.now())); } catch {}
+      await loadFilesInternal(files);
+      try { localStorage.removeItem(FILE_IMPORT_RECOVERY_KEY); } catch {}
+    } catch (error) {
+      console.error("Music Player file import failed:", error);
+      window.__musicPlayerReportError?.("IMPORT", "load-files", error);
+      try { localStorage.removeItem(FILE_IMPORT_RECOVERY_KEY); } catch {}
+      try { activeFileImportCleanup?.(); } catch {}
+      toast("ファイルの読み込み中にエラーが発生しました。保存済みの曲は維持されています。必要なファイルを再度選択してください。");
+    } finally {
+      fileImportInProgress = false;
+    }
+  }
+
+  async function loadFilesInternal(fileList){
     const files=Array.from(fileList||[]); if(!files.length)return;
     const MAX_ZIP_BYTES = 128 * 1024 * 1024;
     const MAX_EXTRACTED_BYTES = 128 * 1024 * 1024;
@@ -393,6 +427,17 @@
       : null;
     progressResizeObserver?.observe(miniPlayerEl);
     window.addEventListener("resize", syncProgressPosition, { passive: true });
+    const cleanupImportProgress = () => {
+      if (activeFileImportCleanup !== cleanupImportProgress) return;
+      try { progressResizeObserver?.disconnect(); } catch {}
+      window.removeEventListener("resize", syncProgressPosition);
+      if (progressEl) {
+        progressEl.hidden = true;
+        progressEl.style.removeProperty("--file-load-progress-bottom");
+      }
+      activeFileImportCleanup = null;
+    };
+    activeFileImportCleanup = cleanupImportProgress;
     const updateProgress = (percent, message) => {
       const safe = Math.max(displayedProgress, Math.min(100, Math.round(percent)));
       displayedProgress = safe;
@@ -405,18 +450,21 @@
     // Timer-task yields continue without depending on animation frames, which pause in hidden tabs.
     const yieldToUI = () => new Promise(resolve => setTimeout(resolve, 0));
     const closeProgress = () => {
-      if (!progressEl) return;
+      if (!progressEl) {
+        cleanupImportProgress();
+        return;
+      }
       updateProgress(100, "読み込み完了");
-      setTimeout(() => {
-        progressEl.hidden = true;
-        progressResizeObserver?.disconnect();
-        window.removeEventListener("resize", syncProgressPosition);
-        progressEl.style.removeProperty("--file-load-progress-bottom");
-      }, 500);
+      setTimeout(cleanupImportProgress, 500);
     };
 
     const directMediaFiles=files.filter(f=>f.type.startsWith("audio/")||f.type.startsWith("video/")||/\.(mp3|m4a|wav|ogg|oga|opus|flac|aac|mp4|webm)$/i.test(f.name));
     const zipFiles=files.filter(f=>/\.zip$/i.test(f.name));
+    const storedTrackSummary = typeof getTrackStorageSummaryFromDB === "function"
+      ? await getTrackStorageSummaryFromDB()
+      : null;
+    const storedMediaBytes = Number(storedTrackSummary?.mediaBytes) || 0;
+    const directMediaBytes = directMediaFiles.reduce((sum, file) => sum + Math.max(0, Number(file.size) || 0), 0);
     let zipLibraryAvailable = typeof JSZip !== "undefined";
     if (zipFiles.length && !zipLibraryAvailable) {
       updateProgress(5, "ZIPライブラリを読み込んでいます...");
@@ -435,6 +483,9 @@
     if (oversizedZipFiles.length) initialWarnings.push("ZIP圧縮サイズ目安（128MB）を超えるZIP：" + oversizedZipFiles.length + "件");
     const parseBudgetZipFiles = zipFiles.filter(file => Math.ceil(Number(file.size) * 2) + 24 * 1024 * 1024 > IMPORT_MEMORY_BUDGET_BYTES);
     if (parseBudgetZipFiles.length) initialWarnings.push("ZIP解析の推定メモリが端末予算を超えるZIP：" + parseBudgetZipFiles.length + "件");
+    if (!zipFiles.length && storedTrackSummary && storedMediaBytes + directMediaBytes > MAX_EXTRACTED_BYTES) {
+      initialWarnings.push("保存済みメディアと今回追加するメディアの累計サイズ目安（128MB）を超えています");
+    }
     if (directMediaFiles.length > MAX_MEDIA_FILES) initialWarnings.push("読み込み件数目安（500件）を超える直接メディア：" + directMediaFiles.length + "件");
     if (initialWarnings.length) {
       initialWarnings.push("続行するとメモリ不足でブラウザが停止したり、読み込みに時間がかかる可能性があります。");
@@ -496,7 +547,12 @@
         const estimatedPeakBytes = Math.ceil(zipFile.size * 1.25) + largestEntryBytes + 24 * 1024 * 1024;
         const archiveWarnings = [];
         if (oversizedEntryCount) archiveWarnings.push("1ファイルの展開サイズ目安（64MB）を超えるメディア：" + oversizedEntryCount + "件");
-        if (zipExpandedBytes > MAX_EXTRACTED_BYTES || extractedBytes + zipExpandedBytes > MAX_EXTRACTED_BYTES) archiveWarnings.push("ZIP内メディアの累計展開サイズ目安（128MB）を超えています");
+        const projectedLibraryMediaBytes = storedMediaBytes + directMediaBytes + extractedBytes + zipExpandedBytes;
+        if (zipExpandedBytes > MAX_EXTRACTED_BYTES ||
+            extractedBytes + zipExpandedBytes > MAX_EXTRACTED_BYTES ||
+            (storedTrackSummary && projectedLibraryMediaBytes > MAX_EXTRACTED_BYTES)) {
+          archiveWarnings.push("保存済みメディアと今回追加するメディアの累計展開サイズ目安（128MB）を超えています");
+        }
         if (estimatedPeakBytes > IMPORT_MEMORY_BUDGET_BYTES) archiveWarnings.push("推定ピークメモリが端末予算を超えています");
         if (incoming.length + mediaEntries.length > MAX_MEDIA_FILES) archiveWarnings.push("読み込み件数目安（500件）を超える見込みです");
         if (archiveWarnings.length) {
