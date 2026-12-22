@@ -6688,3 +6688,12 @@ test("file import warns against cumulative saved media and recovers after an int
   assert.match(librarySource, /前回のファイル読み込みは途中で終了しました/);
   assert.match(librarySource, /cleanupImportProgress[\s\S]*?progressResizeObserver\?\.disconnect\(\)[\s\S]*?removeEventListener\("resize", syncProgressPosition\)/);
 });
+
+
+test("settings search control fills remaining width in horizontal mobile layout", () => {
+  const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
+  const mobileSearchRule = styleSource.match(/\.settingsTitleRow \.settingsSearchControl\s*\{([^}]*)\}/g)?.find(rule => rule.includes("max-width: none")) || "";
+  assert.match(mobileSearchRule, /flex:\s*1 1 0/);
+  assert.match(mobileSearchRule, /min-width:\s*0/);
+  assert.match(mobileSearchRule, /max-width:\s*none/);
+});
