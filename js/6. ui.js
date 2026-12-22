@@ -716,6 +716,58 @@
     return Number.isFinite(rms) && rms < 1e-6;
   }
 
+  function isTransientWaveSpectrumSpike(frequencyData, timeData, guard) {
+    if (!frequencyData?.length || !timeData?.length || !guard) return false;
+    let spectrumSquares = 0;
+    let spectrumPeak = 0;
+    for (let i = 0; i < frequencyData.length; i++) {
+      const value = Math.max(0, Math.min(255, Number(frequencyData[i]) || 0)) / 255;
+      spectrumSquares += value * value;
+      spectrumPeak = Math.max(spectrumPeak, value);
+    }
+    let timeSquares = 0;
+    let timePeak = 0;
+    for (let i = 0; i < timeData.length; i++) {
+      const value = Number(timeData[i]);
+      const sample = Number.isFinite(value) ? value : 0;
+      timeSquares += sample * sample;
+      timePeak = Math.max(timePeak, Math.abs(sample));
+    }
+    const spectrumRms = Math.sqrt(spectrumSquares / frequencyData.length);
+    const timeRms = Math.sqrt(timeSquares / timeData.length);
+    if (![spectrumRms, spectrumPeak, timeRms, timePeak].every(Number.isFinite)) return false;
+    if (!guard.initialized) {
+      guard.spectrumRms = spectrumRms;
+      guard.spectrumPeak = spectrumPeak;
+      guard.timeRms = timeRms;
+      guard.timePeak = timePeak;
+      guard.initialized = true;
+      return false;
+    }
+    const spectrumRmsRise = spectrumRms / Math.max(0.025, guard.spectrumRms);
+    const spectrumPeakRise = spectrumPeak / Math.max(0.025, guard.spectrumPeak);
+    const timeRmsRise = timeRms / Math.max(0.003, guard.timeRms);
+    const timePeakRise = timePeak / Math.max(0.01, guard.timePeak);
+    const spectrumJump = spectrumRmsRise >= 2.5 || spectrumPeakRise >= 3;
+    const timeDomainSupportsJump = timeRmsRise >= 1.7 || timePeakRise >= 1.8;
+    if (spectrumJump && !timeDomainSupportsJump && timeRms >= 0.003) {
+      const diagnostics = window.__musicPlayerWaveformDiagnostics ||
+        (window.__musicPlayerWaveformDiagnostics = { rejectedSpikeFrames: 0 });
+      diagnostics.rejectedSpikeFrames = (Number(diagnostics.rejectedSpikeFrames) || 0) + 1;
+      diagnostics.lastSpectrumPeakRatio = Math.round(spectrumPeakRise * 100) / 100;
+      diagnostics.lastSpectrumRmsRatio = Math.round(spectrumRmsRise * 100) / 100;
+      diagnostics.lastTimeRms = Math.round(timeRms * 1000000) / 1000000;
+      diagnostics.lastTimePeak = Math.round(timePeak * 1000000) / 1000000;
+      return true;
+    }
+    const smoothing = 0.08;
+    guard.spectrumRms += (spectrumRms - guard.spectrumRms) * smoothing;
+    guard.spectrumPeak += (spectrumPeak - guard.spectrumPeak) * smoothing;
+    guard.timeRms += (timeRms - guard.timeRms) * smoothing;
+    guard.timePeak += (timePeak - guard.timePeak) * smoothing;
+    return false;
+  }
+
   function getWaveAnalysisTrackKey() {
     const song = state.currentSong;
     if (song) {
@@ -738,6 +790,7 @@
     rightDisplayLevel = 0;
     if (analyser) analyser.smoothingTimeConstant = 0;
     if (drawWave._visualizerAnalysis) drawWave._visualizerAnalysis.lastUpdate = -Infinity;
+    drawWave._waveSpectrumGuard = null;
     visualizerLastRenderedAt = 0;
     waveDecayActive = false;
     return true;
@@ -1057,7 +1110,21 @@ function updateSpatialAudioFromClock(isPlaying) {
         analyser.getByteFrequencyData(analyserData);
         if (waveTimeFloatData?.length === analyser.fftSize && typeof analyser.getFloatTimeDomainData === "function") {
           analyser.getFloatTimeDomainData(waveTimeFloatData);
-          if (isInconsistentBroadbandSpectrum(analyserData, waveTimeFloatData)) analyserData.fill(0);
+          const spectrumGuard = drawWave._waveSpectrumGuard || (drawWave._waveSpectrumGuard = {
+            initialized: false,
+            lastAcceptedSpectrum: new Uint8Array(dataLen)
+          });
+          if (!spectrumGuard.lastAcceptedSpectrum || spectrumGuard.lastAcceptedSpectrum.length !== dataLen) {
+            spectrumGuard.lastAcceptedSpectrum = new Uint8Array(dataLen);
+            spectrumGuard.initialized = false;
+          }
+          if (isInconsistentBroadbandSpectrum(analyserData, waveTimeFloatData)) {
+            analyserData.fill(0);
+          } else if (isTransientWaveSpectrumSpike(analyserData, waveTimeFloatData, spectrumGuard)) {
+            analyserData.set(spectrumGuard.lastAcceptedSpectrum);
+          } else {
+            spectrumGuard.lastAcceptedSpectrum.set(analyserData);
+          }
         }
       } else {
         analyserData.fill(0);
