@@ -1466,6 +1466,7 @@ function updateSpatialAudioFromClock(isPlaying) {
   }
 
   function openSettingsFromMenu() {
+    document.body.classList.add("settings-page-open");
     settingsReturnTarget = navigationTabs.find(tab => tab.classList.contains("active"))?.dataset.target || "home";
     closeSidebar();
     if (el.settingsTabContainer) el.settingsTabContainer.style.display = "block";
@@ -1657,6 +1658,7 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   function activateNavigationTab(tab, swipeDirection = 0) {
     if (!tab) return;
+    document.body.classList.remove("settings-page-open");
     if (el.settingsTabContainer?.style.display === "block") {
       el.settingsTabContainer.style.display = "none";
       resetSettingsNavigation();
