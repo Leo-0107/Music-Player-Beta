@@ -1360,7 +1360,7 @@
           sizes: "512x512",
           type: song.coverMimeType || "image/png"
         });
-      } else if (song.mediaType === "youtube" && /^[\\w-]{11}$/.test(song.youtubeId || "")) {
+      } else if (song.mediaType === "youtube" && /^[\w-]{11}$/.test(song.youtubeId || "")) {
         metadataInit.artwork.push({
           src: "https://i.ytimg.com/vi/" + song.youtubeId + "/hqdefault.jpg",
           sizes: "480x360",
