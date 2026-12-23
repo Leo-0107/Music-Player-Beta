@@ -43,6 +43,38 @@ test("release version synchronization and diagnostic history bound are explicit"
   assert.match(workflowSource, /git diff --exit-code/);
 });
 
+test("Android media-session metadata is refreshed with artwork fallback and fails safely", () => {
+  const start = librarySource.indexOf("  function refreshMediaSessionMetadata(song = state.currentSong) {");
+  const end = librarySource.indexOf("  window.__musicPlayerRefreshMediaSessionMetadata = refreshMediaSessionMetadata;", start);
+  assert.ok(start >= 0 && end > start);
+  const metadataSource = librarySource.slice(start, end) + "\\nwindow.__testRefreshMediaSessionMetadata = refreshMediaSessionMetadata;";
+  class TestMediaMetadata {
+    constructor(value) { Object.assign(this, value); }
+  }
+  const session = {};
+  const sandbox = {
+    state: { currentSong: null },
+    navigator: { mediaSession: session },
+    window: {},
+    document: { baseURI: "https://example.test/player/" },
+    URL,
+    MediaMetadata: TestMediaMetadata,
+    Date
+  };
+  vm.runInNewContext(metadataSource, sandbox);
+  assert.equal(sandbox.window.__testRefreshMediaSessionMetadata({
+    title: "Test Track", artist: "Test Artist", name: "test.mp3"
+  }), true);
+  assert.equal(session.metadata.title, "Test Track");
+  assert.equal(session.metadata.album, "Music Player Beta");
+  assert.ok(session.metadata.artwork.some(item => item.src === "https://example.test/player/icon-512.png"));
+  assert.equal(sandbox.window.__musicPlayerMediaSessionDiagnostics.metadataSet, true);
+
+  sandbox.MediaMetadata = undefined;
+  assert.equal(sandbox.window.__testRefreshMediaSessionMetadata({ title: "No Constructor" }), false);
+  assert.equal(sandbox.window.__musicPlayerMediaSessionDiagnostics.reason, "MediaMetadata-unavailable");
+});
+
 test("PWA media-session controls are registered and route playback actions for audio and YouTube", async () => {
   assert.match(audioSource, /function setupMediaSessionRemoteControls\(\)[\s\S]*bindAction\('play', \(\) => playPause\(\)\)[\s\S]*bindAction\('pause', \(\) => playPause\(\)\)/);
   assert.match(audioSource, /setupMediaSessionRemoteControls\(\);/);
