@@ -1,4 +1,4 @@
-  const BUILD_REVISION = 7;
+  const BUILD_REVISION = 8;
   const PITCH_WORKLET_PROTOCOL_VERSION = 1;
 
   const titleObserver = new IntersectionObserver((entries) => {
@@ -44,7 +44,7 @@
     if (!ctx?.audioWorklet || typeof AudioWorkletNode !== "function") return Promise.resolve(false);
     if (!ctx._musicPlayerTruePeakWorkletPromise) {
       ctx._musicPlayerTruePeakWorkletPromise = ctx.audioWorklet
-        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.00-r7", document.baseURI).href)
+        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.00-r8", document.baseURI).href)
         .then(() => true)
         .catch(error => {
           console.warn("Music Player True Peak AudioWorklet unavailable; using compatibility path:", error);
@@ -1552,7 +1552,7 @@ let mainOutputUsesNativeDestination = false;
       const routeNode = ctx._musicPlayerPitchRoute;
       if (!sourceNode || !oldShifter || !oldGain || !routeNode) return false;
 
-      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.00-r7", document.baseURI).href;
+      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.00-r8", document.baseURI).href;
       await ctx.audioWorklet.addModule(moduleUrl);
       if (audioCtx !== ctx || !audioGraphReady) return false;
 

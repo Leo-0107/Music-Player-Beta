@@ -436,7 +436,7 @@
       if (audioCtx.audioWorklet && typeof AudioWorkletNode === "function") {
         try {
           if (!audioCtx._musicPlayerSpeakerDelayWorkletLoaded) {
-            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.6.00-r7", document.baseURI).href);
+            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.6.00-r8", document.baseURI).href);
             audioCtx._musicPlayerSpeakerDelayWorkletLoaded = true;
           }
           captureNode = new AudioWorkletNode(audioCtx, "speaker-delay-capture", {
@@ -2186,7 +2186,39 @@
   }
   window.__musicPlayerVerifyOutputSafetyBeforePlayback = verifyOutputSafetyBeforePlayback;
 
+  let outputDeviceTransitionMuted = false;
+
+  function muteAppOutputDuringDeviceTransition() {
+    outputDeviceTransitionMuted = true;
+    const now = Number(audioCtx?.currentTime) || 0;
+    try {
+      if (mainOutputDirectGainNode?.gain) {
+        mainOutputDirectGainNode.gain.cancelScheduledValues(now);
+        mainOutputDirectGainNode.gain.setValueAtTime(0, now);
+      }
+    } catch (error) { try { mainOutputDirectGainNode.gain.value = 0; } catch (ignore) {} }
+    if (outputBridgeAudio) outputBridgeAudio.volume = 0;
+  }
+
+  function restoreAppOutputAfterDeviceTransition() {
+    if (!outputDeviceTransitionMuted) return;
+    const blocked = state.speakerSettings?.outputRoutingBlocked === true ||
+      state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
+      state.speakerSettings?.mainEnabled === false;
+    const targetGain = blocked ? 0 : 1;
+    const now = Number(audioCtx?.currentTime) || 0;
+    try {
+      if (mainOutputDirectGainNode?.gain) {
+        mainOutputDirectGainNode.gain.cancelScheduledValues(now);
+        mainOutputDirectGainNode.gain.setTargetAtTime(targetGain, now, 0.01);
+      }
+    } catch (error) { try { mainOutputDirectGainNode.gain.value = targetGain; } catch (ignore) {} }
+    if (outputBridgeAudio) outputBridgeAudio.volume = targetGain;
+    outputDeviceTransitionMuted = false;
+  }
+
   function pausePlaybackForOutputDeviceChange() {
+    muteAppOutputDuringDeviceTransition();
     try { window.__musicPlayerPauseYoutubeForOutputDeviceChange?.(); } catch (error) {}
     try { setPlaybackIntent(false); } catch (error) {}
     try { audio.pause(); } catch (error) {}
@@ -2382,6 +2414,7 @@
       });
       lastProcessedOutputDeviceChangeSequence = outputDeviceChangeSequence;
       if (isMultipleOutputEnabled()) await syncAdditionalOutputRuntimes();
+      restoreAppOutputAfterDeviceTransition();
       return plan !== "none";
     })().catch(error => {
       recordOutputRoutingDiagnostic("foreground-route-refresh-failed", {
@@ -3735,6 +3768,7 @@
         }
         await syncAdditionalOutputRuntimes();
         if (sequence === outputDeviceChangeSequence) {
+          restoreAppOutputAfterDeviceTransition();
           renderAdditionalOutputSpeakers();
           if (defaultSinkChangePending) window.__musicPlayerDefaultSinkChangePending = false;
           outputDeviceChangeOriginalBlocked = null;

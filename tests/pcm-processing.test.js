@@ -1858,7 +1858,7 @@ test("PCM output scheduler schedules contiguous chunks at playback-rate-adjusted
   assert.deepEqual(ended, [108]);
 });
 
-test("PCM scheduler freezes the frame clock across underrun and resumes without skipping frames", async () => {
+test("PCM scheduler freezes the frame clock across underrun when queue cannot skip", async () => {
   const { PcmOutputScheduler } = createEngineClass();
   const context = createMockOutputContext();
   let reads = 0;
@@ -6718,6 +6718,42 @@ test("input and output device changes both pause playback until the user presses
   assert.match(pauseSource, /setPlaybackIntent\(false\)/);
   assert.match(pauseSource, /audio\.pause\(\)/);
   assert.match(pauseSource, /updatePlayPauseUI\(false\)/);
+});
+
+test("PCM scheduler warps to the newest buffered frame after a long background stall at normal speed", async () => {
+  const { PcmOutputScheduler } = createEngineClass();
+  const context = createMockOutputContext();
+  let nextReadFrame = 0;
+  const ringBuffer = { readFrame: 0, writeFrame: 4096 };
+  const queue = {
+    maxChunkFrames: 1024, ringBuffer,
+    async readAsync() {
+      const startFrame = nextReadFrame;
+      nextReadFrame += 1024;
+      ringBuffer.readFrame = nextReadFrame;
+      return makePcmChunk(startFrame, Array.from({ length: 1024 }, (_, i) => i));
+    },
+    skipToFrame(frame) { ringBuffer.readFrame = frame; nextReadFrame = frame; return frame; },
+    cancel() {}
+  };
+  const warps = [];
+  const scheduler = new PcmOutputScheduler(context, { connect() {} }, {
+    lookAheadSeconds: 0.1, minimumLeadSeconds: 0.05,
+    onWarp: detail => warps.push(detail)
+  });
+  await scheduler.start(queue, {
+    startFrame: 0, sampleRate: 8000, playbackRate: 1,
+    blockFrames: 1024, startBufferFrames: 1024,
+    lookAheadSeconds: 0.1, minimumLeadSeconds: 0.05
+  });
+  context.currentTime = 10.2;
+  await scheduler.pump();
+  assert.equal(warps.length, 1);
+  assert.equal(warps[0].toFrame, 4096);
+  assert.equal(scheduler.nextFrame, 5120);
+  assert.equal(scheduler.playbackRate, 1);
+  assert.equal(context.sources.at(-1).startAt, 10.25);
+  scheduler.stop();
 });
 
 test("Android Chrome and PWA detect output changes when Bluetooth devicechange events are missing", () => {

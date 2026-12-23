@@ -282,6 +282,18 @@ class PcmPrebufferQueue {
     return this.pumpPromise;
   }
 
+  skipToFrame(frame) {
+    if (this.cancelled) throw new Error("PCM prebuffer queue is cancelled");
+    const target = Number(frame);
+    if (!Number.isSafeInteger(target) || target < this.ringBuffer.readFrame || target > this.ringBuffer.writeFrame) {
+      throw new RangeError("PCM prebuffer skip frame is outside the buffered range");
+    }
+    this.ringBuffer.discardBefore(target);
+    this.notify();
+    this.pump();
+    return this.ringBuffer.readFrame;
+  }
+
   async readAsync(maxFrames) {
     if (!this.started) throw new Error("PCM prebuffer queue has not been started");
     const requested = Number(maxFrames);
@@ -543,6 +555,8 @@ class PcmOutputScheduler {
     this.hasScheduledData = false;
     this.hasStartTimeAnchor = false;
     this.underrunCount = 0;
+    this.warpCount = 0;
+    this.onWarp = typeof options.onWarp === "function" ? options.onWarp : null;
     this.onUnderrun = typeof options.onUnderrun === "function" ? options.onUnderrun : null;
     this.onEnded = typeof options.onEnded === "function" ? options.onEnded : null;
     this.onDrained = typeof options.onDrained === "function" ? options.onDrained : null;
@@ -695,6 +709,8 @@ class PcmOutputScheduler {
         if (this.eof) return true;
       }
 
+      this.warpToBufferedHead();
+
       while (this.active && generation === this.generation && !this.eof &&
              this.nextStartTime <= (Number(this.audioContext.currentTime) || 0) + this.lookAheadSeconds) {
         const chunk = await this.queue.readAsync(this.blockFrames);
@@ -717,6 +733,41 @@ class PcmOutputScheduler {
     });
     this.pumpPromise = wrapped;
     return wrapped;
+  }
+
+  warpToBufferedHead() {
+    if (!this.active || !this.hasScheduledData || typeof this.queue?.skipToFrame !== "function" ||
+        !Number.isFinite(this.sampleRate) || this.sampleRate <= 0) return false;
+    const now = Number(this.audioContext.currentTime) || 0;
+    const lateness = now - this.nextStartTime;
+    if (lateness <= Math.max(0.25, this.minimumLeadSeconds * 4)) return false;
+    const estimatedFrame = this.nextFrame + Math.max(0, Math.floor(
+      (lateness - this.minimumLeadSeconds) * this.sampleRate * this.playbackRate
+    ));
+    const bufferedEnd = Number(this.queue?.ringBuffer?.writeFrame);
+    const targetFrame = Number.isSafeInteger(bufferedEnd) ? Math.min(estimatedFrame, bufferedEnd) : estimatedFrame;
+    if (!Number.isSafeInteger(targetFrame) || targetFrame <= this.nextFrame) return false;
+    let actualFrame;
+    try { actualFrame = this.queue.skipToFrame(targetFrame); } catch (error) { return false; }
+    if (!Number.isSafeInteger(actualFrame) || actualFrame <= this.nextFrame) return false;
+    const fromFrame = this.nextFrame;
+    const skippedFrames = actualFrame - fromFrame;
+    this.nextFrame = actualFrame;
+    this.initialFrame = actualFrame;
+    this.pausedFrame = actualFrame;
+    this.clockSegments = [];
+    this.nextStartTime = now + this.minimumLeadSeconds;
+    this.warpCount++;
+    if (typeof window !== "undefined") {
+      const diagnostics = window.__musicPlayerPcmUnderrunDiagnostics || { totalCount: 0 };
+      diagnostics.warpCount = this.warpCount;
+      diagnostics.lastWarpFrames = skippedFrames;
+      diagnostics.lastWarpMs = Math.round(skippedFrames / this.sampleRate * 1000 * 10) / 10;
+      diagnostics.lastWarpAtMs = Date.now();
+      window.__musicPlayerPcmUnderrunDiagnostics = diagnostics;
+    }
+    try { this.onWarp?.({ fromFrame, toFrame: actualFrame, skippedFrames, count: this.warpCount }); } catch (error) {}
+    return true;
   }
 
   scheduleChunk(chunk) {

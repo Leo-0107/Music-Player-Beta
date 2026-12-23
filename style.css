@@ -1081,7 +1081,7 @@ input[type="range"]:disabled {
   font-weight: 600;
 }
 .vTrack {
-  height: 180px;
+  height: 240px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1091,7 +1091,7 @@ input[type="range"]:disabled {
   writing-mode: vertical-lr;
   direction: rtl;
   width: 24px;
-  height: 180px;
+  height: 240px;
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
@@ -1675,7 +1675,7 @@ body.output-device-modal-open {
   writing-mode: vertical-lr;
   direction: rtl;
   width: 36px;
-  height: clamp(200px, 36vh, 280px);
+  height: clamp(260px, 42vh, 340px);
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
