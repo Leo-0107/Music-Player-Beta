@@ -6679,17 +6679,17 @@ test("input and output device changes both pause playback until the user presses
   assert.match(pauseSource, /updatePlayPauseUI\(false\)/);
 });
 
-test("Android PWA detects output changes when Bluetooth devicechange events are missing", () => {
+test("Android Chrome and PWA detect output changes when Bluetooth devicechange events are missing", () => {
   assert.match(outputSource, /function getAndroidOutputSnapshotSignature\(outputs\)/);
   assert.match(outputSource, /async function checkAndroidOutputSnapshot\(reason = "poll"\)/);
-  assert.match(outputSource, /if \(!isAndroidStandalonePwa\(\) \|\| document\.visibilityState !== "visible"/);
+  assert.match(outputSource, /if \(!\/Android\/i\.test\(navigator\.userAgent \|\| ""\) \|\| document\.visibilityState !== "visible"/);
   assert.match(outputSource, /setInterval\(\(\) => \{ void checkAndroidOutputSnapshot\("poll"\); \}, 2000\)/);
   assert.match(outputSource, /visibilitychange[\s\S]*?checkAndroidOutputSnapshot\("visible"\)/);
   assert.match(outputSource, /lastAndroidOutputSnapshotSignature = signature[\s\S]*?dispatchEvent\(new Event\("devicechange"\)\)/);
   assert.match(outputSource, /lastAndroidOutputSnapshotSignature = getAndroidOutputSnapshotSignature\(outputs\)/);
   assert.doesNotMatch(outputSource.slice(
     outputSource.indexOf("async function checkAndroidOutputSnapshot"),
-    outputSource.indexOf('if (isAndroidStandalonePwa()) {', outputSource.indexOf("async function checkAndroidOutputSnapshot"))
+    outputSource.indexOf('if (/Android/i.test(navigator.userAgent || "")) {', outputSource.indexOf("async function checkAndroidOutputSnapshot"))
   ), /\.play\s*\(|setPlaybackIntent\(true\)/);
 });
 
