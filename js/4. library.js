@@ -1331,6 +1331,67 @@
     }
   }
 
+  function refreshMediaSessionMetadata(song = state.currentSong) {
+    try {
+      if (!("mediaSession" in navigator) || !navigator.mediaSession) return false;
+      if (!song) {
+        navigator.mediaSession.metadata = null;
+        window.__musicPlayerMediaSessionDiagnostics = {
+          available: true, metadataSet: false, reason: "no-current-track", updatedAt: Date.now()
+        };
+        return true;
+      }
+      if (typeof MediaMetadata !== "function") {
+        window.__musicPlayerMediaSessionDiagnostics = {
+          available: true, metadataSet: false, reason: "MediaMetadata-unavailable", updatedAt: Date.now()
+        };
+        return false;
+      }
+
+      const metadataInit = {
+        title: String(song.title || song.name || "Unknown Title"),
+        artist: String(song.artist || "Unknown Artist"),
+        album: "Music Player Beta",
+        artwork: []
+      };
+      if (song.coverUrl) {
+        metadataInit.artwork.push({
+          src: String(song.coverUrl),
+          sizes: "512x512",
+          type: song.coverMimeType || "image/png"
+        });
+      } else if (song.mediaType === "youtube" && /^[\\w-]{11}$/.test(song.youtubeId || "")) {
+        metadataInit.artwork.push({
+          src: "https://i.ytimg.com/vi/" + song.youtubeId + "/hqdefault.jpg",
+          sizes: "480x360",
+          type: "image/jpeg"
+        });
+      }
+      // ジャケット未設定・読み込み失敗時もAndroidのメディア通知にアプリアイコンを渡す。
+      metadataInit.artwork.push({
+        src: new URL("./icon-512.png", document.baseURI).href,
+        sizes: "512x512",
+        type: "image/png"
+      });
+      navigator.mediaSession.metadata = new MediaMetadata(metadataInit);
+      window.__musicPlayerMediaSessionDiagnostics = {
+        available: true, metadataSet: true,
+        artworkCount: metadataInit.artwork.length,
+        updatedAt: Date.now()
+      };
+      return true;
+    } catch (error) {
+      window.__musicPlayerMediaSessionDiagnostics = {
+        available: "mediaSession" in navigator,
+        metadataSet: false,
+        reason: String(error?.name || "MetadataError").slice(0, 64),
+        updatedAt: Date.now()
+      };
+      return false;
+    }
+  }
+  window.__musicPlayerRefreshMediaSessionMetadata = refreshMediaSessionMetadata;
+
   function updateNowPlayingUI(song){
     if(song){
       updateTitleTextAndScroll(el.nowTitle, song.title);
@@ -1341,22 +1402,7 @@
         el.btnFav.classList.toggle("active", state.favorites.includes(song.name));
       }
 
-      if ('mediaSession' in navigator) {
-        const metadataInit = {
-          title: song.title || 'Unknown Title',
-          artist: song.artist || 'Unknown Artist'
-        };
-        if (song.coverUrl) {
-          metadataInit.artwork = [{ src: song.coverUrl, sizes: '512x512', type: song.coverMimeType || 'image/png' }];
-        } else if (song.mediaType === "youtube" && /^[\w-]{11}$/.test(song.youtubeId || "")) {
-          metadataInit.artwork = [{
-            src: "https://i.ytimg.com/vi/" + song.youtubeId + "/hqdefault.jpg",
-            sizes: "480x360",
-            type: "image/jpeg"
-          }];
-        }
-        navigator.mediaSession.metadata = new MediaMetadata(metadataInit);
-      }
+      refreshMediaSessionMetadata(song);
     }
     document.querySelectorAll(".song").forEach(n => {
       n.classList.toggle("active", n.dataset.name === song?.name);
