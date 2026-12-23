@@ -6697,3 +6697,10 @@ test("settings search control fills remaining width in horizontal mobile layout"
   assert.match(mobileSearchRule, /min-width:\s*0/);
   assert.match(mobileSearchRule, /max-width:\s*none/);
 });
+
+
+test("settings search input fills the control on narrow screens", () => {
+  const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
+  const narrowRule = styleSource.match(/@media \(max-width: 420px\) \{([\s\S]*?)\n\}/g)?.at(-1) || "";
+  assert.match(narrowRule, /\.settingsTitleRow #settingsSearch\s*\{\s*width:\s*100%/);
+});
