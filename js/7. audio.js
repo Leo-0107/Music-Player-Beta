@@ -207,7 +207,19 @@
     if ("mediaSession" in navigator) {
       try {
         navigator.mediaSession.playbackState = playbackIntent ? "playing" : "paused";
-      } catch (e) {}
+        window.__musicPlayerMediaSessionDiagnostics = {
+          ...(window.__musicPlayerMediaSessionDiagnostics || {}),
+          playbackStateSet: true,
+          updatedAt: Date.now()
+        };
+      } catch (error) {
+        window.__musicPlayerMediaSessionDiagnostics = {
+          ...(window.__musicPlayerMediaSessionDiagnostics || {}),
+          playbackStateSet: false,
+          playbackStateError: String(error?.name || "MediaSessionError").slice(0, 64),
+          updatedAt: Date.now()
+        };
+      }
     }
   }
 
@@ -261,6 +273,11 @@
   audio.addEventListener("play", () => {
     backgroundAudioShouldContinue = false;
     setPlaybackIntent(true);
+    // Androidのメディア通知が再生開始時にも最新の曲情報を受け取れるよう再同期する。
+    try { window.__musicPlayerRefreshMediaSessionMetadata?.(state.currentSong); } catch (error) {}
+    try {
+      if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+    } catch (error) {}
   });
 
   audio.addEventListener("pause", () => {
