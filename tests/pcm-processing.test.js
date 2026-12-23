@@ -6746,13 +6746,13 @@ test("PCM scheduler warps to the newest buffered frame after a long background s
     blockFrames: 1024, startBufferFrames: 1024,
     lookAheadSeconds: 0.1, minimumLeadSeconds: 0.05
   });
-  context.currentTime = 10.6;
+  context.currentTime = 10.7;
   await scheduler.pump();
   assert.equal(warps.length, 1);
   assert.equal(warps[0].toFrame, 4096);
   assert.equal(scheduler.nextFrame, 5120);
   assert.equal(scheduler.playbackRate, 1);
-  assert.equal(context.sources.at(-1).startAt, 10.65);
+  assert.equal(context.sources.at(-1).startAt, 10.75);
   scheduler.stop();
 });
 
