@@ -3550,7 +3550,7 @@
   }
 
   async function checkAndroidOutputSnapshot(reason = "poll") {
-    if (!isAndroidStandalonePwa() || document.visibilityState !== "visible" ||
+    if (!/Android/i.test(navigator.userAgent || "") || document.visibilityState !== "visible" ||
         androidOutputSnapshotCheckInFlight || !navigator.mediaDevices?.enumerateDevices) return;
     androidOutputSnapshotCheckInFlight = true;
     try {
@@ -3579,8 +3579,8 @@
     }
   }
 
-  if (isAndroidStandalonePwa()) {
-    // Android PWAではBluetooth route変更時にdevicechangeが届かない端末があるため、
+  if (/Android/i.test(navigator.userAgent || "")) {
+    // Android Chrome／PWAではBluetooth route変更時にdevicechangeが届かない端末があるため、
     // foreground中だけ出力一覧を低頻度で照合し、イベント欠落を補う。
     setInterval(() => { void checkAndroidOutputSnapshot("poll"); }, 2000);
     document.addEventListener("visibilitychange", () => {
@@ -3627,6 +3627,9 @@
       outputDeviceChangeQueue = outputDeviceChangeQueue.then(async () => {
         if (sequence !== outputDeviceChangeSequence) return;
         const outputs = await enumerateAudioOutputs();
+        if (/Android/i.test(navigator.userAgent || "") && latestOutputEnumerationSucceeded) {
+          lastAndroidOutputSnapshotSignature = getAndroidOutputSnapshotSignature(outputs);
+        }
         if (sequence !== outputDeviceChangeSequence) return;
         recordOutputRoutingDiagnostic("devicechange-processing", {
           ...summarizeOutputEnumeration(outputs),
@@ -3764,7 +3767,7 @@
     );
     knownPhysicalOutputDeviceIds = new Set(physicalOutputs.map(device => device.deviceId));
     hasOutputDeviceBaseline = outputs.some(device => device?.kind === "audiooutput");
-    if (isAndroidStandalonePwa()) lastAndroidOutputSnapshotSignature = getAndroidOutputSnapshotSignature(outputs);
+    if (/Android/i.test(navigator.userAgent || "")) lastAndroidOutputSnapshotSignature = getAndroidOutputSnapshotSignature(outputs);
     const defaultPhysical = getDefaultPhysicalOutput(outputs);
     lastSystemDefaultOutputDeviceId = defaultPhysical?.deviceId || "";
     lastSystemDefaultOutputDevice = defaultPhysical;
