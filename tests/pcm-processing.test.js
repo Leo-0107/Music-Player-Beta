@@ -47,7 +47,7 @@ test("Android media-session metadata is refreshed with artwork fallback and fail
   const start = librarySource.indexOf("  function refreshMediaSessionMetadata(song = state.currentSong) {");
   const end = librarySource.indexOf("  window.__musicPlayerRefreshMediaSessionMetadata = refreshMediaSessionMetadata;", start);
   assert.ok(start >= 0 && end > start);
-  const metadataSource = librarySource.slice(start, end) + "\\nwindow.__testRefreshMediaSessionMetadata = refreshMediaSessionMetadata;";
+  const metadataSource = librarySource.slice(start, end) + "\nwindow.__testRefreshMediaSessionMetadata = refreshMediaSessionMetadata;";
   class TestMediaMetadata {
     constructor(value) { Object.assign(this, value); }
   }
