@@ -3535,6 +3535,59 @@
   let lastProcessedOutputDeviceChangeSequence = 0;
   let outputDeviceChangeQueue = Promise.resolve();
   let outputDeviceChangeOriginalBlocked = null;
+  let lastAndroidOutputSnapshotSignature = "";
+  let androidOutputSnapshotCheckInFlight = false;
+
+  function getAndroidOutputSnapshotSignature(outputs) {
+    return JSON.stringify((outputs || [])
+      .filter(device => device?.kind === "audiooutput")
+      .map(device => ({
+        id: String(device.deviceId || ""),
+        group: String(device.groupId || ""),
+        label: String(device.label || "")
+      }))
+      .sort((a, b) => (a.id + "|" + a.group + "|" + a.label).localeCompare(b.id + "|" + b.group + "|" + b.label)));
+  }
+
+  async function checkAndroidOutputSnapshot(reason = "poll") {
+    if (!isAndroidStandalonePwa() || document.visibilityState !== "visible" ||
+        androidOutputSnapshotCheckInFlight || !navigator.mediaDevices?.enumerateDevices) return;
+    androidOutputSnapshotCheckInFlight = true;
+    try {
+      const outputs = await enumerateAudioOutputs();
+      if (!latestOutputEnumerationSucceeded) return;
+      const signature = getAndroidOutputSnapshotSignature(outputs);
+      if (!lastAndroidOutputSnapshotSignature) {
+        lastAndroidOutputSnapshotSignature = signature;
+        return;
+      }
+      if (signature === lastAndroidOutputSnapshotSignature) return;
+      lastAndroidOutputSnapshotSignature = signature;
+      recordOutputRoutingDiagnostic("android-output-snapshot-changed", {
+        detectionReason: String(reason).slice(0, 32),
+        outputCount: outputs.filter(device => device?.kind === "audiooutput").length
+      });
+      if (navigator.mediaDevices?.dispatchEvent && typeof Event === "function") {
+        navigator.mediaDevices.dispatchEvent(new Event("devicechange"));
+      }
+    } catch (error) {
+      recordOutputRoutingDiagnostic("android-output-snapshot-check-failed", {
+        lastDeviceChangeErrorName: error?.name ? String(error.name).slice(0, 80) : "UnknownError"
+      });
+    } finally {
+      androidOutputSnapshotCheckInFlight = false;
+    }
+  }
+
+  if (isAndroidStandalonePwa()) {
+    // Android PWAではBluetooth route変更時にdevicechangeが届かない端末があるため、
+    // foreground中だけ出力一覧を低頻度で照合し、イベント欠落を補う。
+    setInterval(() => { void checkAndroidOutputSnapshot("poll"); }, 2000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") void checkAndroidOutputSnapshot("visible");
+    });
+    window.addEventListener("focus", () => { void checkAndroidOutputSnapshot("focus"); });
+  }
 
   if (navigator.mediaDevices?.addEventListener) {
     navigator.mediaDevices.addEventListener("devicechange", () => {
@@ -3711,6 +3764,7 @@
     );
     knownPhysicalOutputDeviceIds = new Set(physicalOutputs.map(device => device.deviceId));
     hasOutputDeviceBaseline = outputs.some(device => device?.kind === "audiooutput");
+    if (isAndroidStandalonePwa()) lastAndroidOutputSnapshotSignature = getAndroidOutputSnapshotSignature(outputs);
     const defaultPhysical = getDefaultPhysicalOutput(outputs);
     lastSystemDefaultOutputDeviceId = defaultPhysical?.deviceId || "";
     lastSystemDefaultOutputDevice = defaultPhysical;
