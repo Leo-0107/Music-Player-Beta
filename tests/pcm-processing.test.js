@@ -895,9 +895,9 @@ test("range progress fill follows the value and speaker volume controls are long
   sandbox.update(range);
   assert.equal(properties["--range-progress"], undefined, "vertical sliders do not use horizontal progress fill");
   assert.match(styleSource, /input\[type="range"\]:not\(\.vSlider\):not\(\.channelSlider\)::-webkit-slider-runnable-track[\s\S]*?linear-gradient\(/);
-  assert.match(styleSource, /\.vTrack\s*\{[^}]*height:\s*180px/);
-  assert.match(styleSource, /\.vSlider\s*\{[^}]*height:\s*180px/);
-  assert.match(styleSource, /\.channelSlider\s*\{[^}]*height:\s*clamp\(200px,\s*36vh,\s*280px\)/);
+  assert.match(styleSource, /\.vTrack\s*\{[^}]*height:\s*240px/);
+  assert.match(styleSource, /\.vSlider\s*\{[^}]*height:\s*240px/);
+  assert.match(styleSource, /\.channelSlider\s*\{[^}]*height:\s*clamp\(260px,\s*42vh,\s*340px\)/);
   assert.match(styleSource, /\.channelSlider::-webkit-slider-runnable-track\s*\{[^}]*height:\s*100%[^}]*background:\s*var\(--panel3\)/s);
   assert.doesNotMatch(styleSource, /\.vSlider::-webkit-slider-runnable-track\s*\{[^}]*linear-gradient/);
   assert.ok(uiSource.includes("updateRangeProgressVisual(el.progress)"));
