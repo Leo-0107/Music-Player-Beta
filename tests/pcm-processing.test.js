@@ -52,6 +52,15 @@ test("PWA media-session controls are registered and route playback actions for a
   assert.match(youtubeSource, /window\.__musicPlayerStopYoutube = \(\) =>/);
   assert.match(youtubeSource, /navigator\.mediaSession\.setPositionState\(\{/);
   assert.match(librarySource, /i\.ytimg\.com\/vi\/" \+ song\.youtubeId \+ "\/hqdefault\.jpg/);
+  assert.match(librarySource, /function refreshMediaSessionMetadata\(song = state\.currentSong\)/);
+  assert.match(librarySource, /navigator\.mediaSession\.metadata = new MediaMetadata\(metadataInit\)/);
+  assert.match(librarySource, /album: "Music Player Beta"/);
+  assert.match(librarySource, /icon-512\.png/);
+  assert.match(librarySource, /window\.__musicPlayerRefreshMediaSessionMetadata = refreshMediaSessionMetadata/);
+  assert.match(librarySource, /catch \(error\) \{[\s\S]*metadataSet: false/);
+  assert.match(audioSource, /window\.__musicPlayerRefreshMediaSessionMetadata\?\.\(state\.currentSong\)/);
+  assert.match(audioSource, /navigator\.mediaSession\.playbackState = "playing"/);
+  assert.match(audioSource, /playbackStateSet: true/);
 
   const setupStart = audioSource.indexOf("  function setupMediaSessionRemoteControls() {");
   const setupEnd = audioSource.indexOf("\n  setupMediaSessionRemoteControls();", setupStart);
