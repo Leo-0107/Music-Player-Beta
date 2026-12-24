@@ -153,3 +153,59 @@ ${parts.join('\n')}})();`;
       document.getElementById('appLoadingScreen')?.remove();
     });
 })();
+/* Settings sliders: distinguish scrolling from deliberate adjustment on touch. */
+(() => {
+  let gesture = null;
+  const scrollParent = el => {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+      if (/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight) return p;
+    }
+    return document.scrollingElement;
+  };
+  const setValue = (g, x, y) => {
+    const r = g.el.getBoundingClientRect();
+    const fraction = g.vertical ? (r.bottom - y) / r.height : (x - r.left) / r.width;
+    const min = Number(g.el.min || 0), max = Number(g.el.max || 100);
+    const step = Number(g.el.step) || 1;
+    const n = Math.max(min, Math.min(max, min + Math.round((fraction * (max - min)) / step) * step));
+    if (Number(g.el.value) !== n) {
+      g.el.value = String(n);
+      g.el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  };
+  document.addEventListener('touchstart', e => {
+    const el = e.target.closest?.('.settingsContent input[type="range"]');
+    if (!el || el.disabled || e.touches.length !== 1) return;
+    const t = e.touches[0], r = el.getBoundingClientRect();
+    const vertical = getComputedStyle(el).writingMode.startsWith('vertical');
+    const min = Number(el.min || 0), max = Number(el.max || 100);
+    const thumbY = r.bottom - (Number(el.value) - min) / (max - min || 1) * r.height;
+    gesture = { el, vertical, x: t.clientX, y: t.clientY, lastY: t.clientY, mode: '', scroll: scrollParent(el), time: Date.now(), thumb: Math.abs(t.clientY - thumbY) < 20 };
+    e.preventDefault();
+  }, { capture: true, passive: false });
+  document.addEventListener('touchmove', e => {
+    const g = gesture;
+    if (!g || e.touches.length !== 1) return;
+    e.preventDefault();
+    const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+    if (!g.mode && Math.max(Math.abs(dx), Math.abs(dy)) >= 8) {
+      g.mode = g.vertical ? (g.thumb && Date.now() - g.time >= 250 ? 'adjust' : 'scroll') : (Math.abs(dx) > Math.abs(dy) ? 'adjust' : 'scroll');
+    }
+    if (g.mode === 'scroll' && g.scroll) g.scroll.scrollTop += g.lastY - t.clientY;
+    if (g.mode === 'adjust') setValue(g, t.clientX, t.clientY);
+    g.lastY = t.clientY;
+  }, { capture: true, passive: false });
+  document.addEventListener('touchend', e => {
+    const g = gesture;
+    if (!g) return;
+    e.preventDefault();
+    if (!g.mode && !g.vertical) {
+      const t = e.changedTouches[0];
+      if (t) setValue(g, t.clientX, t.clientY);
+      g.mode = 'adjust';
+    }
+    if (g.mode === 'adjust') g.el.dispatchEvent(new Event('change', { bubbles: true }));
+    gesture = null;
+  }, { capture: true, passive: false });
+  document.addEventListener('touchcancel', () => { gesture = null; }, true);
+})();
