@@ -17,7 +17,6 @@ const truePeakWorkletSource = fs.readFileSync(path.join(root, "js/14. true-peak-
 const outputSource = fs.readFileSync(path.join(root, "js/11. audio-output.js"), "utf8");
 const stateSource = fs.readFileSync(path.join(root, "js/2. state.js"), "utf8");
 const uiSource = fs.readFileSync(path.join(root, "js/6. ui.js"), "utf8");
-const visualizerSource = fs.readFileSync(path.join(root, "js/15. wave-visualizer.js"), "utf8");
 const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const youtubeSource = fs.readFileSync(path.join(root, "js/5. youtube.js"), "utf8");
 const librarySource = fs.readFileSync(path.join(root, "js/4. library.js"), "utf8");
@@ -933,21 +932,13 @@ test("nonessential explanatory UI copy and section help controls are removed", (
   assert.ok(!indexSource.includes("曲を長押しすると順番を入れ替えできます"));
 });
 
-test("wave visualizer renderer is isolated in its own shared-scope module", () => {
-  assert.ok(visualizerSource.includes("function drawNewWaveVisualizer("));
-  assert.ok(!uiSource.includes("function drawNewWaveVisualizer("));
-  assert.ok(visualizerSource.includes("updateWaveVisualizerAnalysis(isPlaying, now, lowPerformance)"));
-  assert.ok(serviceWorkerSource.includes("\"./js/15. wave-visualizer.js\""));
-});
-
-test("particle-field spectrum bands are sampled once and reused for all particles", () => {
-  const particleFieldStart = visualizerSource.indexOf('case "a3":');
-  const particleFieldEnd = visualizerSource.indexOf('case "a4":', particleFieldStart);
-  const particleFieldSource = visualizerSource.slice(particleFieldStart, particleFieldEnd);
-  assert.match(particleFieldSource, /const particleBands = v\.particleBands\?\.length === count/);
-  assert.match(particleFieldSource, /for \(let i = 0; i < count; i\+\+\) particleBands\[i\] = spectrumValue\(i, count\)/);
-  assert.match(particleFieldSource, /val=particleBands\[i%count\]/);
-  assert.doesNotMatch(particleFieldSource, /spectrumValue\(i%count,count\)/);
+test("Only 2D waveform remains and settings history is available", () => {
+  assert.ok(indexSource.includes('data-wave="2d"'));
+  assert.doesNotMatch(indexSource, /data-wave="(?!2d")/);
+  assert.ok(indexSource.includes('id="settingsHistory"'));
+  assert.ok(audioSource.includes("trackSettingsHistory()"));
+  assert.ok(!controllerSource.includes("wave-visualizer.js"));
+  assert.ok(!serviceWorkerSource.includes("wave-visualizer.js"));
 });
 
 test("JavaScript files are numbered and grouped by responsibility with all paths synchronized", () => {
@@ -956,7 +947,7 @@ test("JavaScript files are numbered and grouped by responsibility with all paths
     "5. youtube.js", "6. ui.js", "7. audio.js", "8. pitch-worklet.js",
     "9. buffered-playback-engine.js", "10. pcm-processing-worker.js",
     "11. audio-output.js", "12. speaker-delay-worklet.js", "13. sw.js",
-    "14. true-peak-worklet.js", "15. wave-visualizer.js"
+    "14. true-peak-worklet.js"
   ].sort();
   const actualFiles = fs.readdirSync(path.join(root, "js"))
     .filter(file => file.endsWith(".js"))
@@ -969,8 +960,6 @@ test("JavaScript files are numbered and grouped by responsibility with all paths
   assert.ok(controllerSource.includes(`2. state.js?v=${releaseTag}`));
   assert.ok(controllerSource.includes(`7. audio.js?v=${releaseTag}`));
   assert.ok(controllerSource.includes(`11. audio-output.js?v=${releaseTag}`));
-  assert.ok(controllerSource.includes(`15. wave-visualizer.js?v=${releaseTag}`));
-  assert.ok(controllerSource.indexOf("6. ui.js?v=") < controllerSource.indexOf("15. wave-visualizer.js?v="));
   assert.ok(engineSource.includes("js/10. pcm-processing-worker.js"));
   assert.ok(audioSource.includes("js/8. pitch-worklet.js"));
   assert.ok(outputSource.includes("js/12. speaker-delay-worklet.js"));
