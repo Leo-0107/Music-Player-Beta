@@ -1226,7 +1226,7 @@ function updateSpatialAudioFromClock(isPlaying) {
         drawLevelMeter(0, leftDisplayLevel, "L");
         drawLevelMeter(width - meterW, rightDisplayLevel, "R");
       } else {
-        drawNewWaveVisualizer(ctx, width, height, dt, isPlaying, lowPerformance, now);
+        // 2D以外の表示モードは廃止。
       }
     }
     if (!isPlaying && waveDecayActive && state.waveMode === "2d") {
