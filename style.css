@@ -3915,3 +3915,20 @@ body.settings-page-open .header {
 #dataManagementSection #btnResetSettings,
 #dataManagementSection #settingsHistory { grid-column: 1 / -1; min-width: 0; }
 #dataManagementSection #btnResetSettings { width: 100%; }
+
+/* Settings: independent, viewport-sized navigation and detail scrollers. */
+#settingsTabContainer .settingsHome {
+  height: max(240px, calc(100vh - 14rem));
+  height: max(240px, calc(100dvh - 14rem));
+  min-height: 0; grid-template-rows: minmax(0, 1fr);
+  align-items: stretch; overflow: hidden;
+}
+#settingsTabContainer .settingsSidebar,
+#settingsTabContainer .settingsContent {
+  min-height: 0; min-width: 0; overflow-y: auto;
+  overscroll-behavior-y: contain; scrollbar-gutter: stable;
+}
+#settingsTabContainer .settingsCategoryHome,
+#settingsTabContainer .settingsCategoryView {
+  max-height: none; overflow: visible;
+}
