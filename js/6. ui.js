@@ -1554,10 +1554,7 @@ function updateSpatialAudioFromClock(isPlaying) {
       section.classList.remove("active");
     });
     if (settingsCategoryTitle) settingsCategoryTitle.hidden = true;
-    if (btnSettingsCategoryBack) {
-      btnSettingsCategoryBack.hidden = false;
-      btnSettingsCategoryBack.textContent = "← " + title;
-    }
+    if (btnSettingsCategoryBack) btnSettingsCategoryBack.hidden = true;
     settingsCategoryHome?.querySelectorAll(".settingsSectionNav").forEach(card => {
       const active = card.dataset.settingsSection === secId;
       card.classList.toggle("active", active);
@@ -1565,7 +1562,7 @@ function updateSpatialAudioFromClock(isPlaying) {
     });
     target.classList.add("active", "settingsInlineDetail");
     settingsCategoryView.scrollTop = 0;
-    target.scrollIntoView({ block: "start", behavior: "smooth" });
+    settingsCategoryView.scrollTop = 0;
   }
 
   renderSettingsStructure();
