@@ -312,22 +312,8 @@
       <div class="panelSection" id="waveSection">
         <div class="sectionCard">
           <div class="sectionTitle">波形表示</div>
-          <button class="btn small ghost" id="btnWaveViewReset" type="button">3D波形の視点を初期位置に戻す</button>
           <div class="waveOptionList" id="waveModeSettingsBtns">
-            <button class="btn small waveOption" data-wave="3d" type="button"><span class="waveOptionName">3Dスペクトログラム</span><span class="waveOptionDescription">時間と周波数の強さを奥行きのあるワイヤーフレーム地形で表示</span></button>
             <button class="btn small waveOption" data-wave="2d" type="button"><span class="waveOptionName">2D波形</span><span class="waveOptionDescription">音の波形を平面上に表示</span></button>
-            <button class="btn small waveOption" data-wave="a1" type="button"><span class="waveOptionName">レゾナンス・リング</span><span class="waveOptionDescription">低音の強さに合わせて光る同心円と中心のスペクトルを表示</span></button>
-            <button class="btn small waveOption" data-wave="a2" type="button"><span class="waveOptionName">クロマティック・ラジアル</span><span class="waveOptionDescription">周波数帯ごとの強さを虹色の円形バーで表示</span></button>
-            <button class="btn small waveOption" data-wave="a3" type="button"><span class="waveOptionName">パーティクル・フィールド</span><span class="waveOptionDescription">左と右の音の波形を別々の画面帯に表示</span></button>
-            <button class="btn small waveOption" data-wave="a4" type="button"><span class="waveOptionName">デュアル・スペクトログラム</span><span class="waveOptionDescription">時間とともに変化する周波数を色の帯で記録</span></button>
-            <button class="btn small waveOption" data-wave="a5" type="button"><span class="waveOptionName">ネオン・ステレオウェーブ</span><span class="waveOptionDescription">円周上の光の針が周波数に合わせて伸び縮みする</span></button>
-            <button class="btn small waveOption" data-wave="a6" type="button"><span class="waveOptionName">エンバー・オービット</span><span class="waveOptionDescription">中心核の周りを複数の電子軌道が回転する</span></button>
-            <button class="btn small waveOption" data-wave="a7" type="button"><span class="waveOptionName">パースペクティブEQ</span><span class="waveOptionDescription">低音の衝撃で光の粒子と波紋が広がる</span></button>
-            <button class="btn small waveOption" data-wave="a8" type="button"><span class="waveOptionName">デュアル・オシロスコープ</span><span class="waveOptionDescription">左右の音の関係を一つの軌跡として描く</span></button>
-            <div class="field waveParticleField">
-              <label>粒子数（選択中の表示モード）: <span id="waveParticleCountText">0</span></label>
-              <input type="range" id="waveParticleCount" min="0" max="1200" step="10" value="0">
-            </div>
           </div>
         </div>
       </div>
@@ -708,7 +694,6 @@
 
         <div class="waveWrap">
           <div style="position:absolute; top:8px; right:8px; z-index:5; display:flex; gap:4px;" id="waveModeBtns">
-            <button class="btn small ghost" data-wave="3d" style="padding:2px 8px; font-size:.75rem;">3D</button>
             <button class="btn small ghost" data-wave="2d" style="padding:2px 8px; font-size:.75rem;">2D</button>
           </div>
           <canvas class="wave" id="wave"></canvas>
@@ -829,6 +814,7 @@
               <div class="sectionTitle">設定データ</div>
               <div class="settingsToolRow">
                 <button class="btn danger" id="btnResetSettings" type="button">すべての設定をリセット</button>
+                <details id="settingsHistory"><summary>設定の変更履歴</summary><div id="settingsHistoryList" aria-live="polite"></div></details>
               </div>
             </div>
           </div>
