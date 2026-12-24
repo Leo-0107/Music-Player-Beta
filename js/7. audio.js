@@ -1,4 +1,4 @@
-  const BUILD_REVISION = 26;
+  const BUILD_REVISION = 27;
   const PITCH_WORKLET_PROTOCOL_VERSION = 1;
 
   const titleObserver = new IntersectionObserver((entries) => {
@@ -44,7 +44,7 @@
     if (!ctx?.audioWorklet || typeof AudioWorkletNode !== "function") return Promise.resolve(false);
     if (!ctx._musicPlayerTruePeakWorkletPromise) {
       ctx._musicPlayerTruePeakWorkletPromise = ctx.audioWorklet
-        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.26-r26", document.baseURI).href)
+        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.27-r27", document.baseURI).href)
         .then(() => true)
         .catch(error => {
           console.warn("Music Player True Peak AudioWorklet unavailable; using compatibility path:", error);
@@ -1606,7 +1606,7 @@ let mainOutputUsesNativeDestination = false;
       const routeNode = ctx._musicPlayerPitchRoute;
       if (!sourceNode || !oldShifter || !oldGain || !routeNode) return false;
 
-      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.26-r26", document.baseURI).href;
+      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.27-r27", document.baseURI).href;
       await ctx.audioWorklet.addModule(moduleUrl);
       if (audioCtx !== ctx || !audioGraphReady) return false;
 
@@ -2610,15 +2610,26 @@ let mainOutputUsesNativeDestination = false;
       const vBand = document.createElement("div");
       vBand.className = "vBand";
       vBand.innerHTML = `
-        <div class="vVal" id="eqVal_${idx}">${gainVal > 0 ? "+" + gainVal.toFixed(1) : gainVal.toFixed(1)}dB</div>
+        <button type="button" class="vVal eqValueButton" title="数値を手入力" id="eqVal_${idx}">${gainVal > 0 ? "+" + gainVal.toFixed(1) : gainVal.toFixed(1)}dB</button>
         <div class="vTrack">
           <input type="range" class="vSlider" id="eqSlider_${idx}" min="-12" max="12" step="0.5" value="${Math.max(-12, Math.min(12, gainVal))}" aria-label="${lbl} イコライザー調整">
         </div>
-        <input type="number" class="eqNumberInput" id="eqNumber_${idx}" min="-24" max="24" step="0.1" value="${gainVal.toFixed(1)}" inputmode="decimal" aria-label="${lbl} の手動数値（−24〜+24 dB、0.1 dB刻み）">
+        <input hidden type="number" class="eqNumberInput" id="eqNumber_${idx}" min="-24" max="24" step="0.1" value="${gainVal.toFixed(1)}" inputmode="decimal" aria-label="${lbl} の手動数値（−24〜+24 dB、0.1 dB刻み）">
         <span class="eqBandFrequency">${lbl}</span>
       `;
       const slider = vBand.querySelector(".vSlider");
       const numberInput = vBand.querySelector(".eqNumberInput");
+      const valueButton = vBand.querySelector(".eqValueButton");
+      valueButton.addEventListener("click", () => {
+        valueButton.hidden = true;
+        numberInput.hidden = false;
+        numberInput.focus();
+        numberInput.select();
+      });
+      numberInput.addEventListener("blur", () => {
+        numberInput.hidden = true;
+        valueButton.hidden = false;
+      });
       const commitBandValue = (value, formatNumber = true, manualInput = false) => {
         const parsed = Number(value);
         if (!Number.isFinite(parsed)) return false;
