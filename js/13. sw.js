@@ -15,7 +15,6 @@ const APP_SHELL = [
   "./js/3. storage.js",
   "./js/4. library.js",
   "./js/6. ui.js",
-  "./js/15. wave-visualizer.js",
   "./js/13. sw.js",
   "./js/5. youtube.js",
   "./js/8. pitch-worklet.js",
