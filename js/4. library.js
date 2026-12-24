@@ -456,7 +456,12 @@
       if (progressText && message) progressText.textContent = message;
     };
     // Timer-task yields continue without depending on animation frames, which pause in hidden tabs.
-    const yieldToUI = () => new Promise(resolve => setTimeout(resolve, 0));
+    let lastYieldAt = performance.now();
+    const yieldToUI = async () => {
+      if (performance.now() - lastYieldAt < 12) return;
+      await new Promise(resolve => setTimeout(resolve, 0));
+      lastYieldAt = performance.now();
+    };
     const closeProgress = () => {
       if (!progressEl) {
         cleanupImportProgress();
@@ -726,12 +731,12 @@
     }
     if (failedSaveCount > 0) {
       const hasZipImport = incoming.some(item => !!item.zipFile);
-      if (failureReasons.size) toast("読み込み失敗の原因：" + [...failureReasons].join("、"));
-      toast(hasZipImport
+      const failureDetail = failureReasons.size ? " 原因：" + [...failureReasons].join("、") : "";
+      toast((hasZipImport
         ? `ZIP読み込み結果：追加 ${savedCount} 曲／失敗 ${failedSaveCount} 曲。失敗した曲はライブラリに保存されていません。`
         : (savedCount > 0
           ? `${savedCount}曲を追加しました。保存できなかった曲が${failedSaveCount}曲あります。`
-          : `${failedSaveCount}曲を保存できませんでした。`));
+          : `${failedSaveCount}曲を保存できませんでした。`)) + failureDetail);
     } else if (savedCount === 0) {
       toast("追加する曲が選択されていません");
     } else if (importedPlaylistTracks.size) {
