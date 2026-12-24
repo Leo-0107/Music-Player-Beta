@@ -1,4 +1,4 @@
-  const BUILD_REVISION = 28;
+  const BUILD_REVISION = 29;
   const PITCH_WORKLET_PROTOCOL_VERSION = 1;
 
   const titleObserver = new IntersectionObserver((entries) => {
@@ -44,7 +44,7 @@
     if (!ctx?.audioWorklet || typeof AudioWorkletNode !== "function") return Promise.resolve(false);
     if (!ctx._musicPlayerTruePeakWorkletPromise) {
       ctx._musicPlayerTruePeakWorkletPromise = ctx.audioWorklet
-        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.28-r28", document.baseURI).href)
+        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.29-r29", document.baseURI).href)
         .then(() => true)
         .catch(error => {
           console.warn("Music Player True Peak AudioWorklet unavailable; using compatibility path:", error);
@@ -1606,7 +1606,7 @@ let mainOutputUsesNativeDestination = false;
       const routeNode = ctx._musicPlayerPitchRoute;
       if (!sourceNode || !oldShifter || !oldGain || !routeNode) return false;
 
-      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.28-r28", document.baseURI).href;
+      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.29-r29", document.baseURI).href;
       await ctx.audioWorklet.addModule(moduleUrl);
       if (audioCtx !== ctx || !audioGraphReady) return false;
 
@@ -2814,10 +2814,11 @@ let mainOutputUsesNativeDestination = false;
       ctx.fillStyle = lightForeground ? "#202630" : "#eef2f6";
       ctx.fillRect(0, 0, size, size);
       ctx.fillStyle = lightForeground ? "#f7f9fc" : "#26313d";
-      ctx.font = `bold ${Math.round(size / 6.5)}px sans-serif`;
+      const label = `NO IMAGE #${BUILD_REVISION}`;
+      ctx.font = `bold ${Math.max(3, Math.floor(size / 12))}px sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(`NO IMAGE BR:${BUILD_REVISION}`, size / 2, size / 2);
+      ctx.fillText(label, size / 2, size / 2, size * 0.88);
     };
     drawCanvas(el.nowCoverCanvas, 160);
     drawCanvas(el.miniCoverCanvas, 32);
