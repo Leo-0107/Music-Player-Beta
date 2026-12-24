@@ -13,7 +13,7 @@ body.site-modal-open { overflow: hidden !important; }
   --warn: #f8d25c;
   --danger: #ff4d4d;
   --shadow: 0 12px 36px rgba(0,0,0,.3);
-  --bg-gradient: radial-gradient(ellipse at 8% 12%, rgba(53,217,119,.12), transparent 48%), radial-gradient(ellipse at 95% 62%, rgba(93,112,205,.13), transparent 52%), linear-gradient(160deg, #202329 0%, #121212 100%);
+  --bg-gradient: linear-gradient(160deg, #202329 0%, #121212 100%);
 }
 
 body.theme-light {
