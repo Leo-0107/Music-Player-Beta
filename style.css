@@ -3896,19 +3896,17 @@ body.settings-page-open .header {
 
 /* Each settings pane scrolls independently without chaining to the page. */
 #settingsTabContainer .settingsHome {
-  height: min(68vh, 720px);
-  height: min(68dvh, 720px);
+  height: auto;
   min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-  align-items: stretch;
-  overflow: hidden;
+  grid-template-rows: auto;
+  align-items: start;
+  overflow: visible;
 }
 #settingsTabContainer .settingsSidebar,
 #settingsTabContainer .settingsContent {
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scrollbar-width: thin;
+  overflow: visible;
+  overscroll-behavior-y: auto;
 }
 #settingsTabContainer .settingsCategoryHome { flex: 0 0 auto; overflow: visible; }
 #settingsTabContainer .settingsCategoryView { flex: 0 0 auto; }
