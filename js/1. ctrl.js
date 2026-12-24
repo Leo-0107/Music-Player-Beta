@@ -13,7 +13,6 @@
     '9. buffered-playback-engine.js?v=7.6.00-r20',
     '4. library.js?v=7.6.00-r20',
     '6. ui.js?v=7.6.00-r20',
-    '15. wave-visualizer.js?v=7.6.00-r20',
     '5. youtube.js?v=7.6.00-r20'
   ];
 
