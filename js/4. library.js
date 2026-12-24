@@ -472,7 +472,7 @@
         await ensureJSZipLoaded();
         zipLibraryAvailable = true;
       } catch {
-        toast("ZIPライブラリを読み込めなかったため、ZIPファイルをスキップします");
+        // ZIPのスキップは読み込み全体の警告にまとめる。
       }
     }
     const incoming=[];
@@ -487,14 +487,10 @@
       initialWarnings.push("保存済みメディアと今回追加するメディアの累計サイズ目安（128MB）を超えています");
     }
     if (directMediaFiles.length > MAX_MEDIA_FILES) initialWarnings.push("読み込み件数目安（500件）を超える直接メディア：" + directMediaFiles.length + "件");
-    if (initialWarnings.length) {
-      initialWarnings.push("続行するとメモリ不足でブラウザが停止したり、読み込みに時間がかかる可能性があります。");
-      if (!window.confirm("大きなファイルの読み込み警告\n\n" + initialWarnings.join("\n") + "\n\n続行して読み込みますか？")) {
-        toast("ファイルの読み込みをキャンセルしました");
-        closeProgress();
-        return;
-      }
-    }
+    // 1回の読み込み操作全体で警告を集約し、ZIPごとに確認を出さない。
+    const archiveWarningCounts = new Map();
+    let invalidZipCount = 0;
+    let zipParseFailureCount = 0;
 
     let extractedBytes = 0;
     let processedMediaFiles = 0;
@@ -540,7 +536,7 @@
           largestEntryBytes = Math.max(largestEntryBytes, declaredSize);
         }
         if (invalidDeclaredSize) {
-          toast("ZIP内のファイルサイズ情報が不正なため、このZIPをスキップしました");
+          invalidZipCount++;
           zip = null;
           continue;
         }
@@ -555,12 +551,8 @@
         }
         if (estimatedPeakBytes > IMPORT_MEMORY_BUDGET_BYTES) archiveWarnings.push("推定ピークメモリが端末予算を超えています");
         if (incoming.length + mediaEntries.length > MAX_MEDIA_FILES) archiveWarnings.push("読み込み件数目安（500件）を超える見込みです");
-        if (archiveWarnings.length) {
-          archiveWarnings.push("続行するとメモリ不足でブラウザが停止したり、読み込みに時間がかかる可能性があります。");
-          if (!window.confirm("ZIP展開サイズの警告\n\n" + archiveWarnings.join("\n") + "\n\nこのZIPの読み込みを続行しますか？")) {
-            zip = null;
-            continue;
-          }
+        for (const warning of archiveWarnings) {
+          archiveWarningCounts.set(warning, (archiveWarningCounts.get(warning) || 0) + 1);
         }
         extractedBytes += zipExpandedBytes;
         for(let entryIndex=0; entryIndex<mediaEntries.length; entryIndex++){
@@ -582,7 +574,23 @@
         }
         // JSZipのarchive/entryデータは保存段階まで保持せず、必要なZIPだけ後で再読込する。
         zip = null;
-      }catch{toast("Zipファイルの解析エラーが発生しました");}
+      }catch{zipParseFailureCount++;}
+    }
+
+    for (const [warning, count] of archiveWarningCounts) {
+      initialWarnings.push(warning + "（該当ZIP：" + count + "件）");
+    }
+    if (invalidZipCount) initialWarnings.push("サイズ情報が不正なためスキップするZIP：" + invalidZipCount + "件");
+    if (zipParseFailureCount) initialWarnings.push("解析に失敗したためスキップするZIP：" + zipParseFailureCount + "件");
+    if (zipFiles.length && !zipLibraryAvailable) initialWarnings.push("ZIPライブラリを読み込めないためZIPをスキップします");
+    if (initialWarnings.length) {
+      const message = "読み込み警告\n\n" + initialWarnings.join("\n") +
+        "\n\n続行するとメモリ不足でブラウザが停止したり、読み込みに時間がかかる可能性があります。\n\n今回の読み込みを続行しますか？";
+      if (!window.confirm(message)) {
+        toast("ファイルの読み込みをキャンセルしました");
+        closeProgress();
+        return;
+      }
     }
 
     if(!incoming.length){updateProgress(100,"追加できる音楽ファイルがありません");closeProgress();return;}
