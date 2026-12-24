@@ -3932,3 +3932,30 @@ body.settings-page-open .header {
 #settingsTabContainer .settingsCategoryView {
   max-height: none; overflow: visible;
 }
+
+/* EQ faders: compact rounded housing and accent fill, scoped to equalizer. */
+#eqBands .vBand { min-width: 0; gap: 5px; }
+#eqBands .vTrack {
+  width: min(100%, 34px); height: clamp(126px, 22vh, 180px);
+  box-sizing: border-box; padding: 6px 0;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--panel2);
+}
+#eqBands .vSlider { width: 20px; margin: 0; }
+#eqBands .vSlider::-webkit-slider-runnable-track {
+  width: 6px; border-radius: 999px;
+  background: linear-gradient(to top, var(--accent) 0%, var(--accent) var(--eq-fill, 50%), var(--panel3) var(--eq-fill, 50%), var(--panel3) 100%);
+}
+#eqBands .vSlider::-moz-range-track {
+  width: 6px; border-radius: 999px;
+  background: linear-gradient(to top, var(--accent) 0%, var(--accent) var(--eq-fill, 50%), var(--panel3) var(--eq-fill, 50%), var(--panel3) 100%);
+}
+#eqBands .vSlider::-moz-range-progress { background: transparent; width: 6px; }
+#eqBands .vSlider::-webkit-slider-thumb {
+  appearance: none; -webkit-appearance: none; width: 14px; height: 14px;
+  border: 0; border-radius: 50%; background: var(--accent);
+}
+#eqBands .vSlider::-moz-range-thumb {
+  width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--accent);
+}
+#eqBands .eqBandFrequency { margin-top: 0; }
