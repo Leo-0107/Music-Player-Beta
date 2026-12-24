@@ -880,7 +880,7 @@
     silenceSkip: loadBool(STORAGE.silenceSkip, false),
     resumePosition: loadBool(STORAGE.resumePosition, false),
     dMode: loadSpatialMode(),
-    waveMode: loadStr(STORAGE.waveMode, "2d"),
+    waveMode: "2d",
     waveParticleCount: Math.max(0, Math.min(1200, Math.round(loadNum(STORAGE.waveParticleCount, 0)))),
     clippingProtection: loadBool(STORAGE.clippingProtection, false),
     micMonitor: false,
