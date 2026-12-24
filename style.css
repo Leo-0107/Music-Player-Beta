@@ -3893,3 +3893,22 @@ body.settings-page-open .header {
   #settingsTabContainer .settingsSectionNav { padding:6px 4px; gap:4px; font-size:.8rem; }
   #settingsTabContainer .settingsSectionNav .settingsIcon { display:none; }
 }
+
+/* Each settings pane scrolls independently without chaining to the page. */
+#settingsTabContainer .settingsHome {
+  height: min(68vh, 720px);
+  height: min(68dvh, 720px);
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  overflow: hidden;
+}
+#settingsTabContainer .settingsSidebar,
+#settingsTabContainer .settingsContent {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+#settingsTabContainer .settingsCategoryHome { flex: 0 0 auto; overflow: visible; }
+#settingsTabContainer .settingsCategoryView { flex: 0 0 auto; }
