@@ -7,10 +7,10 @@
 <meta name="description" content="Music Player Betaは、音楽ファイルの再生、プレイリスト管理、イコライザー、音質調整、波形表示に対応したWeb音楽プレーヤーです。">
 <meta name="theme-color" content="#121212">
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
-<title>Music Player v7.6.18</title>
+<title>Music Player v7.6.19</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="stylesheet" href="style.css?v=7.6.00-r18">
+<link rel="stylesheet" href="style.css?v=7.6.00-r19">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -384,7 +384,7 @@
           <div class="speakerOutputControls">
             <label class="settingCheckRow settingToggleRow" for="normalizeTrackVolume">
               <span><strong>曲ごとの音量差を自動補正</strong><small>Integrated LUFS補正中は無効になります。</small></span>
-              <input type="checkbox" id="normalizeTrackVolume" checked role="switch" aria-label="曲ごとの音量差を自動補正">
+              <input type="checkbox" id="normalizeTrackVolume" role="switch" aria-label="曲ごとの音量差を自動補正">
             </label>
             <div class="field speakerOutputLevel">
               <label for="outputLevelDb">全体の出力レベル: <span id="outputLevelDbText">0.0 dB</span></label>
@@ -411,7 +411,7 @@
             </div>
             <label class="settingCheckRow settingToggleRow" for="truePeakLimiterEnabled">
               <span><strong>True Peak推定リミッター</strong><small>ピークを推定して抑えます。厳密な規格適合や絶対保証ではありません。</small></span>
-              <input type="checkbox" id="truePeakLimiterEnabled" checked role="switch" aria-label="True Peak推定リミッター">
+              <input type="checkbox" id="truePeakLimiterEnabled" role="switch" aria-label="True Peak推定リミッター">
             </label>
             <div class="field speakerOutputLevel">
               <label for="truePeakCeiling">ピーク上限: <span id="truePeakCeilingText">−1.0 dBTP</span></label>
@@ -974,13 +974,13 @@
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
   const APP_VERSION = "v7.6.00";
-  const BUILD_REVISION = 18;
+  const BUILD_REVISION = 19;
   const DIAGNOSTIC_HISTORY_LIMIT = 10;
   const DIAGNOSTIC_REPORT_MAX_CHARS = 10000;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
   const BUILD_COMMIT_ID = "ca58737525dbb1421e86e531c94419d09dfe0035";
   // Source snapshot on main used for this release; distinct from the implementation commit above.
-  const BUILD_SOURCE_BASE_COMMIT_ID = "ca58737525dbb1421e86e531c94419d09dfe0035";
+  const BUILD_SOURCE_BASE_COMMIT_ID = "3bbb73b09a419e998b3a5d7df02517d6dcc4f8a8";
   let notice = document.getElementById("mpErrorNotice");
   let codeNode = document.getElementById("mpErrorCode");
   let summaryNode = document.getElementById("mpErrorSummary");
@@ -1610,7 +1610,7 @@
 })();;
 </script>
 
-<script defer src="js/1. ctrl.js?v=7.6.00-r18"></script>
+<script defer src="js/1. ctrl.js?v=7.6.00-r19"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {

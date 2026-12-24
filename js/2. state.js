@@ -847,7 +847,7 @@
     return r === null ? f : r;
   }
   function loadSpatialMode(){
-    const savedMode = loadStr(STORAGE.dMode, "3D");
+    const savedMode = loadStr(STORAGE.dMode, "2D");
     return savedMode === "BINAURAL" ? "3D" : savedMode;
   }
 
@@ -876,23 +876,23 @@
     pitchSemitones: loadNum(STORAGE.pitch, 0),
     playlists: loadPlaylists(STORAGE.playlists),
     playlistOrder: loadStringArray(STORAGE.playlistOrder),
-    crossfade: loadBool(STORAGE.crossfade, true),
-    silenceSkip: loadBool(STORAGE.silenceSkip, true),
+    crossfade: loadBool(STORAGE.crossfade, false),
+    silenceSkip: loadBool(STORAGE.silenceSkip, false),
     resumePosition: loadBool(STORAGE.resumePosition, false),
     dMode: loadSpatialMode(),
     waveMode: loadStr(STORAGE.waveMode, "2d"),
     waveParticleCount: Math.max(0, Math.min(1200, Math.round(loadNum(STORAGE.waveParticleCount, 0)))),
-    clippingProtection: loadBool(STORAGE.clippingProtection, true),
+    clippingProtection: loadBool(STORAGE.clippingProtection, false),
     micMonitor: false,
     micMonitorVolume: currentMicMonitorVolumeTarget,
     micFeedbackProtection: true,
     micFeedbackStrength: Math.max(0, Math.min(1, loadNum(STORAGE.micFeedbackStrength, 1))),
-    normalizeTrackVolume: loadBool(STORAGE.normalizeTrackVolume, true),
+    normalizeTrackVolume: loadBool(STORAGE.normalizeTrackVolume, false),
     outputLevelDb: Math.max(-12, Math.min(0, loadNum(STORAGE.outputLevelDb, 0))),
     loudnessCompression: Math.max(0, Math.min(100, Math.round(loadNum(STORAGE.loudnessCompression, 0)))),
     integratedLufsEnabled: loadBool(STORAGE.integratedLufsEnabled, false),
     integratedLufsTarget: Math.max(-24, Math.min(-8, loadNum(STORAGE.integratedLufsTarget, -16))),
-    truePeakLimiterEnabled: loadBool(STORAGE.truePeakLimiterEnabled, true),
+    truePeakLimiterEnabled: loadBool(STORAGE.truePeakLimiterEnabled, false),
     truePeakCeiling: Math.max(-6, Math.min(-0.1, loadNum(STORAGE.truePeakCeiling, -1))),
     speakerPairSwap: loadBool(STORAGE.speakerPairSwap, false),
     visualizerSettings: loadVisualizerSettings(STORAGE.visualizerSettings, { lowPerformanceMode:false, showFps:false, showLoad:false }),
