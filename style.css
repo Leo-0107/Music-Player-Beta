@@ -3869,3 +3869,7 @@ body.settings-page-open .header {
 #settingsTabContainer .settingsHome { grid-template-columns: minmax(0, 1fr); }
 #settingsTabContainer .settingsSidebar { min-height: 0; border: 0; }
 #settingsTabContainer .settingsContent { padding-top: 0; }
+
+/* Equalizer value labels follow Music Player Light; tap to enter a value. */
+.vVal.eqValueButton { background:transparent; border:0; padding:0; color:var(--accent); font-size:.75rem; font-weight:700; cursor:pointer; }
+.eqValueButton[hidden], .eqNumberInput[hidden] { display:none !important; }
