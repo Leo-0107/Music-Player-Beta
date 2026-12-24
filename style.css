@@ -3912,3 +3912,8 @@ body.settings-page-open .header {
 }
 #settingsTabContainer .settingsCategoryHome { flex: 0 0 auto; overflow: visible; }
 #settingsTabContainer .settingsCategoryView { flex: 0 0 auto; }
+
+/* Settings reset occupies the full row; history is below it. */
+#dataManagementSection #btnResetSettings,
+#dataManagementSection #settingsHistory { grid-column: 1 / -1; min-width: 0; }
+#dataManagementSection #btnResetSettings { width: 100%; }
