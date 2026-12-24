@@ -1331,28 +1331,54 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   function applySettingsSearch(rawQuery) {
     updateSettingsSearchClearButton();
-    if (!settingsCategoryHome || !settingsCategoryView) return;
+    const box = document.getElementById("settingsSearchSuggestions");
+    if (!box || !settingsCategoryHome) return;
     const query = String(rawQuery || "").trim().toLocaleLowerCase("ja");
-    restoreSettingsDetail();
-    let resultCount = 0;
-    settingsCategoryHome.querySelectorAll(".settingsNavGroup").forEach(group => {
-      let groupResultCount = 0;
-      group.querySelectorAll(".settingsSectionNav").forEach(card => {
-        const matches = !query || card.dataset.search.includes(query);
-        card.hidden = !matches;
-        if (matches) groupResultCount += 1;
-      });
-      group.hidden = groupResultCount === 0;
-      resultCount += groupResultCount;
-    });
-    settingsCategoryView.hidden = false;
-    if (settingsCategoryTitle) {
-      settingsCategoryTitle.textContent = query
-        ? (resultCount ? "検索結果を左側から選択してください" : "一致する設定項目がありません")
-        : "左側から設定項目を選択してください";
-      settingsCategoryTitle.hidden = false;
+    box.replaceChildren();
+    box.hidden = !query;
+    if (!query) return;
+    const matches = [...settingsCategoryHome.querySelectorAll(".settingsSectionNav")]
+      .filter(card => card.dataset.search.includes(query));
+    if (!matches.length) {
+      const empty = document.createElement("div");
+      empty.className = "settingsSuggestionEmpty";
+      empty.textContent = "一致する設定項目がありません";
+      box.appendChild(empty);
     }
-    if (btnSettingsCategoryBack) btnSettingsCategoryBack.hidden = true;
+    matches.forEach(card => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "settingsSuggestion";
+      item.textContent = card.querySelector("strong")?.textContent || "";
+      item.addEventListener("click", () => {
+        box.hidden = true;
+        if (el.settingsSearch) el.settingsSearch.value = "";
+        updateSettingsSearchClearButton();
+        card.click();
+      });
+      box.appendChild(item);
+    });
+  }
+  if (el.settingsSearch) {
+    const hideSuggestions = () => {
+      const box = document.getElementById("settingsSearchSuggestions");
+      if (box) box.hidden = true;
+    };
+    el.settingsSearch.addEventListener("focus", () => applySettingsSearch(el.settingsSearch.value));
+    el.settingsSearch.addEventListener("keydown", event => {
+      if (event.key === "Escape") hideSuggestions();
+      if (event.key === "Enter") {
+        const first = document.querySelector("#settingsSearchSuggestions:not([hidden]) button");
+        if (first) { event.preventDefault(); first.click(); }
+      }
+      if (event.key === "ArrowDown") {
+        const first = document.querySelector("#settingsSearchSuggestions:not([hidden]) button");
+        if (first) { event.preventDefault(); first.focus(); }
+      }
+    });
+    document.addEventListener("pointerdown", event => {
+      if (!event.target.closest(".settingsSearchControl")) hideSuggestions();
+    });
   }
 
   const menuCategoryHome = document.getElementById("menuCategoryHome");
