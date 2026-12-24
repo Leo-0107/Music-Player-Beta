@@ -1196,6 +1196,8 @@
 
   function playSong(song, pushHistory = true, options = {}){
     if(!song) return;
+    // 曲選択時も音声グラフやメタデータの処理より先に操作を表示する。
+    updatePlayPauseUI(true);
     if (!options.preservePlaylistContext) clearPlaylistContext();
     ensureGraph();
     const requestId = ++trackStartGeneration;
@@ -1448,8 +1450,9 @@
     if(audio.paused) {
       // クリック直後に再生意図をUIへ反映し、音声準備・追加出力の待ちで
       // ボタン表示が遅れないようにする。実再生失敗時は実状態へ戻す。
-      setPlaybackIntent(true);
+      // 操作直後に表示を切り替え、音声準備はその後に行う。
       updatePlayPauseUI(true);
+      setPlaybackIntent(true);
       try {
         ensureGraph();
         await resumeAudioCtx();
