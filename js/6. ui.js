@@ -967,7 +967,7 @@
   // --- 描画ループ & 連続無音判定 ---
     function updateWaveVisualizerAnalysis(isPlaying, now, lowPerformance) {
     const analysis = drawWave._visualizerAnalysis || (drawWave._visualizerAnalysis = { lastUpdate: -Infinity });
-    const interval = lowPerformance ? 50 : 33;
+    const interval = lowPerformance ? 100 : 66;
     if (now - analysis.lastUpdate < interval) return analysis;
     analysis.lastUpdate = now;
     if (analyser && waveTimeData) {
@@ -1130,7 +1130,8 @@ function updateSpatialAudioFromClock(isPlaying) {
         analyserData.fill(0);
       }
 
-      const smoothing = isPlaying ? 0.24 : 0.16;
+      // フレームレートによらず、約120msで滑らかに追従する。
+      const smoothing = 1 - Math.exp(-renderedFrameDeltaMs / (isPlaying ? 120 : 180));
       for (let i = 0; i < dataLen; i++) {
         const target = (analyserData[i] || 0) / 255;
         waveSmoothData[i] += (target - waveSmoothData[i]) * smoothing;
