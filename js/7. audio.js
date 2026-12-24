@@ -1,4 +1,4 @@
-  const BUILD_REVISION = 22;
+  const BUILD_REVISION = 23;
   const PITCH_WORKLET_PROTOCOL_VERSION = 1;
 
   const titleObserver = new IntersectionObserver((entries) => {
