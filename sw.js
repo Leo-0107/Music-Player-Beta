@@ -1,2 +1,2 @@
-// Service Worker loader v7.6.00-r21
-importScripts("./js/13. sw.js?v=7.6.00-r21");
+// Service Worker loader v7.6.00-r22
+importScripts("./js/13. sw.js?v=7.6.00-r22");
