@@ -137,7 +137,7 @@ body.theme-light select option {
 .app {
   width: min(1180px, 100%);
   margin: 0 auto;
-  padding: 12px 14px 160px;
+  padding: 12px max(6px, env(safe-area-inset-left)) 160px max(6px, env(safe-area-inset-right));
 }
 
 .shell {
