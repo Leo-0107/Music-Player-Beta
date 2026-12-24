@@ -1,4 +1,4 @@
-  const BUILD_REVISION = 8;
+  const BUILD_REVISION = 9;
   const PITCH_WORKLET_PROTOCOL_VERSION = 1;
 
   const titleObserver = new IntersectionObserver((entries) => {
@@ -44,7 +44,7 @@
     if (!ctx?.audioWorklet || typeof AudioWorkletNode !== "function") return Promise.resolve(false);
     if (!ctx._musicPlayerTruePeakWorkletPromise) {
       ctx._musicPlayerTruePeakWorkletPromise = ctx.audioWorklet
-        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.00-r8", document.baseURI).href)
+        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.00-r9", document.baseURI).href)
         .then(() => true)
         .catch(error => {
           console.warn("Music Player True Peak AudioWorklet unavailable; using compatibility path:", error);
@@ -317,6 +317,7 @@
         recoverBackgroundPlayback().catch(() => {});
       }
     } else if (document.visibilityState === "visible") {
+      if (playbackIntent && !audio.paused) void requestWakeLock();
       const deferredOutputChange = pendingOutputDeviceRefresh;
       pendingOutputDeviceRefresh = false;
       const outputRefresh = window.__musicPlayerRefreshOutputRoutingAfterForeground?.(deferredOutputChange);
@@ -787,18 +788,31 @@
     toast._t = setTimeout(() => el.toast.classList.remove("show"), 1400);
   }
 
+  let wakeLockRequest = null;
   async function requestWakeLock() {
-    try {
-      if ('wakeLock' in navigator && !wakeLock) {
-        wakeLock = await navigator.wakeLock.request('screen');
-      }
-    } catch (err) {}
+    if (!("wakeLock" in navigator) || document.visibilityState !== "visible" ||
+        !playbackIntent || (wakeLock && !wakeLock.released)) return;
+    if (wakeLockRequest) return wakeLockRequest;
+    wakeLockRequest = (async () => {
+      try {
+        const sentinel = await navigator.wakeLock.request("screen");
+        if (!playbackIntent || document.visibilityState !== "visible") {
+          await sentinel.release();
+          return;
+        }
+        wakeLock = sentinel;
+        sentinel.addEventListener("release", () => {
+          if (wakeLock === sentinel) wakeLock = null;
+        }, { once: true });
+      } catch (err) {}
+    })();
+    try { await wakeLockRequest; } finally { wakeLockRequest = null; }
   }
 
   function releaseWakeLock() {
-    if (wakeLock) {
-      wakeLock.release().then(() => { wakeLock = null; }).catch(() => {});
-    }
+    const sentinel = wakeLock;
+    wakeLock = null;
+    if (sentinel) sentinel.release().catch(() => {});
   }
 
   function updateMediaSessionPosition() {
@@ -822,8 +836,22 @@
       try { navigator.mediaSession.setActionHandler(action, handler); } catch (e) {}
     };
 
-    bindAction('play', () => playPause());
-    bindAction('pause', () => playPause());
+    bindAction('play', () => {
+      if (!playbackIntent) return playPause();
+      if (audio.paused && state.currentSong?.mediaType !== "youtube" &&
+          !String(state.currentSong?.name || "").startsWith("yt:")) {
+        recoverBackgroundPlayback().catch(() => {});
+      }
+    });
+    bindAction('pause', () => {
+      if (!playbackIntent) return;
+      if (state.currentSong?.mediaType === "youtube" ||
+          String(state.currentSong?.name || "").startsWith("yt:")) return playPause();
+      setPlaybackIntent(false);
+      audio.pause();
+      releaseWakeLock();
+      updatePlayPauseUI(false);
+    });
     bindAction('previoustrack', () => { prevTrack(); });
     bindAction('nexttrack', () => { nextTrack(); });
     bindAction('stop', () => {
@@ -1552,7 +1580,7 @@ let mainOutputUsesNativeDestination = false;
       const routeNode = ctx._musicPlayerPitchRoute;
       if (!sourceNode || !oldShifter || !oldGain || !routeNode) return false;
 
-      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.00-r8", document.baseURI).href;
+      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.00-r9", document.baseURI).href;
       await ctx.audioWorklet.addModule(moduleUrl);
       if (audioCtx !== ctx || !audioGraphReady) return false;
 

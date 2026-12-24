@@ -436,7 +436,7 @@
       if (audioCtx.audioWorklet && typeof AudioWorkletNode === "function") {
         try {
           if (!audioCtx._musicPlayerSpeakerDelayWorkletLoaded) {
-            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.6.00-r8", document.baseURI).href);
+            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.6.00-r9", document.baseURI).href);
             audioCtx._musicPlayerSpeakerDelayWorkletLoaded = true;
           }
           captureNode = new AudioWorkletNode(audioCtx, "speaker-delay-capture", {
@@ -2219,6 +2219,8 @@
 
   function pausePlaybackForOutputDeviceChange() {
     muteAppOutputDuringDeviceTransition();
+    // Stop every additional sink synchronously, before asynchronous route enumeration.
+    stopAllAdditionalOutputRuntimes();
     try { window.__musicPlayerPauseYoutubeForOutputDeviceChange?.(); } catch (error) {}
     try { setPlaybackIntent(false); } catch (error) {}
     try { audio.pause(); } catch (error) {}
