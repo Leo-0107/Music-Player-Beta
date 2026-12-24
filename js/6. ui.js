@@ -1510,6 +1510,23 @@ function updateSpatialAudioFromClock(isPlaying) {
       `;
       settingsCard.addEventListener("click", openSettingsFromMenu);
       menuCategoryHome.appendChild(settingsCard);
+
+      // データ管理の既存処理をメニューから直接呼び出す。
+      [
+        ["btnAddMusic", "📥", "音楽ファイルの読み込み"],
+        ["btnResetFiles", "🗑️", "全ファイルの削除"]
+      ].forEach(([targetId, icon, title]) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "menuQuickCategoryCard";
+        card.innerHTML = `
+          <span class="settingsIcon">${icon}</span>
+          <span class="settingsCardText"><strong>${title}</strong></span>
+          <span class="settingsArrow">›</span>
+        `;
+        card.addEventListener("click", () => document.getElementById(targetId)?.click());
+        menuCategoryHome.appendChild(card);
+      });
     }
   }
 
