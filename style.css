@@ -2039,9 +2039,9 @@ body.theme-light #waveModeBtns .btn.active {
   gap: 0;
   width: 100%;
   min-height: 0;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--panel);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .settingsPageHeader {
   display: flex;
@@ -2059,7 +2059,7 @@ body.theme-light #waveModeBtns .btn.active {
   min-width: 0;
   min-height: 100%;
   padding: 14px;
-  border-right: 1px solid var(--line);
+  border-right: 0;
 }
 .settingsContent {
   display: flex;
@@ -3826,3 +3826,14 @@ body.settings-page-open .header {
 .bottomNav .navTab[data-target="youtube"] { order: 1; }
 .bottomNav .navTab[data-target="home"] { order: 2; }
 .bottomNav .navTab[data-target="playlist"] { order: 3; }
+
+/* Settings navigation is part of the page, not a separate panel. */
+#settingsTabContainer .settingsTitleRow #btnCloseSettingsPage {
+  width: fit-content; padding: 4px 2px; border: 0; border-radius: 0;
+  background: transparent; color: var(--text); font: inherit; font-weight: 700;
+  text-align: left; cursor: pointer;
+}
+#settingsTabContainer .settingsTitleRow #btnCloseSettingsPage:hover,
+#settingsTabContainer .settingsTitleRow #btnCloseSettingsPage:active {
+  background: transparent; filter: none;
+}
