@@ -472,6 +472,14 @@
                 await resumeAudioCtx();
                 return mediaElement.play();
               }
+              // 全曲PCMが未準備ならデコードを待たず、安全確認付きの通常再生へ。
+              if (!bufferedPlaybackEngine.buffer) {
+                const switched = await switchBufferedPlaybackToMediaElement(
+                  new Error("PCM事前準備を待たずに再生を開始します"), false
+                );
+                if (!switched) throw new Error("通常再生への切り替えに失敗しました");
+                return audio.play();
+              }
               try {
                 return await bufferedPlaybackEngine.play();
               } catch (error) {
@@ -517,6 +525,16 @@
         if (isLocalAudio) {
           bufferedPlaybackMode = true;
           bufferedPlaybackEngine.setSource(nextUrl);
+          // 十分なメモリがある端末のみ、待機中に任意で先行準備する。
+          // 再生要求が先に来た場合は通常経路を使い、古い準備は無効化される。
+          if (Number(navigator.deviceMemory) >= 4 && typeof requestIdleCallback === "function") {
+            requestIdleCallback(() => {
+              if (document.visibilityState !== "visible" || !bufferedPlaybackMode ||
+                  bufferedPlaybackEngine.sourceUrl !== nextUrl ||
+                  bufferedPlaybackEngine.playRequested) return;
+              bufferedPlaybackEngine.prepare().catch(() => {});
+            });
+          }
           try {
             target.removeAttribute("src");
             target.load();
