@@ -1,4 +1,4 @@
-  const BUILD_REVISION = 33;
+  const BUILD_REVISION = 34;
   const PITCH_WORKLET_PROTOCOL_VERSION = 1;
 
   const titleObserver = new IntersectionObserver((entries) => {
@@ -44,7 +44,7 @@
     if (!ctx?.audioWorklet || typeof AudioWorkletNode !== "function") return Promise.resolve(false);
     if (!ctx._musicPlayerTruePeakWorkletPromise) {
       ctx._musicPlayerTruePeakWorkletPromise = ctx.audioWorklet
-        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.33-r33", document.baseURI).href)
+        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.34-r34", document.baseURI).href)
         .then(() => true)
         .catch(error => {
           console.warn("Music Player True Peak AudioWorklet unavailable; using compatibility path:", error);
@@ -1606,7 +1606,7 @@ let mainOutputUsesNativeDestination = false;
       const routeNode = ctx._musicPlayerPitchRoute;
       if (!sourceNode || !oldShifter || !oldGain || !routeNode) return false;
 
-      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.33-r33", document.baseURI).href;
+      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.34-r34", document.baseURI).href;
       await ctx.audioWorklet.addModule(moduleUrl);
       if (audioCtx !== ctx || !audioGraphReady) return false;
 
@@ -2659,6 +2659,7 @@ let mainOutputUsesNativeDestination = false;
         const parsed = numberInput.value.trim() === "" ? state.eqState.gains[idx] : Number(numberInput.value);
         commitBandValue(Number.isFinite(parsed) ? parsed : 0, true, true);
       });
+      slider.style.setProperty('--eq-fill', ((Number(slider.value) + 12) / 24 * 100) + '%');
       el.eqBands.appendChild(vBand);
     });
   }
@@ -2676,7 +2677,7 @@ let mainOutputUsesNativeDestination = false;
       const slider = document.getElementById(`eqSlider_${idx}`);
       const numberInput = document.getElementById(`eqNumber_${idx}`);
       const valDisp = document.getElementById(`eqVal_${idx}`);
-      if(slider) slider.value = Math.max(-12, Math.min(12, g));
+      if(slider) { slider.value = Math.max(-12, Math.min(12, g)); slider.style.setProperty('--eq-fill', ((Number(slider.value) + 12) / 24 * 100) + '%'); }
       if(numberInput && document.activeElement !== numberInput) numberInput.value = Number(g).toFixed(1);
       if(valDisp) valDisp.textContent = (g > 0 ? "+" + g.toFixed(1) : g.toFixed(1)) + "dB";
     });
