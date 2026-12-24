@@ -135,7 +135,11 @@
     });
     let changed = false;
     // Timer-task yields continue without depending on animation frames, which pause in hidden tabs.
-    const yieldToUI = () => new Promise(resolve => setTimeout(resolve, 0));
+    let lastImportYield = performance.now();
+    const yieldToUI = () => {
+      if (performance.now() - lastImportYield < 12) return;
+      return new Promise(resolve => setTimeout(() => { lastImportYield = performance.now(); resolve(); }, 0));
+    };
 
     for (let i = 0; i < pending.length; i += 2) {
       await Promise.all(pending.slice(i, i + 2).map(async track => {
@@ -438,10 +442,14 @@
       activeFileImportCleanup = null;
     };
     activeFileImportCleanup = cleanupImportProgress;
+    let lastProgressUpdate = -Infinity;
     const updateProgress = (percent, message) => {
+      const now = performance.now();
+      if (percent < 100 && now - lastProgressUpdate < 50) return;
+      lastProgressUpdate = now;
       const safe = Math.max(displayedProgress, Math.min(100, Math.round(percent)));
       displayedProgress = safe;
-      syncProgressPosition();
+      if (progressEl?.hidden) syncProgressPosition();
       if (progressEl) progressEl.hidden = false;
       if (progressFill) progressFill.style.width = safe + "%";
       if (progressPercent) progressPercent.textContent = safe + "%";
@@ -609,6 +617,7 @@
     const importedPlaylistTracks = new Map();
     let savedCount = 0;
     let failedSaveCount = 0;
+    const failureReasons = new Set();
     let activeZipFile = null;
     let activeZip = null;
     for(let index=0;index<incoming.length;index++){
@@ -641,7 +650,7 @@
           delete activeZip.files[item.entryName];
         } catch (zipError) {
           failedSaveCount++;
-          toast("ZIP内ファイルの展開に失敗したため、その曲をスキップしました");
+          failureReasons.add("ZIP内ファイルの展開失敗");
           blob = null;
           f = null;
           updateProgress(70 + ((index + 1) / incoming.length) * 28, "ZIP内ファイルを展開しています...");
@@ -653,13 +662,23 @@
         failedSaveCount++;
         continue;
       }
+      let saved = false;
+      try {
       const mediaInfo=getMediaInfo(f);
-      const meta=mediaInfo.mediaType==="video"?{title:f.name.replace(/\.[^/.]+$/,""),artist:"不明なアーティスト",coverBlob:null}:await parseID3(f);
+      const [meta, duration] = await Promise.all([
+        mediaInfo.mediaType==="video"?{title:f.name.replace(/\.[^/.]+$/,""),artist:"不明なアーティスト",coverBlob:null}:parseID3(f),
+        readAudioDuration(f)
+      ]);
       const isOggAudio = /\.(ogg|oga|opus)$/i.test(String(f.name || "")) ||
         String(mediaInfo.mimeType || f.type || "").toLowerCase().includes("ogg") ||
         String(mediaInfo.mimeType || f.type || "").toLowerCase().includes("opus");
-      const saved = await saveTrackToDB({name:saveName,title:meta.title,artist:meta.artist,blob:f,coverBlob:meta.coverBlob,oggMetadataChecked:isOggAudio,duration:await readAudioDuration(f),mediaType:mediaInfo.mediaType,mimeType:mediaInfo.mimeType});
+      saved = await saveTrackToDB({name:saveName,title:meta.title,artist:meta.artist,blob:f,coverBlob:meta.coverBlob,oggMetadataChecked:isOggAudio,duration,mediaType:mediaInfo.mediaType,mimeType:mediaInfo.mimeType});
+      } catch (error) {
+        failureReasons.add("メタデータ取得または保存時の例外");
+        console.warn("Import failed for a file", error);
+      }
       if (!saved) {
+        failureReasons.add("曲の保存失敗");
         failedSaveCount++;
         blob = null;
         f = null;
@@ -707,6 +726,7 @@
     }
     if (failedSaveCount > 0) {
       const hasZipImport = incoming.some(item => !!item.zipFile);
+      if (failureReasons.size) toast("読み込み失敗の原因：" + [...failureReasons].join("、"));
       toast(hasZipImport
         ? `ZIP読み込み結果：追加 ${savedCount} 曲／失敗 ${failedSaveCount} 曲。失敗した曲はライブラリに保存されていません。`
         : (savedCount > 0
