@@ -3837,3 +3837,35 @@ body.settings-page-open .header {
 #settingsTabContainer .settingsTitleRow #btnCloseSettingsPage:active {
   background: transparent; filter: none;
 }
+
+/* Settings search header and inline suggestions */
+#settingsTabContainer .settingsSearchHeader {
+  display: flex; flex-direction: column; align-items: stretch;
+  gap: 10px; margin: 0 0 18px;
+}
+#settingsTabContainer .settingsSearchHeader .settingsSearchControl {
+  position: relative; width: 100%; max-width: 720px;
+  margin: 0 auto; flex: none;
+}
+#settingsTabContainer #settingsSearch {
+  width: 100%; box-sizing: border-box; min-height: 44px;
+  padding: 10px 40px 10px 16px; border-radius: 24px;
+}
+.settingsSearchSuggestions {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30;
+  max-height: min(42vh, 320px); overflow-y: auto;
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: 16px; box-shadow: 0 6px 18px #0003;
+  padding: 6px;
+}
+.settingsSearchSuggestions[hidden] { display: none !important; }
+.settingsSuggestion {
+  display: block; width: 100%; text-align: left; border: 0;
+  border-radius: 8px; padding: 10px 14px; background: transparent;
+  color: var(--text); font: inherit; cursor: pointer;
+}
+.settingsSuggestion:hover, .settingsSuggestion:focus-visible { background: var(--panel2); }
+.settingsSuggestionEmpty { padding: 10px 14px; color: var(--muted); }
+#settingsTabContainer .settingsHome { grid-template-columns: minmax(0, 1fr); }
+#settingsTabContainer .settingsSidebar { min-height: 0; border: 0; }
+#settingsTabContainer .settingsContent { padding-top: 0; }
