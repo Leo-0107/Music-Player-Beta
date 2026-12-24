@@ -1514,8 +1514,8 @@ function updateSpatialAudioFromClock(isPlaying) {
 
       // データ管理の既存処理をメニューから直接呼び出す。
       [
-        ["btnAddMusic", "📥", "音楽ファイルの読み込み"],
-        ["btnResetFiles", "🗑️", "全ファイルの削除"]
+        ["btnAddMusic", "📥", "音楽 / ZIP / フォルダを追加"],
+        ["btnResetFiles", "🗑️", "全ファイルリセット"]
       ].forEach(([targetId, icon, title]) => {
         const card = document.createElement("button");
         card.type = "button";
