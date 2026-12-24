@@ -688,12 +688,6 @@
     });
   }
 
-  let waveViewYaw = 0;
-  let waveViewPitch = 0;
-  let waveViewDragging = false;
-  let waveViewPointerId = null;
-  let waveViewLastX = 0;
-  let waveViewLastY = 0;
   let visualizerFrameTime = 16.67;
   let visualizerLastRenderedAt = 0;
   let visualizerDisplayUpdateAt = 0;
@@ -852,36 +846,6 @@
     };
   };
 
-  // 3D波形は「時間 × 周波数」の1枚の面として扱い、カメラだけが面の中心を回る。
-  // 高さ（俯角）は固定し、手動操作では水平方向の周回だけを変更する。
-  function applyWaveView(point, width, height) {
-    const cx = width * 0.5;
-    const cy = height * 0.56;
-    const x = point.x - cx;
-    const z = point.depth || 0;
-    const y = point.y;
-    const yaw = waveViewYaw;
-    const cameraElevation = 0.62;
-    const cosY = Math.cos(yaw);
-    const sinY = Math.sin(yaw);
-    const horizontal = x * cosY + z * sinY;
-    const depth = -x * sinY + z * cosY;
-    const cosE = Math.cos(cameraElevation);
-    const sinE = Math.sin(cameraElevation);
-    const fitScale = Number.isFinite(point.fitScale) ? point.fitScale : 1;
-    return {
-      x: cx + horizontal * fitScale,
-      y: cy + (-y * cosE + depth * sinE) * fitScale,
-      age: point.age
-    };
-  }
-
-  function resetWaveView() {
-    waveViewYaw = 0;
-    waveViewPitch = 0;
-    requestWaveStaticFrame();
-  }
-
   function updateVisualizerDetailUI() {
     const cfg = state.visualizerSettings || {};
     if (el.visualizerLowPerformance) el.visualizerLowPerformance.checked = !!cfg.lowPerformanceMode;
@@ -910,62 +874,7 @@
   });
   updateVisualizerDetailUI();
 
-  function setupWaveViewGesture() {
-    if (!el.wave || el.wave._viewGestureBound) return;
-    el.wave._viewGestureBound = true;
-    el.wave.style.touchAction = "none";
-    el.wave.addEventListener("pointerdown", e => {
-      if (state.waveMode !== "3d") return;
-      waveViewDragging = true;
-      waveViewPointerId = e.pointerId;
-      waveViewLastX = e.clientX;
-      waveViewLastY = e.clientY;
-      try { el.wave.setPointerCapture(e.pointerId); } catch {}
-    });
-    el.wave.addEventListener("pointermove", e => {
-      if (!waveViewDragging || e.pointerId !== waveViewPointerId) return;
-      e.preventDefault();
-      waveViewYaw += (e.clientX - waveViewLastX) * 0.004;
-      waveViewPitch = 0;
-      waveViewLastX = e.clientX;
-      waveViewLastY = e.clientY;
-      requestWaveStaticFrame();
-    });
-    const end = e => {
-      if (e.pointerId !== waveViewPointerId) return;
-      waveViewDragging = false;
-      try { el.wave.releasePointerCapture(e.pointerId); } catch {}
-    };
-    el.wave.addEventListener("pointerup", end);
-    el.wave.addEventListener("pointercancel", end);
-  }
-
-  setupWaveViewGesture();
-  const waveResetBtn = document.getElementById("btnWaveViewReset");
-  if (waveResetBtn) waveResetBtn.addEventListener("click", resetWaveView);
-
-
-
-  function updateWaveParticleCount(value) {
-    const n = Math.max(0, Math.min(1200, Math.round(Number(value) || 0)));
-    state.waveParticleCount = n;
-    if (!state.visualizerModeSettings) state.visualizerModeSettings = {};
-    if (!state.visualizerModeSettings[state.waveMode]) state.visualizerModeSettings[state.waveMode] = {};
-    state.visualizerModeSettings[state.waveMode].particleCount = n;
-    if (el.waveParticleCount) el.waveParticleCount.value = n;
-    if (el.waveParticleCountText) el.waveParticleCountText.textContent = String(n);
-    saveState();
-    requestWaveStaticFrame();
-  }
-
-  if (el.waveParticleCount) {
-    el.waveParticleCount.value = state.waveParticleCount;
-    el.waveParticleCount.addEventListener("input", e => updateWaveParticleCount(e.target.value));
-  }
-  if (el.waveParticleCountText) el.waveParticleCountText.textContent = String(state.waveParticleCount);
-
-  // --- 描画ループ & 連続無音判定 ---
-    function updateWaveVisualizerAnalysis(isPlaying, now, lowPerformance) {
+  function updateWaveVisualizerAnalysis(isPlaying, now, lowPerformance) {
     const analysis = drawWave._visualizerAnalysis || (drawWave._visualizerAnalysis = { lastUpdate: -Infinity });
     const interval = lowPerformance ? 100 : 66;
     if (now - analysis.lastUpdate < interval) return analysis;
