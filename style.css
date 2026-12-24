@@ -3811,3 +3811,13 @@ body.theme-light .navTab:not(:last-child) {
 body.settings-page-open .header {
   display: none !important;
 }
+
+/* ホームと背景を一体化。操作部品やメニューの区切りは維持する。 */
+.app > .shell {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
