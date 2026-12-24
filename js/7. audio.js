@@ -402,6 +402,46 @@
     window.addEventListener("orientationchange", refitNowTitle, { passive: true });
   }
 
+
+  // 設定のみを端末内に記録。曲・プレイリスト・出力端末情報は含めない。
+  const settingsHistoryKey = "mp_settings_change_history_v1";
+  const settingsHistoryLabels = {"volume":"音量","pitch":"ピッチ","shuffle":"シャッフル","repeat":"リピート","favOnly":"お気に入りのみ","themeMode":"テーマ","accentColor":"アクセント色","crossfade":"クロスフェード","silenceSkip":"無音スキップ","resumePosition":"再生位置の記憶","dMode":"空間音響","clippingProtection":"クリッピング保護","channelLeft":"左音量","channelRight":"右音量","micMonitorVolume":"マイク音量","micFeedbackStrength":"ハウリング抑制","normalizeTrackVolume":"曲音量の正規化","outputLevelDb":"出力レベル","loudnessCompression":"ラウドネス圧縮","integratedLufsEnabled":"音圧調整","integratedLufsTarget":"目標音圧","truePeakLimiterEnabled":"ピーク制限","truePeakCeiling":"ピーク上限","eqState":"イコライザー","visualizerSettings":"波形表示設定"};
+  const readSettingsSnapshot = () => Object.fromEntries(Object.keys(settingsHistoryLabels).map(k => [k, localStorage.getItem(STORAGE[k])]));
+  let settingsSnapshot = readSettingsSnapshot();
+  function appendSettingsHistory(changes) {
+    try {
+      let entries = JSON.parse(localStorage.getItem(settingsHistoryKey) || "[]");
+      if (!Array.isArray(entries)) entries = [];
+      entries.unshift({time: Date.now(), changes});
+      localStorage.setItem(settingsHistoryKey, JSON.stringify(entries.slice(0, 100)));
+    } catch {}
+  }
+  function trackSettingsHistory() {
+    const next = readSettingsSnapshot(), changes = [];
+    for (const k of Object.keys(settingsHistoryLabels)) {
+      if (settingsSnapshot[k] !== next[k]) changes.push({name:settingsHistoryLabels[k], before:settingsSnapshot[k], after:next[k]});
+    }
+    settingsSnapshot = next;
+    if (changes.length) appendSettingsHistory(changes);
+  }
+  const historyPanel = document.getElementById("settingsHistory");
+  if (historyPanel) historyPanel.addEventListener("toggle", () => {
+    if (!historyPanel.open) return;
+    const list = document.getElementById("settingsHistoryList");
+    if (!list) return;
+    list.replaceChildren();
+    let entries = [];
+    try { entries = JSON.parse(localStorage.getItem(settingsHistoryKey) || "[]"); } catch {}
+    if (!Array.isArray(entries) || !entries.length) { list.textContent = "変更履歴はまだありません。"; return; }
+    for (const entry of entries) {
+      const item = document.createElement("p");
+      const format = v => v == null ? "初期値" : String(v).slice(0, 180);
+      item.textContent = new Date(entry.time).toLocaleString("ja-JP") + "  " + entry.changes.map(c =>
+        c.name + (c.before === undefined ? "" : " (" + format(c.before) + " → " + format(c.after) + ")")).join(" / ");
+      list.appendChild(item);
+    }
+  });
+
   function saveState(){
     localStorage.setItem(STORAGE.favorites, JSON.stringify(state.favorites));
     localStorage.setItem(STORAGE.queue, JSON.stringify(state.queue));
@@ -446,6 +486,7 @@
     localStorage.setItem(STORAGE.mainOutputDevice, state.mainOutputDeviceId || "");
     localStorage.setItem(STORAGE.speakerSettings, JSON.stringify(state.speakerSettings || {}));
     localStorage.setItem(STORAGE.playlistSettings, JSON.stringify(state.playlistSettings || {}));
+    trackSettingsHistory();
   }
 
   function outputLevelDbToGain(value) {
@@ -733,36 +774,18 @@
     });
   }
 
-  function setWaveMode(mode) {
-    const validModes = ["3d", "2d", "a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"];
-    const nextMode = validModes.includes(mode) ? mode : "2d";
-    if (!state.visualizerModeSettings) state.visualizerModeSettings = {};
-    if (!state.visualizerModeSettings[state.waveMode]) state.visualizerModeSettings[state.waveMode] = {};
-    state.visualizerModeSettings[state.waveMode].particleCount = state.waveParticleCount;
-    state.waveMode = nextMode;
-    const savedMode = state.visualizerModeSettings[nextMode];
-    if (savedMode && Number.isFinite(Number(savedMode.particleCount))) {
-      state.waveParticleCount = Math.max(0, Math.min(1200, Math.round(Number(savedMode.particleCount))));
-      if (el.waveParticleCount) el.waveParticleCount.value = state.waveParticleCount;
-      if (el.waveParticleCountText) el.waveParticleCountText.textContent = String(state.waveParticleCount);
-    }
-    saveState();
-    waveTimeDisplayElapsed = WAVE_TIME_UPDATE_INTERVAL;
-    if (typeof requestWaveStaticFrame === "function") requestWaveStaticFrame();
-
+  function setWaveMode() {
+    state.waveMode = "2d";
+    localStorage.setItem(STORAGE.waveMode, "2d");
     [el.waveModeBtns, el.waveModeSettingsBtns].forEach(group => {
-      if (!group) return;
-      group.querySelectorAll("button").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.wave === state.waveMode);
-      });
+      if (group) group.querySelectorAll("button").forEach(btn =>
+        btn.classList.toggle("active", btn.dataset.wave === "2d"));
     });
+    if (typeof requestWaveStaticFrame === "function") requestWaveStaticFrame();
   }
-
   [el.waveModeBtns, el.waveModeSettingsBtns].forEach(group => {
-    if (!group) return;
-    group.querySelectorAll("button").forEach(btn => {
-      btn.addEventListener("click", () => setWaveMode(btn.dataset.wave));
-    });
+    if (group) group.querySelectorAll("button").forEach(btn =>
+      btn.addEventListener("click", setWaveMode));
   });
 
   function requestWaveVisualDecay() {
@@ -2918,6 +2941,7 @@ let mainOutputUsesNativeDestination = false;
             return;
           }
 
+          appendSettingsHistory([{name:"すべての設定をリセット"}]);
           [
             STORAGE.eqState,
             STORAGE.volume,
