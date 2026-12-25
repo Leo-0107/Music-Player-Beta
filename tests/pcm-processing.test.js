@@ -42,6 +42,8 @@ test("release version synchronization and diagnostic history bound are explicit"
   assert.match(indexSource, /entries = saved\.slice\(-DIAGNOSTIC_HISTORY_LIMIT\)/);
   assert.ok(fs.existsSync(path.join(root, "scripts/sync-release-version.js")));
   assert.match(releaseSyncSource, /same numeric suffix/);
+  assert.match(releaseSyncSource, /`v\$\{releaseTag\}`/);
+  assert.ok(controllerSource.includes(`music-player-app-v${releaseTag}`), "offline JS cache fallback must use the same versioned cache name");
   assert.match(workflowSource, /node scripts\/sync-release-version\.js --check/);
   assert.match(workflowSource, /git diff --exit-code/);
 });
