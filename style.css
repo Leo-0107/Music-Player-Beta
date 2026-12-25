@@ -4004,3 +4004,6 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
 }
 .menuLibraryFooter .btn { width: 100%; }
 .sidebarInner:has(#mainMenuList[style*="display: none"]) .menuLibraryFooter { display: none; }
+
+/* Allow vertical scrolling from settings sliders; horizontal gestures are handled by UI. */
+#settingsTabContainer input[type="range"] { touch-action: pan-y; }
