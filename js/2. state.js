@@ -522,7 +522,9 @@
       if (property === "src") {
         const nextUrl = String(value || "");
         const isLocalAudio = !!nextUrl && state.currentSong?.mediaType === "audio" && !!bufferedPlaybackEngine;
-        if (isLocalAudio) {
+        // Android background tabs throttle JS timers; use the browser-native media decoder instead of the PCM pump.
+        const useNativeAndroidPlayback = /Android/i.test(navigator.userAgent || "");
+        if (isLocalAudio && !useNativeAndroidPlayback) {
           bufferedPlaybackMode = true;
           bufferedPlaybackEngine.setSource(nextUrl);
           // 十分なメモリがある端末のみ、待機中に任意で先行準備する。
