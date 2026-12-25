@@ -3987,3 +3987,8 @@ html:has(#settingsTabContainer[style*="display: block"]), body:has(#settingsTabC
 /* Hide playback and bottom navigation only while settings are open. */
 body:has(#settingsTabContainer[style*="display: block"]) .miniPlayer,
 body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:none !important; }
+
+/* Comfortable settings inset, with safe-area support. */
+#settingsTabContainer:not([hidden]) {
+  padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
+}
