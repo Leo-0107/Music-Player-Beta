@@ -4020,3 +4020,27 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
   .app > .shell > .header, .app > .shell > .mainContent { padding-left: 0; padding-right: 0; }
   #homeElements, #homeElements > .homeLayout, #homeElements > .homeLibrarySection, #homeElements > .waveWrap { margin-left: 0; margin-right: 0; min-width: 0; }
 }
+
+/* Compact EQ faders: track and thumb share the same travel endpoints. */
+#eqBands .vTrack { height: clamp(180px, 32dvh, 260px); padding: 6px 0; }
+#eqBands .vSlider { width: 20px; height: 100%; padding: 0; border: 0; background: transparent; }
+#eqBands .vSlider::-webkit-slider-runnable-track {
+  width: 20px; height: 100%; background: linear-gradient(to top, var(--accent) var(--eq-fill, 50%), var(--panel3) var(--eq-fill, 50%)) center / 6px calc(100% - 14px) no-repeat;
+}
+#eqBands .vSlider::-moz-range-track {
+  width: 20px; height: 100%; background: linear-gradient(to top, var(--accent) var(--eq-fill, 50%), var(--panel3) var(--eq-fill, 50%)) center / 6px calc(100% - 14px) no-repeat;
+}
+#eqBands .vSlider::-moz-range-progress { background: transparent; }
+#eqBands .vSlider::-webkit-slider-thumb { margin: 0; }
+#homeLayoutSettingsBtns .homeLayoutOption { display: flex; flex-direction: column; align-items: stretch; gap: 8px; text-align: center; min-width: 0; }
+.layoutMini { display: grid; grid-template-columns: 1fr 1.6fr; gap: 5px; padding: 7px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); height: 74px; box-sizing: border-box; pointer-events: none; }
+.layoutMini .miniCover { background: linear-gradient(135deg, var(--accent), var(--panel3)); border-radius: 3px; aspect-ratio: 1; align-self: center; }
+.layoutMini .miniControls { display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.layoutMini .miniSeek { height: 3px; background: var(--accent); border-radius: 4px; }
+.layoutMini .miniButtons { display: flex; justify-content: center; gap: 4px; }
+.layoutMini .miniButtons i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+.layoutMini .miniList { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; }
+.layoutMini .miniList i { height: 3px; background: var(--line); border-radius: 3px; }
+.layoutMini.simple { grid-template-columns: 1fr; justify-items: center; }
+.layoutMini.simple .miniCover { width: 28px; }
+.layoutMini.simple .miniControls { width: 70%; gap: 3px; }
