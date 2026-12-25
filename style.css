@@ -58,7 +58,20 @@ body.app-loading > .app {
   color: var(--text);
 }
 .appLoadingInner {
-  width: min(320px, calc(100vw - 40px));
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 100%;
+  box-sizing: border-box;
+  padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+  text-align: center;
+}
+.appLoadingTitle, .appLoadingText {
+  display: block;
+  width: 100%;
+  margin-inline: 0;
   text-align: center;
 }
 .appLoadingTitle {
