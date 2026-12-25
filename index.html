@@ -7,10 +7,10 @@
 <meta name="description" content="Music Player Betaは、音楽ファイルの再生、プレイリスト管理、イコライザー、音質調整、波形表示に対応したWeb音楽プレーヤーです。">
 <meta name="theme-color" content="#121212">
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
-<title>Music Player v7.6.61</title>
+<title>Music Player v7.6.62</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="stylesheet" href="style.css?v=7.6.61-r61">
+<link rel="stylesheet" href="style.css?v=7.6.62-r62">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -654,7 +654,6 @@
       <div class="headerRight">
         <span class="pill networkStatus" id="networkStatus" aria-live="polite">接続確認中</span>
         <span class="pill" id="pillSongs">0曲</span>
-        <span class="pill" id="pillFavs">0☆</span>
         <button class="btn small ghost" id="btnShortcutHelp">?</button>
       </div>
     </div>
@@ -709,7 +708,10 @@
         <div class="homeLibrarySection" style="margin-top:20px;">
           <div class="songHead">
             <div style="font-weight:700;">曲一覧</div>
-            <input type="text" id="search" placeholder="検索..." style="max-width:200px;">
+            <div class="songHeadFilters">
+              <button class="pill" id="pillFavs" type="button" aria-label="お気に入りのみ表示" aria-pressed="false">0☆</button>
+              <input type="text" id="search" placeholder="検索..." style="max-width:200px;">
+            </div>
           </div>
           <div id="list" class="songList"></div>
         </div>
@@ -952,8 +954,8 @@
 (() => {
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
-  const APP_VERSION = "v7.6.61";
-  const BUILD_REVISION = 61;
+  const APP_VERSION = "v7.6.62";
+  const BUILD_REVISION = 62;
   const DIAGNOSTIC_HISTORY_LIMIT = 10;
   const DIAGNOSTIC_REPORT_MAX_CHARS = 10000;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
@@ -1586,7 +1588,7 @@
 })();;
 </script>
 
-<script defer src="js/1. ctrl.js?v=7.6.61-r61"></script>
+<script defer src="js/1. ctrl.js?v=7.6.62-r62"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {
