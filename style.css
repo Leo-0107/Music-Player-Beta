@@ -4184,3 +4184,10 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
 #homeElements.home-layout-play-simple #nowCoverCanvas { width: 100%; height: 100%; }
 #homeElements.home-layout-play-simple .homeControls { width: min(640px, 100%); }
 #homeElements.home-layout-play-simple > .waveWrap, #homeElements.home-layout-play-simple > .homeLibrarySection { display: none !important; }
+
+/* Keep selected controls selected on hover, in both themes. */
+.btn.active:hover, .btn.active:focus-visible { background: var(--accent); color: var(--accent-contrast, #07120a); filter: none; }
+/* Settings divider starts below the back/search row. */
+#settingsTabContainer .settingsSidebar { border-right: 0; }
+#settingsTabContainer .settingsSidebar > .settingsCategoryHome,
+#settingsTabContainer .settingsSidebar > .settingsCategoryView { border-right: 1px solid var(--line); }
