@@ -1948,11 +1948,14 @@ function updateSpatialAudioFromClock(isPlaying) {
   const selector = '#settingsTabContainer input[type="range"]:not(:disabled)';
   const setAt = (input, x) => {
     const rect = input.getBoundingClientRect();
-    if (!rect.width) return;
+    const vertical = input.classList.contains('vSlider');
+    const length = vertical ? rect.height : rect.width;
+    if (!length) return;
     const min = Number(input.min || 0), max = Number(input.max || 100);
     const step = Number(input.step) || 1;
-    const inset = Math.min(8, rect.width / 2);
-    const fraction = Math.max(0, Math.min(1, (x - rect.left - inset) / Math.max(1, rect.width - 2 * inset)));
+    const inset = Math.min(8, length / 2);
+    const distance = vertical ? rect.bottom - x : x - rect.left;
+    const fraction = Math.max(0, Math.min(1, (distance - inset) / Math.max(1, length - 2 * inset)));
     const value = Math.max(min, Math.min(max, min + Math.round((min + fraction * (max - min) - min) / step) * step));
     const old = input.value;
     input.value = String(Number(value.toFixed(6)));
@@ -1969,9 +1972,9 @@ function updateSpatialAudioFromClock(isPlaying) {
     if (!g || e.pointerId !== g.id) return;
     const dx = Math.abs(e.clientX - g.x), dy = Math.abs(e.clientY - g.y);
     if (g.mode === 'pending' && Math.max(dx, dy) >= 8) {
-      g.mode = dx > dy * 1.25 ? 'adjust' : dy > dx ? 'scroll' : 'pending';
+      g.mode = g.input.classList.contains('vSlider') ? 'adjust' : dx > dy * 1.25 ? 'adjust' : dy > dx ? 'scroll' : 'pending';
     }
-    if (g.mode === 'adjust') { e.preventDefault(); setAt(g.input, e.clientX); }
+    if (g.mode === 'adjust') { e.preventDefault(); setAt(g.input, g.input.classList.contains('vSlider') ? e.clientY : e.clientX); }
   }, { capture: true, passive: false });
   const finish = (e, cancelled) => {
     const g = gesture;
