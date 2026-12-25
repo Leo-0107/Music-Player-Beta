@@ -739,6 +739,8 @@ input[type="range"]:disabled {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  /* ホームの .app と同じ左右6pxの余白。 */
+  padding: 8px max(6px, env(safe-area-inset-left)) 10px max(6px, env(safe-area-inset-right));
 }
 .miniRow {
   display: flex;
@@ -798,7 +800,7 @@ input[type="range"]:disabled {
   white-space: nowrap;
 }
 .miniProgressWrap {
-  --mini-progress-position: 1.5px;
+  --mini-progress-percent: 0%;
   --mini-progress-size: 3px;
   position: relative;
   width: 100%;
@@ -823,8 +825,8 @@ input[type="range"]:disabled {
   background: var(--panel3);
 }
 .miniProgressWrap::after {
-  width: var(--mini-progress-position);
-  background: var(--accent);
+  width: 100%;
+  background: linear-gradient(90deg, var(--accent) 0%, var(--accent) var(--mini-progress-percent), transparent var(--mini-progress-percent), transparent 100%);
 }
 .miniProgressWrap input[type="range"] {
   -webkit-appearance: none;
@@ -881,7 +883,7 @@ input[type="range"]:disabled {
 .miniProgressThumb {
   position: absolute;
   z-index: 1;
-  left: var(--mini-progress-position);
+  left: clamp(1.5px, var(--mini-progress-percent), calc(100% - 1.5px));
   top: 50%;
   width: var(--mini-progress-size);
   height: var(--mini-progress-size);
