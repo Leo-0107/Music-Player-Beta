@@ -4011,5 +4011,5 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
 /* Compact main-page gutters on phones; keep safe areas and internal card padding. */
 @media (max-width: 600px) {
   .app { padding-left: max(2px, env(safe-area-inset-left)); padding-right: max(2px, env(safe-area-inset-right)); }
-  .shell > .header, .shell > .mainContent { padding-left: 8px; padding-right: 8px; }
+  .shell > .header, .shell > .mainContent { padding-left: 2px; padding-right: 2px; }
 }
