@@ -2766,7 +2766,7 @@ let mainOutputUsesNativeDestination = false;
       if (el.nowCoverCanvas) el.nowCoverCanvas.hidden = false;
       if (el.btnVideoFullscreen) el.btnVideoFullscreen.hidden = true;
     }
-    const drawCanvas = (canvas, size) => {
+    const drawCanvas = (canvas, size, useCover = true) => {
       if (!canvas) return;
       const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
       canvas.width = Math.round(size * dpr);
@@ -2776,7 +2776,7 @@ let mainOutputUsesNativeDestination = false;
       const ctx = canvas.getContext("2d");
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size, size);
-      if (song?.coverUrl) {
+      if (useCover && song?.coverUrl) {
         const coverUrl = song.coverUrl;
         const img = new Image();
         img.onload = () => {
@@ -2788,6 +2788,9 @@ let mainOutputUsesNativeDestination = false;
           const dx = (size - drawW) / 2;
           const dy = (size - drawH) / 2;
           ctx.drawImage(img, dx, dy, drawW, drawH);
+        };
+        img.onerror = () => {
+          if (renderGeneration === artworkRenderGeneration) drawCanvas(canvas, size, false);
         };
         img.src = coverUrl;
         return;
@@ -2815,7 +2818,7 @@ let mainOutputUsesNativeDestination = false;
       ctx.fillStyle = lightForeground ? "#202630" : "#eef2f6";
       ctx.fillRect(0, 0, size, size);
       ctx.fillStyle = lightForeground ? "#f7f9fc" : "#26313d";
-      const label = `NO IMAGE #${BUILD_REVISION}`;
+      const label = `NO IMAGE #${window.__musicPlayerBuildRevision ?? "?"}`;
       // Fit the entire label to the artwork frame, including the current build number.
       const targetWidth = size * 0.88;
       ctx.font = `bold ${size}px sans-serif`;
