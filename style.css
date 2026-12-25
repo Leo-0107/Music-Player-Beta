@@ -4191,3 +4191,6 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
 #settingsTabContainer .settingsSidebar { border-right: 0; }
 #settingsTabContainer .settingsSidebar > .settingsCategoryHome,
 #settingsTabContainer .settingsSidebar > .settingsCategoryView { border-right: 1px solid var(--line); }
+
+/* Diagnostic log actions align to the right, including wrapped rows. */
+.mpDiagnosticsLogActions { justify-content: flex-end; }
