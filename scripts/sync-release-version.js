@@ -24,7 +24,7 @@ if (!appVersionMatch || !revisionMatch) {
 
 const appVersion = appVersionMatch[1];
 const revision = Number(revisionMatch[1]);
-const versionRevisionMatch = appVersion.match(/^v\\d+\\.\\d+\\.(\\d+)$/);
+const versionRevisionMatch = appVersion.match(/^v\d+\.\d+\.(\d+)$/);
 if (!versionRevisionMatch || Number(versionRevisionMatch[1]) !== revision) {
   throw new Error(`APP_VERSION (${appVersion}) and BUILD_REVISION (${revision}) must have the same numeric suffix`);
 }
