@@ -12,6 +12,8 @@ const audioSource = fs.readFileSync(path.join(root, "js/7. audio.js"), "utf8");
 const stateSource = fs.readFileSync(path.join(root, "js/2. state.js"), "utf8");
 const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const librarySource = fs.readFileSync(path.join(root, "js/4. library.js"), "utf8");
+const uiSource = fs.readFileSync(path.join(root, "js/6. ui.js"), "utf8");
+const styleSource = fs.readFileSync(path.join(root, "style.css"), "utf8");
 
 function extractBetween(source, startMarker, endMarker) {
   const start = source.indexOf(startMarker);
@@ -293,4 +295,19 @@ test("track metadata edits persist fields and prevent Ogg metadata refresh from 
     coverEditedByUser: true,
     oggMetadataChecked: true
   });
+});
+
+
+test("Android local playback uses the native media element instead of the timer-fed PCM scheduler", () => {
+  assert.match(stateSource, /useNativeAndroidPlayback = \/Android\/i\.test\(navigator\.userAgent \|\| ""\)/);
+  assert.match(stateSource, /if \(isLocalAudio && !useNativeAndroidPlayback\)/);
+  assert.match(librarySource, /try \{ if \(!audio\.paused\) audio\.pause\(\); \} catch/);
+  assert.match(librarySource, /updatePlayPauseUI\(false\)/);
+});
+
+test("mini-player progress is percentage-based and synchronized on pause", () => {
+  assert.match(uiSource, /--mini-progress-percent/);
+  assert.match(uiSource, /audio\.addEventListener\("pause"[\s\S]*?syncProgressBars\(/);
+  assert.match(styleSource, /linear-gradient\(90deg, var\(--accent\) 0%, var\(--accent\) var\(--mini-progress-percent\)/);
+  assert.match(styleSource, /padding: 8px max\(6px, env\(safe-area-inset-left\)\) 10px max\(6px, env\(safe-area-inset-right\)\)/);
 });
