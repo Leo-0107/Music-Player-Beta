@@ -4206,3 +4206,6 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
 .app .mainContent:has(> #playlistElements:not([style*="display: none"])) {
   padding-left: 12px; padding-right: 12px;
 }
+
+/* Match the dark settings surface without changing light or custom themes. */
+body:not(.theme-light):not(.theme-custom):has(#homeElements:not([style*="display: none"])) { background: #121212; }
