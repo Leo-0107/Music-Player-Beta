@@ -1196,8 +1196,8 @@
 
   function playSong(song, pushHistory = true, options = {}){
     if(!song) return;
-    // 曲選択時も音声グラフやメタデータの処理より先に操作を表示する。
-    updatePlayPauseUI(true);
+    // 再生表示は新しい音源のplayイベントに同期し、切替中の誤表示を防ぐ。
+    updatePlayPauseUI(false);
     if (!options.preservePlaylistContext) clearPlaylistContext();
     ensureGraph();
     const requestId = ++trackStartGeneration;
@@ -1223,6 +1223,7 @@
     setPlaybackIntent(true);
     recordPartialPlayIfNeeded();
     savePlaybackMemory(true);
+    try { if (!audio.paused) audio.pause(); } catch (error) {}
     state.currentSong = song;
     resetTrackLoudnessNormalization();
     hasCountedCurrentSong = false;
