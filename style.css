@@ -4140,3 +4140,11 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
   width: 14px; height: 14px; margin: 0; border: 0;
   background: transparent; box-shadow: none;
 }
+
+/* Play view: reuse the existing player, cover and controls. */
+#homeElements.home-layout-play .homeLayout { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+#homeElements.home-layout-play #nowCoverBox { width: min(80vw, 420px); max-width: 100%; height: auto; min-height: 0; aspect-ratio: 1; }
+#homeElements.home-layout-play #nowCoverCanvas { width: 100%; height: 100%; }
+#homeElements.home-layout-play .homeControls { width: min(640px, 100%); }
+#homeElements.home-layout-play > .waveWrap, #homeElements.home-layout-play > .homeLibrarySection { display: none !important; }
+#homeLayoutSettingsBtns { grid-template-columns: 1fr; }
