@@ -1,4 +1,4 @@
-  const BUILD_REVISION = 51;
+  const BUILD_REVISION = 52;
   const PITCH_WORKLET_PROTOCOL_VERSION = 1;
 
   const titleObserver = new IntersectionObserver((entries) => {
@@ -44,7 +44,7 @@
     if (!ctx?.audioWorklet || typeof AudioWorkletNode !== "function") return Promise.resolve(false);
     if (!ctx._musicPlayerTruePeakWorkletPromise) {
       ctx._musicPlayerTruePeakWorkletPromise = ctx.audioWorklet
-        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.51-r51", document.baseURI).href)
+        .addModule(new URL("js/14. true-peak-worklet.js?v=7.6.52-r52", document.baseURI).href)
         .then(() => true)
         .catch(error => {
           console.warn("Music Player True Peak AudioWorklet unavailable; using compatibility path:", error);
@@ -1606,7 +1606,7 @@ let mainOutputUsesNativeDestination = false;
       const routeNode = ctx._musicPlayerPitchRoute;
       if (!sourceNode || !oldShifter || !oldGain || !routeNode) return false;
 
-      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.51-r51", document.baseURI).href;
+      const moduleUrl = new URL("js/8. pitch-worklet.js?v=7.6.52-r52", document.baseURI).href;
       await ctx.audioWorklet.addModule(moduleUrl);
       if (audioCtx !== ctx || !audioGraphReady) return false;
 
@@ -2610,12 +2610,12 @@ let mainOutputUsesNativeDestination = false;
       const vBand = document.createElement("div");
       vBand.className = "vBand";
       vBand.innerHTML = `
-        <button type="button" class="vVal eqValueButton" title="数値を手入力" id="eqVal_${idx}">${gainVal > 0 ? "+" + gainVal.toFixed(1) : gainVal.toFixed(1)}dB</button>
-        <div class="vTrack">
-          <input type="range" class="vSlider" id="eqSlider_${idx}" min="-12" max="12" step="0.5" value="${Math.max(-12, Math.min(12, gainVal))}" aria-label="${lbl} イコライザー調整">
-        </div>
-        <input hidden type="number" class="eqNumberInput" id="eqNumber_${idx}" min="-24" max="24" step="0.1" value="${gainVal.toFixed(1)}" inputmode="decimal" aria-label="${lbl} の手動数値（−24〜+24 dB、0.1 dB刻み）">
         <span class="eqBandFrequency">${lbl}</span>
+        <div class="vTrack">
+          <input type="range" class="vSlider" id="eqSlider_${idx}" min="-24" max="24" step="0.5" value="${Math.max(-24, Math.min(24, gainVal))}" aria-label="${lbl} イコライザー調整">
+        </div>
+        <button type="button" class="vVal eqValueButton" title="数値を手入力" id="eqVal_${idx}">${gainVal > 0 ? "+" + gainVal.toFixed(1) : gainVal.toFixed(1)}dB</button>
+        <input hidden type="number" class="eqNumberInput" id="eqNumber_${idx}" min="-24" max="24" step="0.1" value="${gainVal.toFixed(1)}" inputmode="decimal" aria-label="${lbl} の手動数値（−24〜+24 dB、0.1 dB刻み）">
       `;
       const slider = vBand.querySelector(".vSlider");
       const numberInput = vBand.querySelector(".eqNumberInput");
@@ -2633,14 +2633,14 @@ let mainOutputUsesNativeDestination = false;
       const commitBandValue = (value, formatNumber = true, manualInput = false) => {
         const parsed = Number(value);
         if (!Number.isFinite(parsed)) return false;
-        const limit = manualInput ? 24 : 12;
+        const limit = 24;
         const step = manualInput ? 10 : 2;
         const nextValue = Math.max(-limit, Math.min(limit, Math.round(parsed * step) / step));
         invalidateBufferedPcmProcessing();
         if (eqAnimId) cancelAnimationFrame(eqAnimId);
         state.eqState.preset = "Custom";
         state.eqState.gains[idx] = nextValue;
-        if (slider) slider.value = String(Math.max(-12, Math.min(12, nextValue)));
+        if (slider) slider.value = String(Math.max(-24, Math.min(24, nextValue)));
         if (numberInput && formatNumber) numberInput.value = nextValue.toFixed(1);
         updatePresetButtonsUI();
         applyEqGains(0.05);
@@ -2659,7 +2659,7 @@ let mainOutputUsesNativeDestination = false;
         const parsed = numberInput.value.trim() === "" ? state.eqState.gains[idx] : Number(numberInput.value);
         commitBandValue(Number.isFinite(parsed) ? parsed : 0, true, true);
       });
-      slider.style.setProperty('--eq-fill', ((Number(slider.value) + 12) / 24 * 100) + '%');
+      slider.style.setProperty('--eq-fill', ((Number(slider.value) + 24) / 48 * 100) + '%');
       el.eqBands.appendChild(vBand);
     });
   }
@@ -2677,7 +2677,7 @@ let mainOutputUsesNativeDestination = false;
       const slider = document.getElementById(`eqSlider_${idx}`);
       const numberInput = document.getElementById(`eqNumber_${idx}`);
       const valDisp = document.getElementById(`eqVal_${idx}`);
-      if(slider) { slider.value = Math.max(-12, Math.min(12, g)); slider.style.setProperty('--eq-fill', ((Number(slider.value) + 12) / 24 * 100) + '%'); }
+      if(slider) { slider.value = Math.max(-24, Math.min(24, g)); slider.style.setProperty('--eq-fill', ((Number(slider.value) + 24) / 48 * 100) + '%'); }
       if(numberInput && document.activeElement !== numberInput) numberInput.value = Number(g).toFixed(1);
       if(valDisp) valDisp.textContent = (g > 0 ? "+" + g.toFixed(1) : g.toFixed(1)) + "dB";
     });
