@@ -24,6 +24,10 @@ if (!appVersionMatch || !revisionMatch) {
 
 const appVersion = appVersionMatch[1];
 const revision = Number(revisionMatch[1]);
+const versionRevisionMatch = appVersion.match(/^v\\d+\\.\\d+\\.(\\d+)$/);
+if (!versionRevisionMatch || Number(versionRevisionMatch[1]) !== revision) {
+  throw new Error(`APP_VERSION (${appVersion}) and BUILD_REVISION (${revision}) must have the same numeric suffix`);
+}
 const numericVersion = appVersion.replace(/^v/, "");
 const releaseTag = `${numericVersion}-r${revision}`;
 const shortVersion = numericVersion.split(".").slice(0, 2).join(".");
