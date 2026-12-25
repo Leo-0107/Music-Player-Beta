@@ -1,4 +1,4 @@
-const CACHE_NAME = "music-player-app-v7.6.77-r77";
+const CACHE_NAME = "music-player-app-v7.6.78-r78";
 const CACHE_PREFIX = "music-player-app-v";
 const JSZIP_URL = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 const APP_SHELL = [
