@@ -34,7 +34,7 @@ const releaseTag = `${String(appVersion).replace(/^v/, "")}-r${buildRevision}`;
 test("release version synchronization and diagnostic history bound are explicit", () => {
   assert.ok(appVersion);
   assert.ok(Number.isInteger(buildRevision) && buildRevision >= 0);
-  assert.equal(Number(appVersion.match(/^v\\d+\\.\\d+\\.(\\d+)$/)?.[1]), buildRevision,
+  assert.equal(Number(appVersion.match(/^v\d+\.\d+\.(\d+)$/)?.[1]), buildRevision,
     "APP_VERSION suffix and BUILD_REVISION must always match");
   assert.match(indexSource, /const DIAGNOSTIC_HISTORY_LIMIT = 10;/);
   assert.doesNotMatch(indexSource, /entries = entries\.slice\(-10\)/);
@@ -6029,7 +6029,7 @@ test("True Peak limiting runs in an AudioWorklet with ScriptProcessor compatibil
   assert.match(audioSource, /createScriptProcessor\(callbackFrames, 2, 2\)/);
   assert.match(truePeakWorkletSource, /this\.lookaheadFrames = 128/);
   assert.match(truePeakWorkletSource, /registerProcessor\("music-player-true-peak-limiter"/);
-  assert.ok(audioSource.includes(`const BUILD_REVISION = ${buildRevision};`));
+  assert.ok(indexSource.includes(`window.__musicPlayerBuildRevision = BUILD_REVISION;`));\n  assert.match(audioSource, /NO IMAGE #\\$\\{window\\.__musicPlayerBuildRevision \\?\\? "\\?"\\}/);
 });
 
 test("True Peak Worklet uses linked-channel lookahead and smooth gain transitions", () => {
