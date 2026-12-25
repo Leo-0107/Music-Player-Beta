@@ -7,10 +7,10 @@
 <meta name="description" content="Music Player Betaは、音楽ファイルの再生、プレイリスト管理、イコライザー、音質調整、波形表示に対応したWeb音楽プレーヤーです。">
 <meta name="theme-color" content="#121212">
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
-<title>Music Player v7.6.42</title>
+<title>Music Player v7.6.43</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="stylesheet" href="style.css?v=7.6.42-r42">
+<link rel="stylesheet" href="style.css?v=7.6.43-r43">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -955,12 +955,12 @@
 (() => {
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
-  const APP_VERSION = "v7.6.42";
-  const BUILD_REVISION = 42;
+  const APP_VERSION = "v7.6.43";
+  const BUILD_REVISION = 43;
   const DIAGNOSTIC_HISTORY_LIMIT = 10;
   const DIAGNOSTIC_REPORT_MAX_CHARS = 10000;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
-  const BUILD_COMMIT_ID = "2fbc967f42624f58524f2d1f7611588f6d26c174";
+  const BUILD_COMMIT_ID = "af9bc8a52cfaa108e90643f20b75167604950029";
   // Source snapshot on main used for this release; distinct from the implementation commit above.
   const BUILD_SOURCE_BASE_COMMIT_ID = "9b18a940f34c8c75b1f65acb31310cc633a50b31";
   let notice = document.getElementById("mpErrorNotice");
@@ -1592,7 +1592,7 @@
 })();;
 </script>
 
-<script defer src="js/1. ctrl.js?v=7.6.42-r42"></script>
+<script defer src="js/1. ctrl.js?v=7.6.43-r43"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {
