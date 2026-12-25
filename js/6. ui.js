@@ -1953,7 +1953,7 @@ function updateSpatialAudioFromClock(isPlaying) {
     if (!length) return;
     const min = Number(input.min || 0), max = Number(input.max || 100);
     const step = Number(input.step) || 1;
-    const inset = Math.min(8, length / 2);
+    const inset = Math.min(vertical ? 7 : 8, length / 2);
     const distance = vertical ? rect.bottom - x : x - rect.left;
     const fraction = Math.max(0, Math.min(1, (distance - inset) / Math.max(1, length - 2 * inset)));
     const value = Math.max(min, Math.min(max, min + Math.round((min + fraction * (max - min) - min) / step) * step));
