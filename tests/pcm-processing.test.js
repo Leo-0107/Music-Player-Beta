@@ -6293,7 +6293,12 @@ test("playback speed slider centers 1x and range controls share consistent styli
 });
 
 
-test("NO IMAGE placeholder uses the same current BR as app diagnostics", () => {\n  assert.match(indexSource, /const BUILD_REVISION = (\\d+);[\\s\\S]*?window\\.__musicPlayerBuildRevision = BUILD_REVISION;/);\n  assert.match(audioSource, /NO IMAGE #\\$\\{window\\.__musicPlayerBuildRevision \\?\\? "\\?"\\}/);\n});\n\ntest("NO IMAGE placeholder uses theme-aware high-contrast colors without changing embedded cover rendering", () => {
+test("NO IMAGE placeholder uses the same current BR as app diagnostics", () => {
+  assert.match(indexSource, /const BUILD_REVISION = (\d+);[\s\S]*?window\.__musicPlayerBuildRevision = BUILD_REVISION;/);
+  assert.match(audioSource, /NO IMAGE #\$\{window\.__musicPlayerBuildRevision \?\? "\?"\}/);
+});
+
+test("NO IMAGE placeholder uses theme-aware high-contrast colors without changing embedded cover rendering", () => {
   const start = audioSource.indexOf("function updateArtwork(song)");
   const end = audioSource.indexOf("// 同じ再生要素の映像データ", start);
   assert.ok(start >= 0 && end > start, "artwork renderer must exist");
