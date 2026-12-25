@@ -4226,3 +4226,6 @@ body.theme-light .starBtn.active { color: #704800; }
 html { background-color: #121212; }
 html:has(body.theme-light) { background-color: #f7f8fa; }
 body { min-height: 100%; }
+
+.songHeadTitle { display: flex; align-items: baseline; gap: 8px; font-weight: 700; }
+.songHeadTitle #pillSongs { color: var(--muted); font-size: .85em; font-weight: 500; white-space: nowrap; }
