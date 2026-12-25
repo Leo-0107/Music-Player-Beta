@@ -630,7 +630,7 @@ input[type="range"]:disabled {
   border-top: 1px solid var(--line);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  padding: 8px max(8px, env(safe-area-inset-right, 0px)) 10px max(8px, env(safe-area-inset-left, 0px));
+  padding: 8px max(4px, env(safe-area-inset-right, 0px)) 10px max(4px, env(safe-area-inset-left, 0px));
 }
 .miniPlayer[hidden] {
   display: none !important;
@@ -733,7 +733,8 @@ input[type="range"]:disabled {
   outline-offset: -2px;
 }
 .miniInner {
-  max-width: 1180px;
+  width: 100%;
+  max-width: none;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -747,7 +748,7 @@ input[type="range"]:disabled {
 .miniNow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   min-width: 0;
   flex: 1;
 }
