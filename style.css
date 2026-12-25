@@ -4013,3 +4013,10 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
   .app { padding-left: max(2px, env(safe-area-inset-left)); padding-right: max(2px, env(safe-area-inset-right)); }
   .shell > .header, .shell > .mainContent { padding-left: 2px; padding-right: 2px; }
 }
+
+/* Main page: remove nested horizontal gutters on narrow screens. */
+@media (max-width: 600px) {
+  .app { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+  .app > .shell > .header, .app > .shell > .mainContent { padding-left: 0; padding-right: 0; }
+  #homeElements, #homeElements > .homeLayout, #homeElements > .homeLibrarySection, #homeElements > .waveWrap { margin-left: 0; margin-right: 0; min-width: 0; }
+}
