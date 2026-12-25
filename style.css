@@ -3975,3 +3975,11 @@ body.settings-page-open .header {
 #settingsTabContainer .settingsHome { height: auto; min-height: 0; grid-template-rows: auto; overflow: visible; }
 #settingsTabContainer .settingsSidebar,
 #settingsTabContainer .settingsContent { overflow: visible; scrollbar-gutter: auto; }
+
+/* Settings own the viewport; only the panes scroll. */
+#settingsTabContainer:not([hidden]) { position:fixed; inset:0; z-index:100; width:auto; height:100dvh; box-sizing:border-box; padding:12px; background:var(--panel); flex-direction:column; min-height:0; overflow:hidden; }
+#settingsTabContainer[style*="display: block"] { display:flex !important; }
+#settingsTabContainer .settingsSearchHeader { flex:0 0 auto; }
+#settingsTabContainer .settingsHome { flex:1 1 0; min-height:0; height:auto; grid-template-rows:minmax(0,1fr); overflow:hidden; }
+#settingsTabContainer .settingsSidebar, #settingsTabContainer .settingsContent { min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+html:has(#settingsTabContainer[style*="display: block"]), body:has(#settingsTabContainer[style*="display: block"]) { overflow:hidden; }
