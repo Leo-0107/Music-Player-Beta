@@ -1941,3 +1941,46 @@ function updateSpatialAudioFromClock(isPlaying) {
       }
     }
   })();
+
+/* Settings touch sliders: defer native value changes until intent is known. */
+(() => {
+  let gesture = null;
+  const selector = '#settingsTabContainer input[type="range"]:not(:disabled)';
+  const setAt = (input, x) => {
+    const rect = input.getBoundingClientRect();
+    if (!rect.width) return;
+    const min = Number(input.min || 0), max = Number(input.max || 100);
+    const step = Number(input.step) || 1;
+    const inset = Math.min(8, rect.width / 2);
+    const fraction = Math.max(0, Math.min(1, (x - rect.left - inset) / Math.max(1, rect.width - 2 * inset)));
+    const value = Math.max(min, Math.min(max, min + Math.round((min + fraction * (max - min) - min) / step) * step));
+    const old = input.value;
+    input.value = String(Number(value.toFixed(6)));
+    if (input.value !== old) input.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch' || !e.isPrimary || !e.target.matches?.(selector)) return;
+    e.preventDefault();
+    gesture = { id: e.pointerId, input: e.target, x: e.clientX, y: e.clientY, mode: 'pending', initial: e.target.value };
+    e.target.setPointerCapture(e.pointerId);
+  }, true);
+  document.addEventListener('pointermove', e => {
+    const g = gesture;
+    if (!g || e.pointerId !== g.id) return;
+    const dx = Math.abs(e.clientX - g.x), dy = Math.abs(e.clientY - g.y);
+    if (g.mode === 'pending' && Math.max(dx, dy) >= 8) {
+      g.mode = dx > dy * 1.25 ? 'adjust' : dy > dx ? 'scroll' : 'pending';
+    }
+    if (g.mode === 'adjust') { e.preventDefault(); setAt(g.input, e.clientX); }
+  }, { capture: true, passive: false });
+  const finish = (e, cancelled) => {
+    const g = gesture;
+    if (!g || e.pointerId !== g.id) return;
+    gesture = null;
+    if (!cancelled && g.mode === 'pending' && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 8) setAt(g.input, e.clientX);
+    if (g.mode !== 'scroll' && g.input.value !== g.initial) g.input.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  document.addEventListener('pointerup', e => finish(e, false), true);
+  document.addEventListener('pointercancel', e => finish(e, true), true);
+  document.addEventListener('lostpointercapture', e => finish(e, true), true);
+})();
