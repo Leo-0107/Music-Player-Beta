@@ -849,7 +849,22 @@
   }
   const btnMeasureMicLatency = document.getElementById("btnMeasureMicLatency");
   if (btnMeasureMicLatency) {
-    btnMeasureMicLatency.addEventListener("click", () => {
+    btnMeasureMicLatency.addEventListener("click", async () => {
+      if (btnMeasureMicLatency.disabled) return;
+      if (!navigator.mediaDevices?.getUserMedia) {
+        toast("このブラウザではマイク入力を利用できません");
+        return;
+      }
+      btnMeasureMicLatency.disabled = true;
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(track => track.stop());
+      } catch (error) {
+        toast(error?.name === "NotAllowedError" ? "マイクの使用を許可してください" : "マイクを利用できません");
+        return;
+      } finally {
+        btnMeasureMicLatency.disabled = false;
+      }
       openSpeakerDelayMeasurementModal();
       const status = document.getElementById("micLatencyMeasurementStatus");
       if (status) status.textContent = "マイクを使った実測を開始します。測定するスピーカーを選択してください。";
