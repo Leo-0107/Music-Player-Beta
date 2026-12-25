@@ -1,7 +1,7 @@
 body.site-modal-open { overflow: hidden !important; }
 /* 2. style.css */
 :root {
-  --bg: #121212;
+  --bg: #080808;
   --panel: rgba(255, 255, 255, 0.04);
   --panel2: rgba(255, 255, 255, 0.07);
   --panel3: rgba(255, 255, 255, 0.12);
@@ -13,7 +13,7 @@ body.site-modal-open { overflow: hidden !important; }
   --warn: #f8d25c;
   --danger: #ff4d4d;
   --shadow: 0 12px 36px rgba(0,0,0,.3);
-  --bg-gradient: linear-gradient(160deg, #202329 0%, #121212 100%);
+  --bg-gradient: linear-gradient(160deg, #101010 0%, #080808 100%);
 }
 
 body.theme-light {
@@ -4175,3 +4175,12 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
 #settingsTabContainer .settingsCategoryView {
   flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
 }
+
+/* Home layout: two columns, matching play variants beneath each. */
+#homeLayoutSettingsBtns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#homeLayoutSettingsBtns .homeLayoutOption { min-width: 0; }
+#homeElements.home-layout-play-simple .homeLayout { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+#homeElements.home-layout-play-simple #nowCoverBox { width: min(80vw, 420px); max-width: 100%; height: auto; min-height: 0; aspect-ratio: 1; }
+#homeElements.home-layout-play-simple #nowCoverCanvas { width: 100%; height: 100%; }
+#homeElements.home-layout-play-simple .homeControls { width: min(640px, 100%); }
+#homeElements.home-layout-play-simple > .waveWrap, #homeElements.home-layout-play-simple > .homeLibrarySection { display: none !important; }
