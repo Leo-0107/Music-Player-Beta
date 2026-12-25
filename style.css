@@ -3970,3 +3970,8 @@ body.settings-page-open .header {
 #settingsTabContainer .settingsSearchHeader .settingsSearchControl {
   flex: 1 1 0; min-width: 0; width: auto; margin: 0;
 }
+
+/* Settings content follows its natural height; no clipped lower edge. */
+#settingsTabContainer .settingsHome { height: auto; min-height: 0; grid-template-rows: auto; overflow: visible; }
+#settingsTabContainer .settingsSidebar,
+#settingsTabContainer .settingsContent { overflow: visible; scrollbar-gutter: auto; }
