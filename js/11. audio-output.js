@@ -847,9 +847,6 @@
   if (el.btnMainOutputDelayUp) {
     el.btnMainOutputDelayUp.addEventListener("click", () => adjustMainOutputDelay(0.1));
   }
-  if (el.btnAutoCalibrateSpeakers) {
-    el.btnAutoCalibrateSpeakers.addEventListener("click", openSpeakerDelayMeasurementModal);
-  }
   const btnMeasureMicLatency = document.getElementById("btnMeasureMicLatency");
   if (btnMeasureMicLatency) {
     btnMeasureMicLatency.addEventListener("click", () => {
