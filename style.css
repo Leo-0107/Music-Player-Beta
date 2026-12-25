@@ -1688,7 +1688,7 @@ body.output-device-modal-open {
   writing-mode: vertical-lr;
   direction: rtl;
   width: 36px;
-  height: clamp(320px, 52vh, 440px);
+  height: clamp(380px, 62vh, 520px);
   appearance: none;
   -webkit-appearance: none;
   cursor: pointer;
