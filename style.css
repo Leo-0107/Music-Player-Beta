@@ -4215,3 +4215,9 @@ body:not(.theme-light):not(.theme-custom):has(#homeElements:not([style*="display
 body.theme-light .networkStatus.isOnline { color: #166534; }
 .starBtn.active { color: #f8d25c; }
 body.theme-light .starBtn.active { color: #704800; }
+
+/* Keep the favorites filter stable on touch/hover; active state remains visible. */
+.songHeadFilters #pillFavs:not(.active):hover,
+.songHeadFilters #pillFavs:not(.active):active { background: var(--panel2); color: var(--muted); filter: none; }
+.songHeadFilters #pillFavs.active:hover,
+.songHeadFilters #pillFavs.active:active { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); filter: none; }
