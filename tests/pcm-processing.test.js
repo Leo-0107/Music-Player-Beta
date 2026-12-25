@@ -27,6 +27,7 @@ const controllerSource = fs.readFileSync(path.join(root, "js/1. ctrl.js"), "utf8
 const serviceWorkerSource = fs.readFileSync(path.join(root, "js/13. sw.js"), "utf8");
 const rootServiceWorkerSource = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const workflowSource = fs.readFileSync(path.join(root, ".github/workflows/pcm-processing-regression.yml"), "utf8");
+const releaseSyncSource = fs.readFileSync(path.join(root, "scripts/sync-release-version.js"), "utf8");
 const appVersion = indexSource.match(/const APP_VERSION = "([^"]+)";/)?.[1];
 const buildRevision = Number(indexSource.match(/const BUILD_REVISION = (\d+);/)?.[1]);
 const releaseTag = `${String(appVersion).replace(/^v/, "")}-r${buildRevision}`;
@@ -40,6 +41,7 @@ test("release version synchronization and diagnostic history bound are explicit"
   assert.doesNotMatch(indexSource, /entries = entries\.slice\(-10\)/);
   assert.match(indexSource, /entries = saved\.slice\(-DIAGNOSTIC_HISTORY_LIMIT\)/);
   assert.ok(fs.existsSync(path.join(root, "scripts/sync-release-version.js")));
+  assert.match(releaseSyncSource, /same numeric suffix/);
   assert.match(workflowSource, /node scripts\/sync-release-version\.js --check/);
   assert.match(workflowSource, /git diff --exit-code/);
 });
