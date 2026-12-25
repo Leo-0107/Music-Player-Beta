@@ -604,10 +604,18 @@
     });
   }
 
-  if (el.btnThemeSystem) el.btnThemeSystem.addEventListener("click", () => { state.themeMode = "system"; saveState(); applyTheme(); });
-  if (el.btnThemeDark) el.btnThemeDark.addEventListener("click", () => { state.themeMode = "dark"; saveState(); applyTheme(); });
-  if (el.btnThemeLight) el.btnThemeLight.addEventListener("click", () => { state.themeMode = "light"; saveState(); applyTheme(); });
-  if (el.btnThemeCustom) el.btnThemeCustom.addEventListener("click", () => { state.themeMode = "custom"; saveState(); applyTheme(); renderColorPickers(); });
+  // 設定の切り替えが完了したときだけ上部に通知する。
+  el.settingsTabContainer?.addEventListener("change", event => {
+    const input = event.target;
+    if (!(input instanceof HTMLInputElement) || input.type !== "checkbox" || input.id === "btnCrossfade") return;
+    const name = input.getAttribute("aria-label");
+    if (name) toast(name + "を" + (input.checked ? "オン" : "オフ") + "にしました");
+  });
+
+  if (el.btnThemeSystem) el.btnThemeSystem.addEventListener("click", () => { state.themeMode = "system"; saveState(); applyTheme(); toast("テーマをシステムに変更しました"); });
+  if (el.btnThemeDark) el.btnThemeDark.addEventListener("click", () => { state.themeMode = "dark"; saveState(); applyTheme(); toast("テーマをダークに変更しました"); });
+  if (el.btnThemeLight) el.btnThemeLight.addEventListener("click", () => { state.themeMode = "light"; saveState(); applyTheme(); toast("テーマをライトに変更しました"); });
+  if (el.btnThemeCustom) el.btnThemeCustom.addEventListener("click", () => { state.themeMode = "custom"; saveState(); applyTheme(); toast("テーマをカスタムに変更しました"); renderColorPickers(); });
 
   let sleepTimerPendingSongName = null;
 
