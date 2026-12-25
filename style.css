@@ -4155,3 +4155,7 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
   position:relative; width:100%; max-width:none; margin:0 0 16px;
 }
 #settingsTabContainer .settingsContent #settingsSearch { width:100%; box-sizing:border-box; min-height:44px; padding:10px 40px 10px 16px; border-radius:24px; }
+
+.songHeadFilters { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.songHeadFilters #pillFavs { cursor: pointer; font: inherit; }
+.songHeadFilters #search { min-width: 0; }
