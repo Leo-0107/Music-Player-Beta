@@ -1,19 +1,19 @@
 // ctrl.js
 (() => {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=7.6.47-r47', { updateViaCache: 'none' }).catch(err => { console.error('Service Worker registration failed:', err); window.__musicPlayerReportError?.('SW', 'registration', err); });
+    navigator.serviceWorker.register('./sw.js?v=7.6.48-r48', { updateViaCache: 'none' }).catch(err => { console.error('Service Worker registration failed:', err); window.__musicPlayerReportError?.('SW', 'registration', err); });
   }
 
   const base = new URL('.', document.currentScript?.src || 'js/1.%20ctrl.js');
   const files = [
-    '3. storage.js?v=7.6.47-r47',
-    '2. state.js?v=7.6.47-r47',
-    '7. audio.js?v=7.6.47-r47',
-    '11. audio-output.js?v=7.6.47-r47',
-    '9. buffered-playback-engine.js?v=7.6.47-r47',
-    '4. library.js?v=7.6.47-r47',
-    '6. ui.js?v=7.6.47-r47',
-    '5. youtube.js?v=7.6.47-r47'
+    '3. storage.js?v=7.6.48-r48',
+    '2. state.js?v=7.6.48-r48',
+    '7. audio.js?v=7.6.48-r48',
+    '11. audio-output.js?v=7.6.48-r48',
+    '9. buffered-playback-engine.js?v=7.6.48-r48',
+    '4. library.js?v=7.6.48-r48',
+    '6. ui.js?v=7.6.48-r48',
+    '5. youtube.js?v=7.6.48-r48'
   ];
 
   const LOAD_TIMEOUT_MS = 20000;
@@ -86,7 +86,7 @@
           await new Promise(resolve => setTimeout(resolve, 500));
           return loadScriptPart(file, attempt + 1);
         }
-        const cached = await caches.open('music-player-app-v7.6.47-r47').then(cache => cache.match(url, { ignoreSearch: true }));
+        const cached = await caches.open('music-player-app-v7.6.48-r48').then(cache => cache.match(url, { ignoreSearch: true }));
         if (!cached) throw error;
         console.warn(`Music Player JS cache fallback: ${file}`);
         const text = await cached.text();
