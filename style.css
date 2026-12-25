@@ -4159,3 +4159,19 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
 .songHeadFilters { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .songHeadFilters #pillFavs { cursor: pointer; font: inherit; }
 .songHeadFilters #search { min-width: 0; }
+
+/* Loading, library and persistent settings controls */
+.appLoadingText { font-size: 1.05rem; }
+.songArtist { font-size: .92rem; }
+.songArtistGroupName { font-size: 1.02rem; }
+.songHeadFilters { flex: 0 1 340px; }
+.songHeadFilters #search { width: 100%; max-width: none; flex: 1 1 0; }
+.songHeadFilters #pillFavs { flex: 0 0 auto; }
+#settingsTabContainer .settingsSidebar,
+#settingsTabContainer .settingsContent { display: flex; flex-direction: column; overflow: hidden; }
+#settingsTabContainer #btnCloseSettingsPage,
+#settingsTabContainer .settingsSearchControl { flex: 0 0 auto; }
+#settingsTabContainer .settingsCategoryHome,
+#settingsTabContainer .settingsCategoryView {
+  flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+}
