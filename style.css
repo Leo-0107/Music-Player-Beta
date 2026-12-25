@@ -4108,3 +4108,35 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
   padding-right: 12px;
   box-sizing: border-box;
 }
+
+/* EQ: one shared travel rail for the fill and the visible thumb.
+   The native range remains the accessible, interactive control. */
+#eqBands .vTrack { position: relative; box-sizing: border-box; }
+#eqBands .eqRail {
+  position: absolute; top: 13px; bottom: 13px; left: 50%;
+  width: 6px; transform: translateX(-50%);
+  pointer-events: none; z-index: 0;
+}
+#eqBands .eqRail::before {
+  content: ""; position: absolute; inset: 0; border-radius: 999px;
+  background: linear-gradient(to top, var(--accent) var(--eq-fill, 50%), var(--panel3) var(--eq-fill, 50%));
+}
+#eqBands .eqRail::after {
+  content: ""; position: absolute; left: 50%; bottom: var(--eq-fill, 50%);
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); transform: translate(-50%, 50%);
+}
+#eqBands .vSlider {
+  position: relative; z-index: 1; background: transparent;
+}
+#eqBands .vSlider::-webkit-slider-runnable-track { background: transparent; border: 0; }
+#eqBands .vSlider::-moz-range-track,
+#eqBands .vSlider::-moz-range-progress { background: transparent; border: 0; }
+#eqBands .vSlider::-webkit-slider-thumb {
+  width: 14px; height: 14px; margin: 0; border: 0;
+  background: transparent; box-shadow: none;
+}
+#eqBands .vSlider::-moz-range-thumb {
+  width: 14px; height: 14px; margin: 0; border: 0;
+  background: transparent; box-shadow: none;
+}
