@@ -2970,8 +2970,9 @@
     if(!el.playHistoryChart) return;
     const ctx = el.playHistoryChart.getContext("2d");
     const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
-    const w = Math.max(240, el.playHistoryChart.clientWidth || 300);
-    const h = Math.max(150, Math.min(240, w / 2.2));
+    const w = el.playHistoryChart.clientWidth;
+    const h = el.playHistoryChart.clientHeight;
+    if (!w || !h) return;
     el.playHistoryChart.width = Math.round(w * dpr);
     el.playHistoryChart.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2986,7 +2987,7 @@
 
     const counts = dates.map(d => state.playHistory[d] || 0);
     const maxVal = Math.max(...counts, 5);
-    const paddingLeft = 30, paddingBottom = 25, paddingTop = 15, paddingRight = 15;
+    const paddingLeft = 22, paddingBottom = 25, paddingTop = 15, paddingRight = 22;
     const chartW = w - paddingLeft - paddingRight;
     const chartH = h - paddingTop - paddingBottom;
 
