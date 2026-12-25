@@ -121,7 +121,7 @@ body {
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overscroll-behavior: none;
-  transition: background 0.3s ease, color 0.3s ease;
+  transition: color 0.3s ease;
 }
 
 /* メニュー表示時に背面スクロールを固定 */
@@ -4221,3 +4221,8 @@ body.theme-light .starBtn.active { color: #704800; }
 .songHeadFilters #pillFavs:not(.active):active { background: var(--panel2); color: var(--muted); filter: none; }
 .songHeadFilters #pillFavs.active:hover,
 .songHeadFilters #pillFavs.active:active { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); filter: none; }
+
+/* Keep the viewport painted while switching settings and home. */
+html { background-color: #121212; }
+html:has(body.theme-light) { background-color: #f7f8fa; }
+body { min-height: 100%; }
