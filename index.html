@@ -7,10 +7,10 @@
 <meta name="description" content="Music Player Betaは、音楽ファイルの再生、プレイリスト管理、イコライザー、音質調整、波形表示に対応したWeb音楽プレーヤーです。">
 <meta name="theme-color" content="#121212">
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
-<title>Music Player v7.6.58</title>
+<title>Music Player v7.6.59</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="stylesheet" href="style.css?v=7.6.52-r58">
+<link rel="stylesheet" href="style.css?v=7.6.59-r59">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -820,8 +820,7 @@
       <div class="sectionTitle">診断ログ一覧</div>
       <div id="mpDiagnosticsLogList" class="mpDiagnosticsLogList" aria-live="polite"></div>
       <div class="mpDiagnosticsLogActions">
-        <button class="btn small" id="mpDiagnosticsQuickCheck" type="button">再生を簡易チェック</button>
-        <button class="btn small" id="mpDiagnosticsCaptureAudio" type="button">音声診断を記録</button>
+        <button class="btn small" id="mpDiagnosticsQuickCheck" type="button">再生チェック・音声診断を記録</button>
         <button class="btn small" id="mpDiagnosticsCopy" type="button">診断情報をコピー</button>
         <button class="btn danger small" id="mpDiagnosticsClear" type="button">ログを消去</button>
       </div>
@@ -955,8 +954,8 @@
 (() => {
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
-  const APP_VERSION = "v7.6.58";
-  const BUILD_REVISION = 58;
+  const APP_VERSION = "v7.6.59";
+  const BUILD_REVISION = 59;
   const DIAGNOSTIC_HISTORY_LIMIT = 10;
   const DIAGNOSTIC_REPORT_MAX_CHARS = 10000;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
@@ -1566,14 +1565,6 @@
     hideDiagnosticNotice();
   });
   document.getElementById("mpErrorClear")?.addEventListener("click", clearDiagnostics);
-  document.getElementById("mpDiagnosticsCaptureAudio")?.addEventListener("click", () => {
-    captureAudioDiagnostics();
-    const button = document.getElementById("mpDiagnosticsCaptureAudio");
-    if (button) {
-      button.textContent = "音声診断を記録しました";
-      setTimeout(() => { button.textContent = "音声診断を記録"; }, 1800);
-    }
-  });
   document.getElementById("mpDiagnosticsQuickCheck")?.addEventListener("click", () => {
     const audioSignal = window.__musicPlayerGetAudioSignalDiagnostics?.() || null;
     const output = window.__musicPlayerGetOutputLatencyDiagnostics?.() || null;
@@ -1581,6 +1572,11 @@
     const result = document.getElementById("mpDiagnosticsQuickCheckResult");
     if (result) result.textContent = findings.join(" ");
     captureAudioDiagnostics();
+    const button = document.getElementById("mpDiagnosticsQuickCheck");
+    if (button) {
+      button.textContent = "チェック・記録しました";
+      setTimeout(() => { button.textContent = "再生チェック・音声診断を記録"; }, 1800);
+    }
   });
   document.getElementById("mpDiagnosticsCopy")?.addEventListener("click", copyDiagnostics);
   document.getElementById("mpDiagnosticsClear")?.addEventListener("click", clearDiagnostics);
@@ -1592,7 +1588,7 @@
 })();;
 </script>
 
-<script defer src="js/1. ctrl.js?v=7.6.52-r58"></script>
+<script defer src="js/1. ctrl.js?v=7.6.59-r59"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {
