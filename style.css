@@ -3936,7 +3936,7 @@ body.settings-page-open .header {
 /* EQ faders: compact rounded housing and accent fill, scoped to equalizer. */
 #eqBands .vBand { min-width: 0; gap: 5px; }
 #eqBands .vTrack {
-  width: min(100%, 34px); height: clamp(126px, 22vh, 180px);
+  width: min(100%, 34px); height: clamp(200px, 40dvh, 360px);
   box-sizing: border-box; padding: 6px 0;
   border: 1px solid var(--line); border-radius: 12px;
   background: var(--panel2);
