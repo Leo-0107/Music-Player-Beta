@@ -2284,10 +2284,7 @@ body.output-device-modal-open .sidebar {
 #playHistoryChart {
   display: block;
   width: 100%;
-  height: auto !important;
-  aspect-ratio: 2.2 / 1;
-  min-height: 150px;
-  max-height: 240px;
+  height: clamp(150px, 42vw, 220px) !important;
 }
 
 /* 2026-09 settings and speaker layout refinement */
