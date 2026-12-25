@@ -1592,7 +1592,7 @@ function updateSpatialAudioFromClock(isPlaying) {
     });
   }
 
-  const HOME_LAYOUTS = ["default", "play", "simple"];
+  const HOME_LAYOUTS = ["default", "play", "simple", "play-simple"];
 
   function normalizeHomeLayout(value) {
     const mode = String(value || "default");
@@ -1609,6 +1609,7 @@ function updateSpatialAudioFromClock(isPlaying) {
     home.classList.toggle("home-layout-default", mode === "default");
     home.classList.toggle("home-layout-simple", mode === "simple");
     home.classList.toggle("home-layout-play", mode === "play");
+    home.classList.toggle("home-layout-play-simple", mode === "play-simple");
     settingsButtons.forEach(button => {
       const active = button.dataset.homeLayout === mode;
       button.classList.toggle("active", active);
@@ -1630,7 +1631,7 @@ function updateSpatialAudioFromClock(isPlaying) {
       button.addEventListener("click", () => {
         const mode = normalizeHomeLayout(button.dataset.homeLayout);
         applyHomeLayout(mode, true);
-        toast("ホームレイアウトを「" + (mode === "simple" ? "シンプル" : mode === "play" ? "プレイビュー" : "デフォルト") + "」に変更しました");
+        toast("ホームレイアウトを「" + (mode === "simple" ? "シンプル" : mode === "play-simple" ? "プレイビュー（シンプル）" : mode === "play" ? "プレイビュー（デフォルト）" : "デフォルト") + "」に変更しました");
       });
     });
 
