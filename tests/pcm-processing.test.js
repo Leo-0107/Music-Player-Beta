@@ -610,7 +610,7 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.ok(librarySource.includes("miniPlayerEl?.getBoundingClientRect().top"));
   assert.ok(librarySource.includes("new ResizeObserver(syncProgressPosition)"));
   assert.ok(indexSource.includes(`window.__musicPlayerBuildRevision = BUILD_REVISION;`));
-  assert.match(audioSource, /NO IMAGE #\\$\\{window\\.__musicPlayerBuildRevision \\?\\? "\\?"\\}/);
+  assert.match(audioSource, /NO IMAGE #\$\{window\.__musicPlayerBuildRevision \?\? "\?"\}/);
   assert.ok(manifestSource.includes(`Music Player ${appVersion}`));
   assert.ok(serviceWorkerSource.includes(`music-player-app-v${releaseTag}`));
   assert.ok(indexSource.includes(releaseTag));
