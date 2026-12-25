@@ -34,6 +34,8 @@ const releaseTag = `${String(appVersion).replace(/^v/, "")}-r${buildRevision}`;
 test("release version synchronization and diagnostic history bound are explicit", () => {
   assert.ok(appVersion);
   assert.ok(Number.isInteger(buildRevision) && buildRevision >= 0);
+  assert.equal(Number(appVersion.match(/^v\\d+\\.\\d+\\.(\\d+)$/)?.[1]), buildRevision,
+    "APP_VERSION suffix and BUILD_REVISION must always match");
   assert.match(indexSource, /const DIAGNOSTIC_HISTORY_LIMIT = 10;/);
   assert.doesNotMatch(indexSource, /entries = entries\.slice\(-10\)/);
   assert.match(indexSource, /entries = saved\.slice\(-DIAGNOSTIC_HISTORY_LIMIT\)/);
@@ -607,7 +609,8 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.match(indexSource, /right:max\(10px,env\(safe-area-inset-right,0px\)\)/);
   assert.ok(librarySource.includes("miniPlayerEl?.getBoundingClientRect().top"));
   assert.ok(librarySource.includes("new ResizeObserver(syncProgressPosition)"));
-  assert.ok(audioSource.includes(`const BUILD_REVISION = ${buildRevision};`));
+  assert.ok(indexSource.includes(`window.__musicPlayerBuildRevision = BUILD_REVISION;`));
+  assert.match(audioSource, /NO IMAGE #\\$\\{window\\.__musicPlayerBuildRevision \\?\\? "\\?"\\}/);
   assert.ok(manifestSource.includes(`Music Player ${appVersion}`));
   assert.ok(serviceWorkerSource.includes(`music-player-app-v${releaseTag}`));
   assert.ok(indexSource.includes(releaseTag));
@@ -6290,7 +6293,7 @@ test("playback speed slider centers 1x and range controls share consistent styli
 });
 
 
-test("NO IMAGE placeholder uses theme-aware high-contrast colors without changing embedded cover rendering", () => {
+test("NO IMAGE placeholder uses the same current BR as app diagnostics", () => {\n  assert.match(indexSource, /const BUILD_REVISION = (\\d+);[\\s\\S]*?window\\.__musicPlayerBuildRevision = BUILD_REVISION;/);\n  assert.match(audioSource, /NO IMAGE #\\$\\{window\\.__musicPlayerBuildRevision \\?\\? "\\?"\\}/);\n});\n\ntest("NO IMAGE placeholder uses theme-aware high-contrast colors without changing embedded cover rendering", () => {
   const start = audioSource.indexOf("function updateArtwork(song)");
   const end = audioSource.indexOf("// 同じ再生要素の映像データ", start);
   assert.ok(start >= 0 && end > start, "artwork renderer must exist");
