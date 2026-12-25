@@ -4101,3 +4101,10 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
   box-sizing: border-box; margin: 0;
 }
 #eqBands .vSlider::-moz-range-thumb { box-sizing: border-box; margin: 0; }
+
+/* Home gutters: apply to the whole home content in both layouts. */
+.app .mainContent:has(> #homeElements:not([style*="display: none"])) {
+  padding-left: 12px;
+  padding-right: 12px;
+  box-sizing: border-box;
+}
