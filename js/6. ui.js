@@ -1931,6 +1931,11 @@ function updateSpatialAudioFromClock(isPlaying) {
       requestWaveStaticFrame();
       await waitForStartupPaint();
 
+    } catch (error) {
+      console.error("Music Player initial UI setup failed:", error);
+      window.__musicPlayerReportError?.("STARTUP", "initial UI", error);
+    }
+    try {
       updateAppLoadingProgress(82, "保存データベースを確認しています...");
       await initDB();
       await restoreCustomThemeBackground();
