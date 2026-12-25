@@ -4065,3 +4065,9 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
   }
   .app .mainContent:has(> #homeElements:not([style*="display: none"])) { padding-left: 2px; padding-right: 2px; }
 }
+
+/* Home: restore a modest horizontal inset. */
+.app:has(#homeElements:not([style*="display: none"])) {
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+}
