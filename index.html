@@ -7,10 +7,10 @@
 <meta name="description" content="Music Player Betaは、音楽ファイルの再生、プレイリスト管理、イコライザー、音質調整、波形表示に対応したWeb音楽プレーヤーです。">
 <meta name="theme-color" content="#121212">
 <meta http-equiv="permissions-policy" content="speaker-selection=(self)">
-<title>Music Player v7.6.47</title>
+<title>Music Player v7.6.48</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
-<link rel="stylesheet" href="style.css?v=7.6.47-r47">
+<link rel="stylesheet" href="style.css?v=7.6.48-r48">
 <style id="responsive-song-list-fix">
 /* スマホなど狭い画面では、曲名を優先して操作ボタンを下へ移動 */
 .song {
@@ -214,8 +214,8 @@
         <div class="sectionCard">
           <div class="sectionTitle">ホームレイアウト</div>
           <div class="homeLayoutOptionList" id="homeLayoutSettingsBtns">
-            <button class="btn small homeLayoutOption" data-home-layout="default" type="button">デフォルト</button>
-            <button class="btn small homeLayoutOption" data-home-layout="simple" type="button">シンプル: ジャケット・再生バー・前/再生/次</button>
+            <button class="btn small homeLayoutOption" data-home-layout="default" type="button"><span class="layoutMini" aria-hidden="true"><span class="miniCover"></span><span class="miniControls"><span class="miniSeek"></span><span class="miniButtons"><i></i><i></i><i></i></span></span><span class="miniList"><i></i><i></i></span></span><span>デフォルト</span></button>
+            <button class="btn small homeLayoutOption" data-home-layout="simple" type="button"><span class="layoutMini simple" aria-hidden="true"><span class="miniCover"></span><span class="miniControls"><span class="miniSeek"></span><span class="miniButtons"><i></i><i></i><i></i></span></span></span><span>シンプル</span></button>
           </div>
         </div>
       </div>
@@ -955,8 +955,8 @@
 (() => {
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
-  const APP_VERSION = "v7.6.47";
-  const BUILD_REVISION = 47;
+  const APP_VERSION = "v7.6.48";
+  const BUILD_REVISION = 48;
   const DIAGNOSTIC_HISTORY_LIMIT = 10;
   const DIAGNOSTIC_REPORT_MAX_CHARS = 10000;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
@@ -1592,7 +1592,7 @@
 })();;
 </script>
 
-<script defer src="js/1. ctrl.js?v=7.6.47-r47"></script>
+<script defer src="js/1. ctrl.js?v=7.6.48-r48"></script>
 <script>
   // 起動最終保護：バックグラウンド滞在時間を除外し、表示中の時間だけを計測する。
   (() => {
