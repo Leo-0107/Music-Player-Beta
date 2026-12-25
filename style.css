@@ -3959,3 +3959,14 @@ body.settings-page-open .header {
   width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--accent);
 }
 #eqBands .eqBandFrequency { margin-top: 0; }
+
+/* Settings back button and search share one row, including on narrow screens. */
+#settingsTabContainer .settingsSearchHeader {
+  flex-direction: row; align-items: center; gap: 12px;
+}
+#settingsTabContainer .settingsSearchHeader #btnCloseSettingsPage {
+  flex: 0 0 auto; white-space: nowrap;
+}
+#settingsTabContainer .settingsSearchHeader .settingsSearchControl {
+  flex: 1 1 0; min-width: 0; width: auto; margin: 0;
+}
