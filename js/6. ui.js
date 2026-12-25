@@ -515,6 +515,7 @@
     el.pillFavs.addEventListener("click", () => {
       state.favOnly = !state.favOnly;
       el.pillFavs.classList.toggle("active", state.favOnly);
+      el.pillFavs.setAttribute("aria-pressed", String(state.favOnly));
       renderSongList();
     });
   }
