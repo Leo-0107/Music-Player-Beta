@@ -6029,7 +6029,8 @@ test("True Peak limiting runs in an AudioWorklet with ScriptProcessor compatibil
   assert.match(audioSource, /createScriptProcessor\(callbackFrames, 2, 2\)/);
   assert.match(truePeakWorkletSource, /this\.lookaheadFrames = 128/);
   assert.match(truePeakWorkletSource, /registerProcessor\("music-player-true-peak-limiter"/);
-  assert.ok(indexSource.includes(`window.__musicPlayerBuildRevision = BUILD_REVISION;`));\n  assert.match(audioSource, /NO IMAGE #\\$\\{window\\.__musicPlayerBuildRevision \\?\\? "\\?"\\}/);
+  assert.ok(indexSource.includes(`window.__musicPlayerBuildRevision = BUILD_REVISION;`));
+  assert.match(audioSource, /NO IMAGE #\$\{window\.__musicPlayerBuildRevision \?\? "\?"\}/);
 });
 
 test("True Peak Worklet uses linked-channel lookahead and smooth gain transitions", () => {
