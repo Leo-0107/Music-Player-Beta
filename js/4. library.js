@@ -1403,7 +1403,7 @@
         });
       }
       // ジャケット未設定・読み込み失敗時もAndroidのメディア通知にアプリアイコンを渡す。
-      metadataInit.artwork.push({
+      if (!metadataInit.artwork.length) metadataInit.artwork.push({
         src: new URL("./icon-512.png", document.baseURI).href,
         sizes: "512x512",
         type: "image/png"
