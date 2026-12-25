@@ -4209,3 +4209,9 @@ body:has(#settingsTabContainer[style*="display: block"]) .bottomNav { display:no
 
 /* Match the dark settings surface without changing light or custom themes. */
 body:not(.theme-light):not(.theme-custom):has(#homeElements:not([style*="display: none"])) { background: #121212; }
+
+/* Readable status and favorite labels in both themes. */
+.networkStatus.isOnline { color: #86efac; }
+body.theme-light .networkStatus.isOnline { color: #166534; }
+.starBtn.active { color: #f8d25c; }
+body.theme-light .starBtn.active { color: #704800; }
