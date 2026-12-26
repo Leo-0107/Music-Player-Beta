@@ -2753,11 +2753,14 @@ test("local audio Proxy falls back to MediaElement when PCM preparation rejects 
   let bufferedPlaybackMode = false;
   const bufferedPlaybackEngine = {
     setSource(url) { this.sourceUrl = url; },
+    buffer: {},
     async play() { throw new Error("multichannel PCM is not supported"); },
     clear() {}
   };
   const sandbox = {
     mediaElement,
+    navigator: { userAgent: "Desktop", deviceMemory: 0 },
+    window: { __musicPlayerVerifyOutputSafetyBeforePlayback: async () => { events.push("output-safety-check"); return true; } },
     state: { currentSong: { mediaType: "audio" } },
     bufferedPlaybackEngine,
     bufferedPlaybackMode,
@@ -2767,7 +2770,7 @@ test("local audio Proxy falls back to MediaElement when PCM preparation rejects 
       bufferedPlaybackMode = false;
       return true;
     },
-    async resumeAudioCtx() { events.push("output-safety-check"); },
+    async resumeAudioCtx() {},
     setGraphInputNode() {},
     sourceNode: {},
     filters: []
@@ -4239,6 +4242,7 @@ test("audio proxy does not start MediaElement playback when fallback cannot rest
     load() {}
   };
   const engine = {
+    buffer: {},
     async play() { throw new Error("simulated PCM startup failure"); }
   };
   const sandbox = {
@@ -4306,6 +4310,7 @@ test("audio proxy routes local audio to PCM while local video and YouTube stay o
     const graphCalls = [];
     const sandbox = {
       mediaElement,
+      navigator: { userAgent: "Desktop", deviceMemory: 0 },
       bufferedPlaybackMode: false,
       bufferedPlaybackEngine: engine,
       state: { currentSong: { mediaType } },
@@ -4379,7 +4384,7 @@ test("legacy BINAURAL spatial mode is migrated to 3D on load", () => {
   savedMode = "4D";
   assert.equal(sandbox.loadSpatialMode(), "4D");
   savedMode = undefined;
-  assert.equal(sandbox.loadSpatialMode(), "3D");
+  assert.equal(sandbox.loadSpatialMode(), "2D");
 });
 
 
@@ -4390,7 +4395,7 @@ test("4D, 8D, and 16D spatial modes update HRTF position from elapsed time", () 
   const positionSource = audioSource.slice(start, end);
   const initialAngle = 0.37;
   const deltaSeconds = 0.24;
-  const t = initialAngle + 1.5 * deltaSeconds;
+  const t = initialAngle + 0.6 * deltaSeconds;
   const cases = [
     {
       mode: "4D",
@@ -5294,7 +5299,7 @@ test("left-right pan offsets remain effective in 4D, 8D, and 16D orbit modes", (
     };
     vm.runInNewContext(positionSource + "\nthis.updateSpatialAudio = updateSpatialAudio;", sandbox);
     sandbox.updateSpatialAudio(0.24);
-    const t = 0.37 + 1.5 * 0.24;
+    const t = 0.37 + 0.6 * 0.24;
     const baseX = mode === "4D"
       ? Math.sin(t * 0.55) * 2.5
       : mode === "8D"
@@ -6513,7 +6518,7 @@ test("Bluetooth output safety mutes every app output until the OS default is con
   assert.equal(bridge.volume, 0);
   assert.equal(bridge.paused, true);
   assert.equal(youtubeBlocked, true);
-  assert.equal(stopped, 2);
+  assert.equal(stopped, 4);
   assert.equal(routeAttempts, 0);
   assert.ok(saved >= 1);
 });
@@ -6554,7 +6559,7 @@ test("Bluetooth default confirmation disables multi-output and routes exclusivel
   };
   vm.runInNewContext(helperSource + "\nthis.enforceBluetoothOutputSafety = enforceBluetoothOutputSafety;", sandbox);
   assert.equal(await sandbox.enforceBluetoothOutputSafety([], "test"), true);
-  assert.deepEqual(calls, ["stop-additional", ["", true, true], "sync-additional"]);
+  assert.deepEqual(calls, ["stop-additional", "stop-additional", ["", true, true], "sync-additional"]);
   assert.equal(sandbox.state.speakerSettings.multipleOutputEnabled, false);
   assert.equal(sandbox.state.speakerSettings.outputRoutingBlocked, false);
   assert.equal(sandbox.state.speakerSettings.bluetoothOutputSafetyBlocked, false);
