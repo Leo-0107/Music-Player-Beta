@@ -2768,6 +2768,7 @@ test("local audio Proxy falls back to MediaElement when PCM preparation rejects 
     async switchBufferedPlaybackToMediaElement() {
       events.push("media-element-fallback");
       bufferedPlaybackMode = false;
+      sandbox.bufferedPlaybackMode = false;
       return true;
     },
     async resumeAudioCtx() {},
@@ -3729,6 +3730,7 @@ test("MediaElement fallback preserves the PCM position and resumes through the e
     bufferedPlaybackMode: true,
     bufferedPlaybackEngine: engine,
     mediaElement,
+    audio: mediaElement,
     currentRate: 1.25,
     filters: [{}],
     audioCtx: null,
@@ -3780,6 +3782,7 @@ test("MediaElement fallback keeps a paused PCM session paused", async () => {
     bufferedPlaybackMode: true,
     bufferedPlaybackEngine: engine,
     mediaElement,
+    audio: mediaElement,
     currentRate: 1,
     filters: [],
     audioCtx: null,
@@ -3827,6 +3830,7 @@ test("MediaElement fallback waits for delayed metadata before restoring seek and
     bufferedPlaybackMode: true,
     bufferedPlaybackEngine: engine,
     mediaElement,
+    audio: mediaElement,
     currentRate: 1.5,
     filters: [{}],
     audioCtx: null,
@@ -3880,6 +3884,7 @@ test("MediaElement fallback timeout stays paused and restores the saved seek whe
     bufferedPlaybackMode: true,
     bufferedPlaybackEngine: engine,
     mediaElement,
+    audio: mediaElement,
     currentRate: 1,
     filters: [{}],
     audioCtx: null,
@@ -4250,8 +4255,10 @@ test("audio proxy does not start MediaElement playback when fallback cannot rest
     bufferedPlaybackMode: true,
     bufferedPlaybackEngine: engine,
     canUseBufferedPlayback() { return canUsePcm; },
+    window: { __musicPlayerVerifyOutputSafetyBeforePlayback: async () => true },
     async switchBufferedPlaybackToMediaElement() {
       fallbackCalls++;
+      if (fallbackReady) sandbox.bufferedPlaybackMode = false;
       return fallbackReady;
     },
     async resumeAudioCtx() {},
@@ -6630,8 +6637,8 @@ test("Bluetooth output is muted before switching to the confirmed OS default rou
 
 test("HTML media-element playback and PCM fallback cannot bypass output safety verification", () => {
   assert.match(stateSource, /property === "play"[\s\S]*?__musicPlayerVerifyOutputSafetyBeforePlayback[\s\S]*?media-element-playback/);
-  assert.match(stateSource, /await resumeAudioCtx\(\);[\s\S]*?return mediaElement\.play\(\)/);
-  assert.match(audioSource, /if \(shouldResume\) \{\s*await resumeAudioCtx\(\);\s*await mediaElement\.play\(\)/);
+  assert.match(stateSource, /await resumeAudioCtx\(\);[\s\S]*?return audio\.play\(\)/);
+  assert.match(audioSource, /if \(shouldResume\) \{\s*await resumeAudioCtx\(\);\s*await audio\.play\(\)/);
 });
 
 test("main output bridge never autoplays before its selected sink is confirmed", () => {

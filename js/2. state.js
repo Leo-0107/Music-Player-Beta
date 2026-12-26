@@ -470,7 +470,7 @@
                   throw new Error("フォールバックの再生位置を復元できなかったため、再生を保留しました。位置復元後にもう一度再生してください。");
                 }
                 await resumeAudioCtx();
-                return mediaElement.play();
+                return audio.play();
               }
               // 全曲PCMが未準備ならデコードを待たず、安全確認付きの通常再生へ。
               if (!bufferedPlaybackEngine.buffer) {
@@ -488,7 +488,7 @@
                   throw new Error("フォールバックの再生位置を復元できなかったため、再生を保留しました。位置復元後にもう一度再生してください。");
                 }
                 await resumeAudioCtx();
-                return mediaElement.play();
+                return audio.play();
               }
             };
           case "pause":
