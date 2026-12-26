@@ -153,12 +153,12 @@ test("installed app name follows the current release version", () => {
     /"short_name": "Music Player v\$\{shortVersion\}"/);
 });
 
-test("home layout supports only default and simple modes", () => {
+test("home layout supports default, play, simple and play-simple modes", () => {
   assert.match(indexSource, /id="homeElements" class="home-layout-default"/);
   assert.match(indexSource, /data-home-layout="default"/);
   assert.match(indexSource, /data-home-layout="simple"/);
   assert.doesNotMatch(indexSource, /data-home-layout="[1-5]"/);
-  assert.match(uiSource, /const HOME_LAYOUTS = \["default", "simple"\]/);
+  assert.match(uiSource, /const HOME_LAYOUTS = \["default", "play", "simple", "play-simple"\]/);
   const normalizeStart = uiSource.indexOf("  const HOME_LAYOUTS =");
   const normalizeEnd = uiSource.indexOf("\n  function applyHomeLayout", normalizeStart);
   assert.ok(normalizeStart >= 0 && normalizeEnd > normalizeStart);
@@ -166,6 +166,8 @@ test("home layout supports only default and simple modes", () => {
   vm.runInNewContext(uiSource.slice(normalizeStart, normalizeEnd) +
     "\nthis.normalizeHomeLayout = normalizeHomeLayout;", sandbox);
   assert.equal(sandbox.normalizeHomeLayout("simple"), "simple");
+  assert.equal(sandbox.normalizeHomeLayout("play"), "play");
+  assert.equal(sandbox.normalizeHomeLayout("play-simple"), "play-simple");
   assert.equal(sandbox.normalizeHomeLayout("default"), "default");
   assert.equal(sandbox.normalizeHomeLayout("4"), "default");
   assert.match(styleSource, /home-layout-simple \.homeControls > \.controls:has\(#btnRewind10\)/);
@@ -291,8 +293,8 @@ test("Android installed PWA uses app-colored system bars and maskable launcher i
 
 test("ZIP size thresholds warn and allow explicit continuation instead of rejecting", () => {
   assert.ok(librarySource.includes("oversizedZipFiles = zipFiles.filter"));
-  assert.ok(librarySource.includes('window.confirm("大きなファイルの読み込み警告'));
-  assert.ok(librarySource.includes("続行して読み込みますか"));
+  assert.ok(librarySource.includes("window.confirm(message)"));
+  assert.ok(librarySource.includes("今回の読み込みを続行しますか"));
   assert.ok(!librarySource.includes("ZIPが大きすぎるため読み込みを停止しました"));
 });
 
@@ -902,9 +904,9 @@ test("range progress fill follows the value and speaker volume controls are long
   sandbox.update(range);
   assert.equal(properties["--range-progress"], undefined, "vertical sliders do not use horizontal progress fill");
   assert.match(styleSource, /input\[type="range"\]:not\(\.vSlider\):not\(\.channelSlider\)::-webkit-slider-runnable-track[\s\S]*?linear-gradient\(/);
-  assert.match(styleSource, /\.vTrack\s*\{[^}]*height:\s*240px/);
-  assert.match(styleSource, /\.vSlider\s*\{[^}]*height:\s*240px/);
-  assert.match(styleSource, /\.channelSlider\s*\{[^}]*height:\s*clamp\(260px,\s*42vh,\s*340px\)/);
+  assert.match(styleSource, /#eqBands \.vTrack\s*\{[^}]*height:\s*clamp\(420px,/);
+  assert.match(styleSource, /#eqBands \.vSlider\s*\{[^}]*height:\s*100%/);
+  assert.match(styleSource, /\.channelSlider\s*\{[^}]*height:\s*clamp\(380px,\s*62vh,\s*520px\)/);
   assert.match(styleSource, /\.channelSlider::-webkit-slider-runnable-track\s*\{[^}]*height:\s*100%[^}]*background:\s*var\(--panel3\)/s);
   assert.doesNotMatch(styleSource, /\.vSlider::-webkit-slider-runnable-track\s*\{[^}]*linear-gradient/);
   assert.ok(uiSource.includes("updateRangeProgressVisual(el.progress)"));
@@ -5364,7 +5366,7 @@ test("mic feedback strength slider and value label are mapped for event registra
   assert.match(outputSource, /el\.micFeedbackStrength\.addEventListener\("input"/);
 });
 test("track loudness normalization and manual output level share the protected output path", () => {
-  assert.match(stateSource, /normalizeTrackVolume: loadBool\(STORAGE\.normalizeTrackVolume, true\)/);
+  assert.match(stateSource, /normalizeTrackVolume: loadBool\(STORAGE\.normalizeTrackVolume, false\)/);
   assert.match(stateSource, /outputLevelDb: Math\.max\(-12, Math\.min\(0/);
   assert.match(indexSource, /id="outputLevelDb" min="-12" max="0"/);
   assert.match(audioSource, /const canBoost = state\.clippingProtection !== false && state\.speakerSettings\?\.multipleOutputEnabled !== true/);
@@ -5786,7 +5788,8 @@ test("ZIP expanded-size thresholds warn before extraction and continue on confir
   assert.ok(librarySource.includes("const MAX_EXTRACTED_BYTES = 128 * 1024 * 1024"));
   assert.ok(librarySource.includes("const MAX_SINGLE_EXTRACTED_BYTES = 64 * 1024 * 1024"));
   assert.ok(librarySource.includes("oversizedEntryCount"));
-  assert.ok(librarySource.includes("ZIP展開サイズの警告"));
+  assert.ok(librarySource.includes("archiveWarnings.push("));
+  assert.ok(librarySource.indexOf("window.confirm(message)") < librarySource.indexOf("delete activeZip.files[item.entryName]"));
   assert.ok(librarySource.includes("delete activeZip.files[item.entryName]"));
   assert.ok(!librarySource.includes("actualExtractedBytes + blob.size > MAX_EXTRACTED_BYTES"));
 });
@@ -6118,7 +6121,7 @@ test("BR47 True Peak estimate limiter is wired to main and additional output", (
   assert.ok(outputSource.includes("truePeakLimiterNode: routeTruePeakLimiterNode"));
   assert.ok(outputSource.includes("connectTruePeakLimiterOutput(runtime.truePeakLimiterNode, target)"));
   assert.ok(indexSource.includes('id="truePeakLimiterEnabled"'));
-  assert.ok(stateSource.includes('truePeakLimiterEnabled: loadBool(STORAGE.truePeakLimiterEnabled, true)'));
+  assert.ok(stateSource.includes('truePeakLimiterEnabled: loadBool(STORAGE.truePeakLimiterEnabled, false)'));
 });
 
 test("devicechange pauses playback synchronously before output enumeration", () => {
@@ -6321,7 +6324,7 @@ test("NO IMAGE placeholder uses theme-aware high-contrast colors without changin
   const end = audioSource.indexOf("// 同じ再生要素の映像データ", start);
   assert.ok(start >= 0 && end > start, "artwork renderer must exist");
   const source = audioSource.slice(start, end);
-  assert.match(source, /if \(song\?\.coverUrl\)[\s\S]*?img\.src = coverUrl;[\s\S]*?return;/);
+  assert.match(source, /if \(useCover && song\?\.coverUrl\)[\s\S]*?img\.src = coverUrl;[\s\S]*?return;/);
   assert.match(source, /getComputedStyle\(document\.body\)\.getPropertyValue\("--text"\)/);
   assert.match(source, /const lightForeground = textLuminance > 0\.45/);
   assert.match(source, /lightForeground \? "#202630" : "#eef2f6"/);
