@@ -81,7 +81,8 @@ test("Android media-session metadata is refreshed with artwork fallback and fail
 });
 
 test("PWA media-session controls are registered and route playback actions for audio and YouTube", async () => {
-  assert.match(audioSource, /function setupMediaSessionRemoteControls\(\)[\s\S]*bindAction\('play', \(\) => playPause\(\)\)[\s\S]*bindAction\('pause', \(\) => playPause\(\)\)/);
+  assert.match(audioSource, /bindAction\('play', \(\) => \{[\s\S]*?recoverBackgroundPlayback\(\)/);
+  assert.match(audioSource, /bindAction\('pause', \(\) => \{[\s\S]*?setPlaybackIntent\(false\)/);
   assert.match(audioSource, /setupMediaSessionRemoteControls\(\);/);
   assert.match(audioSource, /__musicPlayerSeekMediaSession\?\.\("relative", -skip\)/);
   assert.match(audioSource, /__musicPlayerStopYoutube\?\.\(\)/);
@@ -109,6 +110,12 @@ test("PWA media-session controls are registered and route playback actions for a
       __musicPlayerSeekMediaSession: (mode, value) => { calls.push([mode, value]); return true; },
       __musicPlayerStopYoutube: () => { calls.push(["stop"]); return true; }
     },
+    playbackIntent: false,
+    state: { currentSong: { mediaType: "audio" } },
+    audio: { paused: false, currentTime: 0, pause() { calls.push(["pause"]); } },
+    setPlaybackIntent(value) { sandbox.playbackIntent = value; },
+    releaseWakeLock() {}, updatePlayPauseUI() {}, savePlaybackMemory() {}, updateMediaSessionPosition() {},
+    recoverBackgroundPlayback: async () => { calls.push(["recover"]); },
     playPause: () => { calls.push(["toggle"]); },
     prevTrack: () => { calls.push(["previous"]); },
     nextTrack: () => { calls.push(["next"]); }
@@ -117,6 +124,7 @@ test("PWA media-session controls are registered and route playback actions for a
     "\nsetupMediaSessionRemoteControls();", sandbox);
 
   await actions.get("play")();
+  sandbox.playbackIntent = true;
   actions.get("pause")();
   actions.get("previoustrack")();
   actions.get("nexttrack")();
@@ -125,7 +133,7 @@ test("PWA media-session controls are registered and route playback actions for a
   actions.get("seekto")({ seekTime: 42 });
   actions.get("stop")();
   assert.deepEqual(calls, [
-    ["toggle"], ["toggle"], ["previous"], ["next"],
+    ["toggle"], ["pause"], ["previous"], ["next"],
     ["relative", -5], ["relative", 12], ["absolute", 42], ["stop"]
   ]);
 });
