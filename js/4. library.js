@@ -496,6 +496,17 @@
     if (oversizedZipFiles.length) initialWarnings.push("ZIP圧縮サイズ目安（128MB）を超えるZIP：" + oversizedZipFiles.length + "件");
     const parseBudgetZipFiles = zipFiles.filter(file => Math.ceil(Number(file.size) * 2) + 24 * 1024 * 1024 > IMPORT_MEMORY_BUDGET_BYTES);
     if (parseBudgetZipFiles.length) initialWarnings.push("ZIP解析の推定メモリが端末予算を超えるZIP：" + parseBudgetZipFiles.length + "件");
+    // ZIP解析自体の推定メモリが予算を超える場合は、解析前に確認する。
+    if (parseBudgetZipFiles.length) {
+      const message = "読み込み警告\n\n" + initialWarnings.join("\n") +
+        "\n\nZIPの解析でメモリ不足になる可能性があります。続行しますか？";
+      if (!window.confirm(message)) {
+        toast("ファイルの読み込みをキャンセルしました");
+        closeProgress();
+        return;
+      }
+      initialWarnings.length = 0;
+    }
     if (!zipFiles.length && storedTrackSummary && storedMediaBytes + directMediaBytes > MAX_EXTRACTED_BYTES) {
       initialWarnings.push("保存済みメディアと今回追加するメディアの累計サイズ目安（128MB）を超えています");
     }
