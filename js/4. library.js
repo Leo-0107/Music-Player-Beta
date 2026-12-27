@@ -855,12 +855,25 @@
     state.playlistOrder = loadedSongs.map(s => s.name);
     saveState();
     renderAll();
-    void refreshMissingSongDurations(loadedSongs);
-    void refreshMissingVideoCovers(tracks);
-    void refreshMissingAudioMetadata(tracks).catch(error => {
-      console.warn("Audio metadata refresh failed:", error);
-      window.__musicPlayerReportError?.("METADATA", "refresh", error);
-    });
+    // Run optional library enrichment after the initial render, one category at a time.
+    // A later reload supersedes work that has not started yet.
+    const isCurrentLibrary = () => state.playlist === loadedSongs;
+    setTimeout(() => {
+      void (async () => {
+        for (const task of [
+          () => refreshMissingSongDurations(loadedSongs),
+          () => refreshMissingVideoCovers(tracks),
+          () => refreshMissingAudioMetadata(tracks)
+        ]) {
+          if (!isCurrentLibrary()) return;
+          try { await task(); } catch (error) {
+            console.warn("Library enrichment failed:", error);
+            window.__musicPlayerReportError?.("METADATA", "refresh", error);
+          }
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+      })();
+    }, 0);
     return true;
   }
 
