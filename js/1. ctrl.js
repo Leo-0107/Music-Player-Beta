@@ -1,19 +1,19 @@
 // ctrl.js
 (() => {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=7.6.84-r84', { updateViaCache: 'none' }).catch(err => { console.error('Service Worker registration failed:', err); window.__musicPlayerReportError?.('SW', 'registration', err); });
+    navigator.serviceWorker.register('./sw.js?v=7.6.85-r85', { updateViaCache: 'none' }).catch(err => { console.error('Service Worker registration failed:', err); window.__musicPlayerReportError?.('SW', 'registration', err); });
   }
 
   const base = new URL('.', document.currentScript?.src || 'js/1.%20ctrl.js');
   const files = [
-    '3. storage.js?v=7.6.84-r84',
-    '2. state.js?v=7.6.84-r84',
-    '7. audio.js?v=7.6.84-r84',
-    '11. audio-output.js?v=7.6.84-r84',
-    '9. buffered-playback-engine.js?v=7.6.84-r84',
-    '4. library.js?v=7.6.84-r84',
-    '6. ui.js?v=7.6.84-r84',
-    '5. youtube.js?v=7.6.84-r84'
+    '3. storage.js?v=7.6.85-r85',
+    '2. state.js?v=7.6.85-r85',
+    '7. audio.js?v=7.6.85-r85',
+    '11. audio-output.js?v=7.6.85-r85',
+    '9. buffered-playback-engine.js?v=7.6.85-r85',
+    '4. library.js?v=7.6.85-r85',
+    '6. ui.js?v=7.6.85-r85',
+    '5. youtube.js?v=7.6.85-r85'
   ];
 
   const LOAD_TIMEOUT_MS = 20000;
@@ -74,7 +74,20 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), LOAD_TIMEOUT_MS);
 
-    return fetch(url, { cache: 'no-cache', signal: controller.signal })
+    // Use only this release's pre-cached shell; avoid revalidating every script on warm starts.
+    const getResponse = async () => {
+      try {
+        if ('caches' in window) {
+          const cache = await caches.open('music-player-app-v7.6.85-r85');
+          const cached = await cache.match(url) || await cache.match(url, { ignoreSearch: true });
+          if (cached) return cached;
+        }
+      } catch (error) {
+        console.warn('Music Player startup cache unavailable:', error);
+      }
+      return fetch(url, { cache: 'no-cache', signal: controller.signal });
+    };
+    return getResponse()
       .then(response => {
         if (!response.ok) throw new Error(`Failed to load ${file}: ${response.status}`);
         return readScriptResponse(response, file);
@@ -86,7 +99,7 @@
           await new Promise(resolve => setTimeout(resolve, 500));
           return loadScriptPart(file, attempt + 1);
         }
-        const cached = await caches.open('music-player-app-v7.6.84-r84').then(cache => cache.match(url, { ignoreSearch: true }));
+        const cached = await caches.open('music-player-app-v7.6.85-r85').then(cache => cache.match(url, { ignoreSearch: true }));
         if (!cached) throw error;
         console.warn(`Music Player JS cache fallback: ${file}`);
         const text = await cached.text();
