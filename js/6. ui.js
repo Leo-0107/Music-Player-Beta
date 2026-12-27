@@ -1932,7 +1932,6 @@ function updateSpatialAudioFromClock(isPlaying) {
 
       updateAppLoadingProgress(65, "波形と操作画面を準備しています...");
       requestWaveStaticFrame();
-      await waitForStartupPaint();
 
     } catch (error) {
       console.error("Music Player initial UI setup failed:", error);
@@ -1948,7 +1947,6 @@ function updateSpatialAudioFromClock(isPlaying) {
       renderEqualizer();
 
       updateAppLoadingProgress(98, "ホーム画面の表示を仕上げています...");
-      await waitForStartupPaint();
       revealAppAfterHomeReady();
       homeRevealed = true;
     } catch (error) {
