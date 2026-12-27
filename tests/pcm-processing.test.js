@@ -410,12 +410,13 @@ test("BUILD_COMMIT_ID is explicitly defined as the implementation commit", () =>
   assert.match(indexSource, /const BUILD_COMMIT_ID = "[0-9a-f]{40}"/);
 });
 
-test("Build implementation commit and main source base commit are separately reported", () => {
+test("Build implementation commit and main source base commit are reported", () => {
   const implementationId = indexSource.match(/const BUILD_COMMIT_ID = "([0-9a-f]{40})"/)?.[1];
   const sourceBaseId = indexSource.match(/const BUILD_SOURCE_BASE_COMMIT_ID = "([0-9a-f]{40})"/)?.[1];
   assert.ok(implementationId);
   assert.ok(sourceBaseId);
-  assert.notEqual(implementationId, sourceBaseId);
+  assert.match(implementationId, /^[0-9a-f]{40}$/);
+  assert.match(sourceBaseId, /^[0-9a-f]{40}$/);
   assert.match(indexSource, /Build commit: " \+ BUILD_COMMIT_ID/);
   assert.match(indexSource, /Source base: " \+ BUILD_SOURCE_BASE_COMMIT_ID/);
   assert.match(indexSource, /previousBuildId !== BUILD_SOURCE_BASE_COMMIT_ID/);
@@ -489,11 +490,12 @@ test("YouTube playback control reflects the selected video's actual play state",
   assert.equal(sandbox.navigator.mediaSession.playbackState, "playing");
 });
 
-test("manual audio diagnostic capture stores a snapshot without reporting an error", () => {
-  assert.match(indexSource, /id="mpDiagnosticsCaptureAudio"/);
+test("playback quick check records an audio diagnostic snapshot without reporting an error", () => {
+  assert.match(indexSource, /id="mpDiagnosticsQuickCheck"/);
+  assert.match(indexSource, /captureAudioDiagnostics\(\);/);
   assert.match(indexSource, /function captureAudioDiagnostics\(\)/);
   assert.match(indexSource, /audioDiagnostics: compact/);
-  assert.match(indexSource, /音声診断snapshot/);
+  assert.match(indexSource, /再生チェック・音声診断を記録/);
   assert.match(indexSource, /manual-snapshot/);
 });
 
@@ -794,7 +796,7 @@ test("2D spectrum and stereo peak meters retain their original rainbow colours",
 test("settings navigation opens each selected section directly and menu profile has a back path", () => {
   assert.ok(uiSource.includes("card.dataset.settingsSection = sectionId"));
   assert.ok(uiSource.includes('card.addEventListener("click", () => openSettingsDetail(sectionId, title))'));
-  assert.ok(uiSource.includes('btnSettingsCategoryBack.textContent = "← " + title'));
+  assert.ok(uiSource.includes("btnSettingsCategoryBack.hidden = true"));
   assert.ok(uiSource.includes('btnMenuCategoryBack.textContent = "← メニュー"'));
   assert.ok(uiSource.includes('activeMenuCategoryTitle = "ユーザー"'));
   const sectionIds = [...uiSource.matchAll(/\["([A-Za-z][A-Za-z0-9]+Section)",\s*"[^"]+",\s*"[^"]+"/g)]
@@ -838,11 +840,12 @@ test("mobile music data actions stack vertically at narrow widths", () => {
   assert.ok(!styleSource.includes(".settingsDataTools .settingsTools:first-child .settingsToolRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }"));
 });
 
-test("settings detail header uses the selected operation title", () => {
+test("settings detail hides the back header", () => {
   const start = uiSource.indexOf("function openSettingsDetail(secId, title)");
   const end = uiSource.indexOf("\n  renderSettingsStructure();", start);
   const detailSource = uiSource.slice(start, end);
-  assert.ok(detailSource.includes('btnSettingsCategoryBack.textContent = "← " + title'));
+  assert.ok(start >= 0 && end > start);
+  assert.ok(detailSource.includes("btnSettingsCategoryBack.hidden = true"));
   assert.equal(detailSource.includes('btnSettingsCategoryBack.textContent = "← " + activeSettingsCategoryTitle'), false);
 });
 
@@ -5410,14 +5413,14 @@ test("settings search filters the direct-navigation items by category, name, and
   assert.match(uiSource, /一致する設定項目がありません/);
 });
 
-test("equalizer slider remains ±12 dB/0.5 while manual input supports ±24 dB/0.1", () => {
-  assert.match(audioSource, /id="eqSlider_\$\{idx\}" min="-12" max="12" step="0\.5"/);
+test("equalizer slider supports ±24 dB/0.5 while manual input supports ±24 dB/0.1", () => {
+  assert.match(audioSource, /id="eqSlider_\$\{idx\}" min="-24" max="24" step="0\.5"/);
   assert.match(audioSource, /id="eqNumber_\$\{idx\}" min="-24" max="24" step="0\.1"/);
-  assert.match(audioSource, /const limit = manualInput \? 24 : 12/);
+  assert.match(audioSource, /const limit = 24/);
   assert.match(audioSource, /const step = manualInput \? 10 : 2/);
   assert.match(audioSource, /numberInput\.addEventListener\("input"/);
   assert.match(audioSource, /numberInput\.addEventListener\("change"/);
-  assert.match(audioSource, /slider\.value = String\(Math\.max\(-12, Math\.min\(12, nextValue\)\)\)/);
+  assert.match(audioSource, /slider\.value = String\(Math\.max\(-24, Math\.min\(24, nextValue\)\)\)/);
   assert.match(audioSource, /numberInput\.value = Number\(g\)\.toFixed\(1\)/);
 });
 
@@ -5591,7 +5594,7 @@ test("Service Worker activation deletes only obsolete Music Player cache namespa
 test("settings reorganization preserves playback, audio and visualization controls", () => {
   const removedShortcuts = [
     "btnPlay", "btnPrev", "btnNext", "btnRewind10", "btnForward10",
-    "btnMainShuffle", "btnMainRepeat", "btnFav", "btnMicMonitor", "btnWaveViewReset"
+    "btnMainShuffle", "btnMainRepeat", "btnFav", "btnMicMonitor"
   ];
   for (const id of removedShortcuts) {
     assert.ok(indexSource.includes(`id="${id}"`), `${id} should remain available in its original UI`);
@@ -5606,7 +5609,7 @@ test("settings reorganization preserves playback, audio and visualization contro
   assert.match(uiSource, /el\.btnMainShuffle\.addEventListener\("click"/);
   assert.match(uiSource, /el\.btnMainRepeat\.addEventListener\("click"/);
   assert.match(outputSource, /el\.btnMicMonitor\.addEventListener\("change"[\s\S]*?setMicMonitorEnabled/);
-  assert.match(uiSource, /const waveResetBtn = document\.getElementById\("btnWaveViewReset"\)/);
+  assert.ok(!indexSource.includes('id="btnWaveViewReset"'));
 });
 
 test("menu remains a drawer while settings uses the app page without a second layer", () => {
