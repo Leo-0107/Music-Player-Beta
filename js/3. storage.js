@@ -244,10 +244,11 @@
         db = await openDBConnection();
         await migrateLegacyDB();
 
+        // Storage housekeeping must not block the home screen.
         if (navigator.storage?.persist) {
-          try { await navigator.storage.persist(); } catch {}
+          Promise.resolve().then(() => navigator.storage.persist()).catch(() => {});
         }
-        await updateStorageUsageStatus();
+        Promise.resolve().then(() => updateStorageUsageStatus()).catch(() => {});
 
         return true;
       } catch {
