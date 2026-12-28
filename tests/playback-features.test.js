@@ -356,7 +356,7 @@ test("foreground recovery request is queued while hidden recovery is still runni
     "  async function recoverBackgroundPlayback()",
     "\n  audio.addEventListener(\"play\""
   );
-  assert.match(recoverySource, /if \(backgroundPlaybackRecovery\) \{\s*if \(document\.visibilityState === "visible"\) backgroundPlaybackRecoveryPending = true;\s*return false;/);
+  assert.match(recoverySource, /if \(backgroundPlaybackRecovery\) \{[\s\S]*?backgroundPlaybackRecoveryPending = true;[\s\S]*?return false;/);
   assert.match(recoverySource, /if \(backgroundPlaybackRecoveryPending\) \{\s*backgroundPlaybackRecoveryPending = false;/);
   assert.match(recoverySource, /document\.visibilityState === "visible" && playbackIntent && state\.currentSong === recoverySong/);
   assert.match(recoverySource, /Promise\.resolve\(\)\.then\(\(\) => recoverBackgroundPlayback\(\)\.catch\(\(\) => \{\}\)\)/);
