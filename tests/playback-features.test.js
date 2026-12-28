@@ -311,3 +311,20 @@ test("mini-player progress is percentage-based and synchronized on pause", () =>
   assert.match(styleSource, /linear-gradient\(90deg, var\(--accent\) 0%, var\(--accent\) var\(--mini-progress-percent\)/);
   assert.match(styleSource, /padding: 8px max\(6px, env\(safe-area-inset-left\)\) 10px max\(6px, env\(safe-area-inset-right\)\)/);
 });
+
+
+test("foreground recovery verifies actual media-time progress and never bypasses output safety", () => {
+  const recoverySource = extractBetween(
+    audioSource,
+    "  async function recoverBackgroundPlayback()",
+    "\n  audio.addEventListener(\"play\""
+  );
+  assert.match(recoverySource, /document\.visibilityState === "visible"/);
+  assert.match(recoverySource, /audio\.currentTime/);
+  assert.match(recoverySource, /waitForPlaybackAdvance/);
+  assert.match(recoverySource, /stalled-playback-recovery/);
+  assert.match(recoverySource, /__musicPlayerVerifyOutputSafetyBeforePlayback/);
+  assert.match(recoverySource, /audio\.pause\(\)[\s\S]*?await audio\.play\(\)/);
+  assert.match(recoverySource, /setPlaybackIntent\(false\)/);
+  assert.match(recoverySource, /state\.currentSong !== recoverySong/);
+});
