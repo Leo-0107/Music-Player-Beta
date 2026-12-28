@@ -35,6 +35,7 @@
   let playbackIntent = loadStr(STORAGE.lastPlayback, "") === "playing";
   let backgroundAudioShouldContinue = false;
   let backgroundPlaybackRecovery = false;
+  let backgroundPlaybackRecoveryPending = false;
   const truePeakLimiterStates = new WeakMap();
   const activeTruePeakLimiterStates = new Set();
   const TRUE_PEAK_WORKLET_PROTOCOL_VERSION = 1;
@@ -225,7 +226,12 @@
   async function recoverBackgroundPlayback() {
     // YouTubeはIFrame Playerが再生を担当するため、Audio要素の自動復帰対象から除外する。
     if (state.currentSong?.mediaType === "youtube" || String(state.currentSong?.name || "").startsWith("yt:")) return false;
-    if (backgroundPlaybackRecovery || !playbackIntent || !state.currentSong) return false;
+    if (!playbackIntent || !state.currentSong) return false;
+    if (backgroundPlaybackRecovery) {
+      // hidden移行時の復旧が残っている間にforeground復帰要求が来たら捨てずに予約する。
+      if (document.visibilityState === "visible") backgroundPlaybackRecoveryPending = true;
+      return false;
+    }
     backgroundPlaybackRecovery = true;
     const recoverySong = state.currentSong;
     const recoveryStillWanted = () => playbackIntent && state.currentSong === recoverySong &&
@@ -335,6 +341,12 @@
       return !audio.paused;
     } finally {
       backgroundPlaybackRecovery = false;
+      if (backgroundPlaybackRecoveryPending) {
+        backgroundPlaybackRecoveryPending = false;
+        if (document.visibilityState === "visible" && playbackIntent && state.currentSong === recoverySong) {
+          Promise.resolve().then(() => recoverBackgroundPlayback().catch(() => {}));
+        }
+      }
     }
   }
 
