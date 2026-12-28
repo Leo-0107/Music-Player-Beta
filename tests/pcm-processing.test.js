@@ -4202,13 +4202,10 @@ test("clipping protection toggles the main output through the limiter without di
     resetTrackLoudnessNormalization() {},
     audioCtx: {},
     pausePlaybackForOutputDeviceChange() {
-      sandbox.stopAllAdditionalOutputRuntimes();
-      const gain = sandbox.mainOutputDirectGainNode?.gain;
-      if (gain) gain.value = 0;
-      if (sandbox.outputBridgeAudio) {
-        sandbox.outputBridgeAudio.volume = 0;
-        sandbox.outputBridgeAudio.pause?.();
-      }
+      stopped++;
+      directGain.value = 0;
+      bridge.volume = 0;
+      bridge.pause();
     },
     channelMerger,
     limiterNode,
@@ -6522,13 +6519,7 @@ test("Bluetooth output safety mutes every app output until the OS default is con
     },
     audioCtx: { currentTime: 1 },
     pausePlaybackForOutputDeviceChange() {
-      sandbox.stopAllAdditionalOutputRuntimes();
-      const gain = sandbox.mainOutputDirectGainNode?.gain;
-      if (gain) gain.value = 0;
-      if (sandbox.outputBridgeAudio) {
-        sandbox.outputBridgeAudio.volume = 0;
-        sandbox.outputBridgeAudio.pause?.();
-      }
+      calls.push("stop-additional");
     },
     mainOutputDirectGainNode: { gain: directGain },
     outputBridgeAudio: bridge,
