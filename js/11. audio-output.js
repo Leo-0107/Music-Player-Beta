@@ -2054,10 +2054,9 @@
     try { pausePlaybackForOutputDeviceChange(); } catch (error) {}
     stopAllAdditionalOutputRuntimes();
     if (routeState.connected) {
-      // Bluetooth接続中は切替が完了するまで既存の物理出力経路を先に遮断する。
+      // pausePlaybackForOutputDeviceChange()で共通ミックスをフェードしてから出力を遮断する。
       state.speakerSettings.outputRoutingBlocked = true;
       state.speakerSettings.bluetoothOutputSafetyBlocked = true;
-      muteAppOutputDuringDeviceTransition();
       syncExternalOutputSafety();
     }
     saveState();
@@ -2192,7 +2191,7 @@
     if (!outputDeviceTransitionMuted) {
       outputDeviceTransitionMuted = true;
       const now = Number(audioCtx?.currentTime) || 0;
-      const fadeGain = finalMixGainNode?.gain;
+      const fadeGain = typeof finalMixGainNode !== "undefined" ? finalMixGainNode?.gain : null;
       if (fadeGain && audioCtx) {
         const currentGain = Number(fadeGain.value);
         outputDeviceTransitionFadeGain = Number.isFinite(currentGain) ? Math.max(0, currentGain) : 1;
