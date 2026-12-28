@@ -9,6 +9,7 @@ const { test } = require("node:test");
 
 const root = path.resolve(__dirname, "..");
 const audioSource = fs.readFileSync(path.join(root, "js/7. audio.js"), "utf8");
+const outputSource = fs.readFileSync(path.join(root, "js/11. audio-output.js"), "utf8");
 const stateSource = fs.readFileSync(path.join(root, "js/2. state.js"), "utf8");
 const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const librarySource = fs.readFileSync(path.join(root, "js/4. library.js"), "utf8");
@@ -360,4 +361,18 @@ test("foreground recovery request is queued while hidden recovery is still runni
   assert.match(recoverySource, /if \(backgroundPlaybackRecoveryPending\) \{\s*backgroundPlaybackRecoveryPending = false;/);
   assert.match(recoverySource, /document\.visibilityState === "visible" && playbackIntent && state\.currentSong === recoverySong/);
   assert.match(recoverySource, /Promise\.resolve\(\)\.then\(\(\) => recoverBackgroundPlayback\(\)\.catch\(\(\) => \{\}\)\)/);
+});
+
+test("output-device changes fade the shared mix before muting and pausing physical outputs", () => {
+  const transitionSource = extractBetween(
+    outputSource,
+    "  let outputDeviceTransitionMuted = false;",
+    "\n  function muteAllAppOutputsForRoutingFailure("
+  );
+  assert.match(transitionSource, /finalMixGainNode\?\.gain/);
+  assert.match(transitionSource, /linearRampToValueAtTime\(0, now \+ 0\.008\)/);
+  assert.match(transitionSource, /outputDeviceTransitionMuteTimer = setTimeout\([\s\S]*?\}, 12\)/);
+  assert.match(transitionSource, /if \(!playbackIntent\)[\s\S]*?audio\.pause\(\)/);
+  assert.match(transitionSource, /outputDeviceTransitionFadeGain/);
+  assert.match(transitionSource, /linearRampToValueAtTime\(outputDeviceTransitionFadeGain, now \+ 0\.01\)/);
 });
