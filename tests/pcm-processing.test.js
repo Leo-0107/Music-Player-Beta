@@ -4201,6 +4201,15 @@ test("clipping protection toggles the main output through the limiter without di
     saveState() { saveCount++; },
     resetTrackLoudnessNormalization() {},
     audioCtx: {},
+    pausePlaybackForOutputDeviceChange() {
+      sandbox.stopAllAdditionalOutputRuntimes();
+      const gain = sandbox.mainOutputDirectGainNode?.gain;
+      if (gain) gain.value = 0;
+      if (sandbox.outputBridgeAudio) {
+        sandbox.outputBridgeAudio.volume = 0;
+        sandbox.outputBridgeAudio.pause?.();
+      }
+    },
     channelMerger,
     limiterNode,
     truePeakLimiterNode,
@@ -6512,6 +6521,15 @@ test("Bluetooth output safety mutes every app output until the OS default is con
       speakerSettings: { multipleOutputEnabled: true, outputRoutingBlocked: false, bluetoothOutputSafetyBlocked: false, mainEnabled: true }
     },
     audioCtx: { currentTime: 1 },
+    pausePlaybackForOutputDeviceChange() {
+      sandbox.stopAllAdditionalOutputRuntimes();
+      const gain = sandbox.mainOutputDirectGainNode?.gain;
+      if (gain) gain.value = 0;
+      if (sandbox.outputBridgeAudio) {
+        sandbox.outputBridgeAudio.volume = 0;
+        sandbox.outputBridgeAudio.pause?.();
+      }
+    },
     mainOutputDirectGainNode: { gain: directGain },
     outputBridgeAudio: bridge,
     audio: { paused: false, pause() { this.paused = true; } },
@@ -6644,7 +6662,7 @@ test("Bluetooth output is muted before switching to the confirmed OS default rou
   const end = outputSource.indexOf("\n  async function verifyOutputSafetyBeforePlayback", start);
   assert.ok(start >= 0 && end > start);
   const safetySource = outputSource.slice(start, end);
-  assert.match(safetySource, /if \(routeState\.connected\)[\s\S]*?bluetoothOutputSafetyBlocked = true[\s\S]*?mainOutputDirectGainNode[\s\S]*?setTargetAtTime\(0[\s\S]*?setMainOutputDevice\("", \{ failClosed: true, bluetoothSafetyOverride: true \}\)/);
+  assert.match(safetySource, /pausePlaybackForOutputDeviceChange\(\)[\s\S]*?bluetoothOutputSafetyBlocked = true[\s\S]*?setMainOutputDevice\("", \{ failClosed: true, bluetoothSafetyOverride: true \}\)/);
 });
 
 
