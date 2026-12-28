@@ -290,10 +290,7 @@
             const resumeAt = Number(audio.currentTime);
             try {
               audio.pause();
-              if (Number.isFinite(resumeAt) && Number.isFinite(Number(audio.duration)) &&
-                  resumeAt < Number(audio.duration)) {
-                audio.currentTime = resumeAt;
-              }
+              // HTMLMediaElementのpause/playは通常currentTimeを保持するため、不要なseekは行わない。
               await audio.play();
             } catch (error) {
               setPlaybackIntent(false);
@@ -313,6 +310,8 @@
           }
         }
       }
+
+      if (!playbackIntent || audio.paused || state.currentSong !== recoverySong) return false;
 
       // 追加スピーカーの復帰は本体再生を待たせない。
       startOutputBridge?.().catch(() => {});
