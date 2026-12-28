@@ -328,3 +328,22 @@ test("foreground recovery verifies actual media-time progress and never bypasses
   assert.match(recoverySource, /setPlaybackIntent\(false\)/);
   assert.match(recoverySource, /state\.currentSong !== recoverySong/);
 });
+
+test("wireless pause during background recovery cannot be overridden by a delayed resume", () => {
+  const recoverySource = extractBetween(
+    audioSource,
+    "  async function recoverBackgroundPlayback()",
+    "\\n  audio.addEventListener(\\"play\\""
+  );
+  const playEventSource = extractBetween(
+    audioSource,
+    "  audio.addEventListener(\\"play\\", () => {",
+    "\\n  audio.addEventListener(\\"pause\\""
+  );
+  assert.match(recoverySource, /const recoveryStillWanted = \\(\\) => playbackIntent/);
+  assert.match(recoverySource, /if \\(!recoveryStillWanted\\(\\)\\) return false;/);
+  assert.match(recoverySource, /if \\(!recoveryStillWanted\\(\\)\\) \\{\\s*audio\\.pause\\(\\);\\s*return false;/);
+  assert.match(playEventSource, /backgroundPlaybackRecovery && !playbackIntent/);
+  assert.match(playEventSource, /audio\\.pause\\(\\);\\s*return;/);
+  assert.match(audioSource, /bindAction\\('pause', \\(\\) => \\{[\\s\\S]*?setPlaybackIntent\\(false\\);[\\s\\S]*?audio\\.pause\\(\\)/);
+});
