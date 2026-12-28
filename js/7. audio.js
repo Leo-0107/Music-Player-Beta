@@ -227,32 +227,46 @@
     if (state.currentSong?.mediaType === "youtube" || String(state.currentSong?.name || "").startsWith("yt:")) return false;
     if (backgroundPlaybackRecovery || !playbackIntent || !state.currentSong) return false;
     backgroundPlaybackRecovery = true;
+    const recoverySong = state.currentSong;
+    const recoveryStillWanted = () => playbackIntent && state.currentSong === recoverySong &&
+      state.speakerSettings?.outputRoutingBlocked !== true &&
+      state.speakerSettings?.bluetoothOutputSafetyBlocked !== true;
     try {
       const outputRefresh = window.__musicPlayerOutputRoutingRefreshPromise;
       if (outputRefresh) await outputRefresh;
+      if (!recoveryStillWanted()) return false;
       const initialOutputSafety = window.__musicPlayerInitialOutputSafetyPromise;
       if (initialOutputSafety) await initialOutputSafety;
-      if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) return false;
+      if (!recoveryStillWanted()) return false;
       ensureGraph();
       if (mainOutputSinkInitializationPromise) await mainOutputSinkInitializationPromise;
-      if (state.speakerSettings?.outputRoutingBlocked === true || state.speakerSettings?.bluetoothOutputSafetyBlocked === true) return false;
+      if (!recoveryStillWanted()) return false;
 
       if (audio.paused || audioCtx?.state === "suspended" || audioCtx?.state === "interrupted") {
         const verifyOutputSafety = window.__musicPlayerVerifyOutputSafetyBeforePlayback;
         if (typeof verifyOutputSafety !== "function" || !await verifyOutputSafety("background-resume")) return false;
+        if (!recoveryStillWanted()) return false;
       }
 
       // 画面切り替え・スリープ復帰時はAudioContextの状態も即座に戻す。
       await waitForTruePeakLimiterWorklets();
+      if (!recoveryStillWanted()) return false;
       if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
         try { await audioCtx.resume(); } catch (e) {}
+        if (!recoveryStillWanted()) return false;
       }
 
       // 復帰時は本体の再生再開を最優先にする。
+      if (!recoveryStillWanted()) return false;
       if (audio.paused) {
         try {
           await audio.play();
         } catch (e) {
+          return false;
+        }
+        // play()待機中に無線pause／stopが届いた場合は、その停止を優先する。
+        if (!recoveryStillWanted()) {
+          audio.pause();
           return false;
         }
       }
@@ -260,7 +274,6 @@
       // paused=falseだけでは実際の再生継続を保証しない。
       // foregroundへ戻った後だけ、音源時刻が進むか短時間確認する。
       // hidden中のtimerには依存せず、通常再生中の常時監視も行わない。
-      const recoverySong = state.currentSong;
       const waitForPlaybackAdvance = async (fromTime, waitMs = 1400) => {
         await new Promise(resolve => setTimeout(resolve, waitMs));
         if (document.visibilityState !== "visible" || state.currentSong !== recoverySong ||
@@ -281,10 +294,7 @@
             const verifyOutputSafety = window.__musicPlayerVerifyOutputSafetyBeforePlayback;
             if (typeof verifyOutputSafety !== "function" ||
                 !await verifyOutputSafety("stalled-playback-recovery") ||
-                state.speakerSettings?.outputRoutingBlocked === true ||
-                state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
-                document.visibilityState !== "visible" || state.currentSong !== recoverySong ||
-                !playbackIntent) {
+                !recoveryStillWanted() || document.visibilityState !== "visible") {
               return false;
             }
             try {
@@ -292,7 +302,11 @@
               // HTMLMediaElementのpause/playは通常currentTimeを保持するため、不要なseekは行わない。
               await audio.play();
             } catch (error) {
-              setPlaybackIntent(false);
+              if (recoveryStillWanted()) setPlaybackIntent(false);
+              return false;
+            }
+            if (!recoveryStillWanted()) {
+              audio.pause();
               return false;
             }
 
@@ -310,7 +324,7 @@
         }
       }
 
-      if (!playbackIntent || audio.paused || state.currentSong !== recoverySong) return false;
+      if (!recoveryStillWanted() || audio.paused) return false;
 
       // 追加スピーカーの復帰は本体再生を待たせない。
       startOutputBridge?.().catch(() => {});
@@ -325,6 +339,11 @@
   }
 
   audio.addEventListener("play", () => {
+    // Recovery中に届いたremote pauseを、遅れて発火したplayイベントで上書きしない。
+    if (backgroundPlaybackRecovery && !playbackIntent) {
+      audio.pause();
+      return;
+    }
     backgroundAudioShouldContinue = false;
     setPlaybackIntent(true);
     // Androidのメディア通知が再生開始時にも最新の曲情報を受け取れるよう再同期する。
