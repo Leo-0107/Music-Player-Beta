@@ -347,3 +347,17 @@ test("wireless pause during background recovery cannot be overridden by a delaye
   assert.match(playEventSource, /audio\.pause\(\);\s*return;/);
   assert.match(audioSource, /bindAction\('pause', \(\) => \{[\s\S]*?setPlaybackIntent\(false\);[\s\S]*?audio\.pause\(\)/);
 });
+
+
+test("foreground recovery request is queued while hidden recovery is still running", () => {
+  assert.match(audioSource, /let backgroundPlaybackRecoveryPending = false/);
+  const recoverySource = extractBetween(
+    audioSource,
+    "  async function recoverBackgroundPlayback()",
+    "\n  audio.addEventListener(\"play\""
+  );
+  assert.match(recoverySource, /if \(backgroundPlaybackRecovery\) \{\s*if \(document\.visibilityState === "visible"\) backgroundPlaybackRecoveryPending = true;\s*return false;/);
+  assert.match(recoverySource, /if \(backgroundPlaybackRecoveryPending\) \{\s*backgroundPlaybackRecoveryPending = false;/);
+  assert.match(recoverySource, /document\.visibilityState === "visible" && playbackIntent && state\.currentSong === recoverySong/);
+  assert.match(recoverySource, /Promise\.resolve\(\)\.then\(\(\) => recoverBackgroundPlayback\(\)\.catch\(\(\) => \{\}\)\)/);
+});
