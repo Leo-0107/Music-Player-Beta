@@ -287,7 +287,6 @@
                 !playbackIntent) {
               return false;
             }
-            const resumeAt = Number(audio.currentTime);
             try {
               audio.pause();
               // HTMLMediaElementのpause/playは通常currentTimeを保持するため、不要なseekは行わない。
