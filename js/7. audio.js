@@ -257,6 +257,63 @@
         }
       }
 
+      // paused=falseだけでは実際の再生継続を保証しない。
+      // foregroundへ戻った後だけ、音源時刻が進むか短時間確認する。
+      // hidden中のtimerには依存せず、通常再生中の常時監視も行わない。
+      const recoverySong = state.currentSong;
+      const waitForPlaybackAdvance = async (fromTime, waitMs = 1400) => {
+        await new Promise(resolve => setTimeout(resolve, waitMs));
+        if (document.visibilityState !== "visible" || state.currentSong !== recoverySong ||
+            !playbackIntent || audio.paused || audio.seeking) return null;
+        const currentTime = Number(audio.currentTime);
+        if (!Number.isFinite(currentTime)) return null;
+        return currentTime - fromTime;
+      };
+
+      if (document.visibilityState === "visible" && !audio.paused &&
+          !audio.seeking && Number(audio.readyState) >= 2) {
+        const probeStart = Number(audio.currentTime);
+        if (Number.isFinite(probeStart)) {
+          const firstAdvance = await waitForPlaybackAdvance(probeStart);
+          if (firstAdvance !== null && firstAdvance < 0.12 &&
+              Number(audio.readyState) >= 2 && !audio.seeking) {
+            // 音源時刻が停止している場合のみ、出力安全確認後に同じ位置から再始動する。
+            const verifyOutputSafety = window.__musicPlayerVerifyOutputSafetyBeforePlayback;
+            if (typeof verifyOutputSafety !== "function" ||
+                !await verifyOutputSafety("stalled-playback-recovery") ||
+                state.speakerSettings?.outputRoutingBlocked === true ||
+                state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
+                document.visibilityState !== "visible" || state.currentSong !== recoverySong ||
+                !playbackIntent) {
+              return false;
+            }
+            const resumeAt = Number(audio.currentTime);
+            try {
+              audio.pause();
+              if (Number.isFinite(resumeAt) && Number.isFinite(Number(audio.duration)) &&
+                  resumeAt < Number(audio.duration)) {
+                audio.currentTime = resumeAt;
+              }
+              await audio.play();
+            } catch (error) {
+              setPlaybackIntent(false);
+              return false;
+            }
+
+            const retryStart = Number(audio.currentTime);
+            const retryAdvance = Number.isFinite(retryStart)
+              ? await waitForPlaybackAdvance(retryStart, 1600)
+              : null;
+            if (retryAdvance !== null && retryAdvance < 0.12) {
+              // 復旧できないのに通知だけplayingを維持しない。
+              audio.pause();
+              setPlaybackIntent(false);
+              return false;
+            }
+          }
+        }
+      }
+
       // 追加スピーカーの復帰は本体再生を待たせない。
       startOutputBridge?.().catch(() => {});
 
