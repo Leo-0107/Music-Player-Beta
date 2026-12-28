@@ -1989,14 +1989,7 @@
     state.mainOutputDeviceId = "";
     try { pausePlaybackForOutputDeviceChange(); } catch (error) {}
     stopAllAdditionalOutputRuntimes();
-    if (mainOutputDirectGainNode?.gain) {
-      try { mainOutputDirectGainNode.gain.setTargetAtTime(0, audioCtx?.currentTime || 0, 0.01); }
-      catch { mainOutputDirectGainNode.gain.value = 0; }
-    }
-    if (outputBridgeAudio) {
-      outputBridgeAudio.volume = 0;
-      try { outputBridgeAudio.pause(); } catch (error) {}
-    }
+    // pausePlaybackForOutputDeviceChange()側でフェード後に出力を遮断する。
     syncExternalOutputSafety();
     saveState();
     updateMultipleOutputToggleUI();
@@ -2064,14 +2057,7 @@
       // Bluetooth接続中は切替が完了するまで既存の物理出力経路を先に遮断する。
       state.speakerSettings.outputRoutingBlocked = true;
       state.speakerSettings.bluetoothOutputSafetyBlocked = true;
-      if (mainOutputDirectGainNode?.gain) {
-        try { mainOutputDirectGainNode.gain.setTargetAtTime(0, audioCtx?.currentTime || 0, 0.005); }
-        catch { mainOutputDirectGainNode.gain.value = 0; }
-      }
-      if (outputBridgeAudio) {
-        outputBridgeAudio.volume = 0;
-        try { outputBridgeAudio.pause(); } catch (error) {}
-      }
+      muteAppOutputDuringDeviceTransition();
       syncExternalOutputSafety();
     }
     saveState();
@@ -2199,21 +2185,50 @@
   window.__musicPlayerVerifyOutputSafetyBeforePlayback = verifyOutputSafetyBeforePlayback;
 
   let outputDeviceTransitionMuted = false;
+  let outputDeviceTransitionFadeGain = null;
+  let outputDeviceTransitionMuteTimer = null;
 
   function muteAppOutputDuringDeviceTransition() {
-    outputDeviceTransitionMuted = true;
-    const now = Number(audioCtx?.currentTime) || 0;
-    try {
-      if (mainOutputDirectGainNode?.gain) {
-        mainOutputDirectGainNode.gain.cancelScheduledValues(now);
-        mainOutputDirectGainNode.gain.setValueAtTime(0, now);
+    if (!outputDeviceTransitionMuted) {
+      outputDeviceTransitionMuted = true;
+      const now = Number(audioCtx?.currentTime) || 0;
+      const fadeGain = finalMixGainNode?.gain;
+      if (fadeGain && audioCtx) {
+        const currentGain = Number(fadeGain.value);
+        outputDeviceTransitionFadeGain = Number.isFinite(currentGain) ? Math.max(0, currentGain) : 1;
+        try {
+          fadeGain.cancelScheduledValues(now);
+          fadeGain.setValueAtTime(outputDeviceTransitionFadeGain, now);
+          fadeGain.linearRampToValueAtTime(0, now + 0.008);
+        } catch (error) {
+          outputDeviceTransitionFadeGain = null;
+        }
       }
-    } catch (error) { try { mainOutputDirectGainNode.gain.value = 0; } catch (ignore) {} }
-    if (outputBridgeAudio) outputBridgeAudio.volume = 0;
+    }
+    if (outputDeviceTransitionMuteTimer !== null) return;
+    // 共通ミックスを8msで絞ってから物理出力を遮断し、瞬間的な波形の断絶を避ける。
+    outputDeviceTransitionMuteTimer = setTimeout(() => {
+      outputDeviceTransitionMuteTimer = null;
+      const now = Number(audioCtx?.currentTime) || 0;
+      try {
+        if (mainOutputDirectGainNode?.gain) {
+          mainOutputDirectGainNode.gain.cancelScheduledValues(now);
+          mainOutputDirectGainNode.gain.setValueAtTime(0, now);
+        }
+      } catch (error) { try { mainOutputDirectGainNode.gain.value = 0; } catch (ignore) {} }
+      if (outputBridgeAudio) {
+        outputBridgeAudio.volume = 0;
+        try { outputBridgeAudio.pause(); } catch (error) {}
+      }
+    }, 12);
   }
 
   function restoreAppOutputAfterDeviceTransition() {
     if (!outputDeviceTransitionMuted) return;
+    if (outputDeviceTransitionMuteTimer !== null) {
+      setTimeout(() => restoreAppOutputAfterDeviceTransition(), 4);
+      return;
+    }
     const blocked = state.speakerSettings?.outputRoutingBlocked === true ||
       state.speakerSettings?.bluetoothOutputSafetyBlocked === true ||
       state.speakerSettings?.mainEnabled === false;
@@ -2226,6 +2241,14 @@
       }
     } catch (error) { try { mainOutputDirectGainNode.gain.value = targetGain; } catch (ignore) {} }
     if (outputBridgeAudio) outputBridgeAudio.volume = targetGain;
+    if (finalMixGainNode?.gain && audioCtx && outputDeviceTransitionFadeGain !== null) {
+      try {
+        finalMixGainNode.gain.cancelScheduledValues(now);
+        finalMixGainNode.gain.setValueAtTime(0, now);
+        finalMixGainNode.gain.linearRampToValueAtTime(outputDeviceTransitionFadeGain, now + 0.01);
+      } catch (error) {}
+    }
+    outputDeviceTransitionFadeGain = null;
     outputDeviceTransitionMuted = false;
   }
 
@@ -2235,7 +2258,12 @@
     stopAllAdditionalOutputRuntimes();
     try { window.__musicPlayerPauseYoutubeForOutputDeviceChange?.(); } catch (error) {}
     try { setPlaybackIntent(false); } catch (error) {}
-    try { audio.pause(); } catch (error) {}
+    // Fadeが完了してからHTMLMediaElementをpauseし、急な波形切断を避ける。
+    setTimeout(() => {
+      if (!playbackIntent) {
+        try { audio.pause(); } catch (error) {}
+      }
+    }, 12);
     try { updatePlayPauseUI(false); } catch (error) {}
     try { releaseWakeLock?.(); } catch (error) {}
   }
