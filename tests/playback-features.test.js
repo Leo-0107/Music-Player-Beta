@@ -404,8 +404,8 @@ test("track changes preserve Media Session playback state while updating the pla
   assert.equal(sandbox.preservedState, "playing");
   assert.equal(sandbox.playingLabel, "❚❚ 一時停止");
   assert.equal(sandbox.pausedState, "paused");
-  assert.match(librarySource, /function updateNowPlayingUI\\(song, preserveMediaSessionState = false\\)/);
-  assert.match(librarySource, /updatePlayPauseUI\\(preserveMediaSessionState \\? true : null, preserveMediaSessionState\\)/);
-  assert.match(librarySource, /updatePlayPauseUI\\(null, true\\)/);
-  assert.match(librarySource, /updateNowPlayingUI\\(song, true\\)/);
+  assert.ok(librarySource.includes("function updateNowPlayingUI(song, preserveMediaSessionState = false)"));
+  assert.ok(librarySource.includes("updatePlayPauseUI(preserveMediaSessionState ? true : null, preserveMediaSessionState)"));
+  assert.ok(librarySource.includes("updatePlayPauseUI(null, true)"));
+  assert.ok(librarySource.includes("updateNowPlayingUI(song, true)"));
 });
