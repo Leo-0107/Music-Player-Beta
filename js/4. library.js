@@ -1220,8 +1220,8 @@
 
   function playSong(song, pushHistory = true, options = {}){
     if(!song) return;
-    // 再生表示は新しい音源のplayイベントに同期し、切替中の誤表示を防ぐ。
-    updatePlayPauseUI(false);
+    // 曲切替中は通知の再生状態を維持し、実際の再生状態が変わったときだけ更新する。
+    updatePlayPauseUI(null, true);
     if (!options.preservePlaylistContext) clearPlaylistContext();
     ensureGraph();
     const requestId = ++trackStartGeneration;
@@ -1273,7 +1273,7 @@
     }
 
     updateArtwork(song);
-    updateNowPlayingUI(song);
+    updateNowPlayingUI(song, true);
     renderQueue();
     try {
       await resumeAudioCtx();
@@ -1367,7 +1367,7 @@
     updateSongItemPlayCountUI(songName, state.playCounts[songName]);
   }
 
-  function updatePlayPauseUI(optimisticPlaying = null){
+  function updatePlayPauseUI(optimisticPlaying = null, preserveMediaSessionState = false){
     const isPlaying = typeof optimisticPlaying === "boolean"
       ? optimisticPlaying
       : !audio.paused && audio.src;
@@ -1380,7 +1380,7 @@
       el.miniPlay.classList.toggle("playing", isPlaying);
     }
 
-    if ('mediaSession' in navigator) {
+    if (!preserveMediaSessionState && 'mediaSession' in navigator) {
       navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
     }
 
@@ -1452,7 +1452,7 @@
   }
   window.__musicPlayerRefreshMediaSessionMetadata = refreshMediaSessionMetadata;
 
-  function updateNowPlayingUI(song){
+  function updateNowPlayingUI(song, preserveMediaSessionState = false){
     if(song){
       updateTitleTextAndScroll(el.nowTitle, song.title);
       updateTitleTextAndScroll(el.miniTitle, song.title);
@@ -1467,7 +1467,7 @@
     document.querySelectorAll(".song").forEach(n => {
       n.classList.toggle("active", n.dataset.name === song?.name);
     });
-    updatePlayPauseUI();
+    updatePlayPauseUI(preserveMediaSessionState ? true : null, preserveMediaSessionState);
   }
 
   async function playPause(){
