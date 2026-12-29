@@ -376,3 +376,36 @@ test("output-device changes fade the shared mix before muting and pausing physic
   assert.match(transitionSource, /outputDeviceTransitionFadeGain/);
   assert.match(transitionSource, /linearRampToValueAtTime\(outputDeviceTransitionFadeGain, now \+ 0\.01\)/);
 });
+
+test("track changes preserve Media Session playback state while updating the player UI", () => {
+  const updateSource = extractBetween(
+    librarySource,
+    "  function updatePlayPauseUI(",
+    "\n  function refreshMediaSessionMetadata("
+  );
+  const mediaSession = { playbackState: "playing" };
+  const button = () => ({ textContent: "", classList: { toggle() {} } });
+  const sandbox = {
+    audio: { paused: true, src: "blob:next-track" },
+    navigator: { mediaSession },
+    el: { btnPlay: button(), miniPlay: button() },
+    requestWakeLock() {},
+    releaseWakeLock() {}
+  };
+
+  vm.runInNewContext(updateSource + `
+    updatePlayPauseUI(true, true);
+    preservedState = navigator.mediaSession.playbackState;
+    playingLabel = el.btnPlay.textContent;
+    updatePlayPauseUI(false);
+    pausedState = navigator.mediaSession.playbackState;
+  `, sandbox);
+
+  assert.equal(sandbox.preservedState, "playing");
+  assert.equal(sandbox.playingLabel, "❚❚ 一時停止");
+  assert.equal(sandbox.pausedState, "paused");
+  assert.match(librarySource, /function updateNowPlayingUI\\(song, preserveMediaSessionState = false\\)/);
+  assert.match(librarySource, /updatePlayPauseUI\\(preserveMediaSessionState \\? true : null, preserveMediaSessionState\\)/);
+  assert.match(librarySource, /updatePlayPauseUI\\(null, true\\)/);
+  assert.match(librarySource, /updateNowPlayingUI\\(song, true\\)/);
+});
