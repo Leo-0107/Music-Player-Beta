@@ -1287,7 +1287,7 @@
       startWaveAnimation();
     } catch (error) {
       if (requestId !== trackStartGeneration || state.currentSong !== song) return;
-      if (document.visibilityState === "hidden" && playbackIntent) {
+      if (document.visibilityState === "hidden" && playbackIntent && audio.paused) {
         // Keep the selected track and playback intent, but never let a suspended
         // AudioContext make the media element advance silently in the background.
         try { audio.pause(); } catch (pauseError) {}
