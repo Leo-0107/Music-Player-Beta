@@ -262,7 +262,15 @@
         if (!recoveryStillWanted()) return false;
       }
       // A resolved resume() is not sufficient: some browsers keep the context suspended.
-      if (audioCtx && audioCtx.state !== "running") return false;
+      // Freeze the media element too, so notification time cannot advance without audible output.
+      if (audioCtx && audioCtx.state !== "running") {
+        try { if (!audio.paused) audio.pause(); } catch (pauseError) {}
+        try {
+          if (navigator.mediaSession) navigator.mediaSession.playbackState = "paused";
+        } catch (mediaSessionError) {}
+        updateMediaSessionPosition(true);
+        return false;
+      }
 
       // 復帰時は本体の再生再開を最優先にする。
       if (!recoveryStillWanted()) return false;
