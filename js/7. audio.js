@@ -1666,11 +1666,10 @@ let mainOutputUsesNativeDestination = false;
     let resumePromise = Promise.resolve();
     if (context && (context.state === "suspended" || context.state === "interrupted")) {
       try {
-        resumePromise = context.resume().catch(error => {
-          console.warn("Music Player AudioContext resume failed:", error);
-        });
+        resumePromise = context.resume();
       } catch (error) {
         console.warn("Music Player AudioContext resume failed:", error);
+        throw error;
       }
     }
     await Promise.all([
@@ -1681,6 +1680,10 @@ let mainOutputUsesNativeDestination = false;
     if (state.speakerSettings?.outputRoutingBlocked === true ||
         state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
       throw new Error("Audio output remains blocked until the Bluetooth route is confirmed");
+    }
+    // Do not let the media element advance silently while its Web Audio graph is suspended.
+    if (context && context.state !== "running") {
+      throw new Error("AudioContext did not enter the running state");
     }
   }
 
