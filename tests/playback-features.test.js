@@ -471,7 +471,7 @@ test("automatic track advance keeps Media Session playing until the next track s
   const sandbox = {
     state: { currentSong: { name: "ended-track" } },
     audio: { paused: true },
-    setPlaybackIntent(value) { this.playbackIntent = value; },
+    setPlaybackIntent(value) { calls.push(["intent", value]); },
     updatePlayPauseUI(value) { this.updatedPlaybackUI = value; },
     advanceTrackPreservingNavigation() {
       sandbox.state.currentSong = { name: "next-track" };
@@ -509,7 +509,7 @@ test("repeat playback restores playing state before replaying the ended track", 
     "\n  if (el.progress)"
   );
   assert.match(endedSource, /if\(state\.repeat\)\s*\{\s*setPlaybackIntent\(true\);[\s\S]*?audio\.play\(\)/);
-  assert.match(endedSource, /catch\(\) => \{\s*setPlaybackIntent\(false\);/);
+  assert.match(endedSource, /catch\(\(\)\s*=> \{\s*setPlaybackIntent\(false\);/);
 });
 
 test("paused media session refreshes track metadata and freezes its position", () => {
