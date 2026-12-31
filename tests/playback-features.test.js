@@ -351,7 +351,7 @@ test("background track start never advances media while AudioContext remains sus
   const recoverySource = extractBetween(
     audioSource,
     "  async function recoverBackgroundPlayback()",
-    "\n  audio.addEventListener(\\"play\\", () => {"
+    "\n  audio.addEventListener(\"play\", () => {"
   );
   assert.match(recoverySource, /if \(audioCtx && audioCtx\.state !== "running"\) return false/);
 
