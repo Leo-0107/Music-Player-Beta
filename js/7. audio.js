@@ -371,7 +371,12 @@
     if ((playbackIntent || backgroundAudioShouldContinue) && document.visibilityState === "hidden" && !backgroundPlaybackRecovery) {
       if (backgroundAudioShouldContinue && !playbackIntent) setPlaybackIntent(true);
       recoverBackgroundPlayback().catch(() => {});
+      return;
     }
+
+    // 一時停止中もAndroidのメディア通知に正確な曲情報と停止位置を保持する。
+    try { window.__musicPlayerRefreshMediaSessionMetadata?.(state.currentSong); } catch (error) {}
+    updateMediaSessionPosition(true);
   });
 
   audio.addEventListener("ended", () => {
@@ -926,13 +931,13 @@
     if (sentinel) sentinel.release().catch(() => {});
   }
 
-  function updateMediaSessionPosition() {
-    if ('mediaSession' in navigator && 'setPositionState' in navigator.mediaSession) {
+  function updateMediaSessionPosition(isPaused = !playbackIntent) {
+    if ('mediaSession' in navigator && 'setPositionState' in navigator) {
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         try {
           navigator.mediaSession.setPositionState({
             duration: audio.duration,
-            playbackRate: audio.playbackRate || 1.0,
+            playbackRate: isPaused ? 0 : (audio.playbackRate || 1.0),
             position: Math.min(audio.currentTime || 0, audio.duration)
           });
         } catch(e) {}
