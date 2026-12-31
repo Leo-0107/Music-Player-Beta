@@ -471,7 +471,7 @@ test("automatic track advance keeps Media Session playing until the next track s
   const sandbox = {
     state: { currentSong: { name: "ended-track" } },
     audio: { paused: true },
-    setPlaybackIntent(value) { calls.push(["intent", value]); },
+    setPlaybackIntent() { throw new Error("next-track transition must not pause playback intent"); },
     updatePlayPauseUI(value) { this.updatedPlaybackUI = value; },
     advanceTrackPreservingNavigation() {
       sandbox.state.currentSong = { name: "next-track" };
