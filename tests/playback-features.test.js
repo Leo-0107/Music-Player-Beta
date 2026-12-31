@@ -314,6 +314,57 @@ test("mini-player progress is percentage-based and synchronized on pause", () =>
 });
 
 
+test("background track start never advances media while AudioContext remains suspended", async () => {
+  const resumeSource = extractBetween(
+    audioSource,
+    "  async function resumeAudioCtx(){",
+    "\n  async function upgradePitchShifterToAudioWorklet"
+  );
+  const createResumeSandbox = resumeContext => {
+    const sandbox = {
+      ensureGraph() {},
+      state: { speakerSettings: {} },
+      window: { __musicPlayerVerifyOutputSafetyBeforePlayback: async () => true },
+      mainOutputSinkInitializationPromise: null,
+      audioCtx: resumeContext,
+      waitForTruePeakLimiterWorklets: async () => true
+    };
+    vm.runInNewContext(resumeSource + "\nthis.resumeAudioCtx = resumeAudioCtx;", sandbox);
+    return sandbox;
+  };
+
+  const stillSuspended = createResumeSandbox({
+    state: "suspended",
+    async resume() {}
+  });
+  await assert.rejects(
+    () => stillSuspended.resumeAudioCtx(),
+    /AudioContext did not enter the running state/
+  );
+
+  const resumed = createResumeSandbox({
+    state: "suspended",
+    async resume() { this.state = "running"; }
+  });
+  await assert.doesNotReject(() => resumed.resumeAudioCtx());
+
+  const recoverySource = extractBetween(
+    audioSource,
+    "  async function recoverBackgroundPlayback()",
+    "\n  audio.addEventListener(\\"play\\", () => {"
+  );
+  assert.match(recoverySource, /if \(audioCtx && audioCtx\.state !== "running"\) return false/);
+
+  const startSource = extractBetween(
+    librarySource,
+    "  async function startNewSong(song, pushHistory, requestId) {",
+    "\n  // --- DOMのピンポイント更新 ---"
+  );
+  assert.match(startSource, /document\.visibilityState === "hidden" && playbackIntent/);
+  assert.match(startSource, /navigator\.mediaSession\.playbackState = "paused"/);
+  assert.match(startSource, /playbackRate: 0/);
+});
+
 test("foreground recovery verifies actual media-time progress and never bypasses output safety", () => {
   const recoverySource = extractBetween(
     audioSource,
