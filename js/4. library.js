@@ -1287,6 +1287,27 @@
       startWaveAnimation();
     } catch (error) {
       if (requestId !== trackStartGeneration || state.currentSong !== song) return;
+      if (document.visibilityState === "hidden" && playbackIntent) {
+        // Keep the selected track and playback intent, but never let a suspended
+        // AudioContext make the media element advance silently in the background.
+        try { audio.pause(); } catch (pauseError) {}
+        try {
+          if (navigator.mediaSession) {
+            navigator.mediaSession.playbackState = "paused";
+            if (typeof navigator.mediaSession.setPositionState === "function" &&
+                Number.isFinite(audio.duration) && audio.duration > 0) {
+              navigator.mediaSession.setPositionState({
+                duration: audio.duration,
+                position: Number(audio.currentTime) || 0,
+                playbackRate: 0
+              });
+            }
+          }
+        } catch (mediaSessionError) {}
+        savePlaybackMemory?.(true);
+        updatePlayPauseUI();
+        return;
+      }
       setPlaybackIntent(false);
       savePlaybackMemory?.(true);
       updatePlayPauseUI();
