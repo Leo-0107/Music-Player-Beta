@@ -660,7 +660,7 @@ test("automatic track advance preserves selected tab without floating cover artw
   const endedEnd = uiSource.indexOf("if (el.progress)", endedStart);
   assert.ok(endedStart >= 0 && endedEnd > endedStart);
   const endedSource = uiSource.slice(endedStart, endedEnd);
-  assert.match(endedSource, /advanceTrackPreservingNavigation\(\)/);
+  assert.match(endedSource, /advanceEndedTrack\(\)/);
   assert.match(uiSource, /function advanceTrackPreservingNavigation\(\)[\s\S]*?nextTrack\(true\)[\s\S]*?activateNavigationTab\(activeTab\)/);
   assert.doesNotMatch(uiSource, /updateCoverPlacement|coverFloatingHost|nowCoverPlaceholder/);
   assert.doesNotMatch(indexSource, /coverFloatingHost|nowCoverPlaceholder/);
@@ -6556,7 +6556,7 @@ test("Bluetooth output safety mutes every app output until the OS default is con
   assert.equal(bridge.volume, 0);
   assert.equal(bridge.paused, true);
   assert.equal(youtubeBlocked, true);
-  assert.equal(stopped, 4);
+  assert.equal(stopped, 1);
   assert.equal(routeAttempts, 0);
   assert.ok(saved >= 1);
 });
@@ -6597,7 +6597,7 @@ test("Bluetooth default confirmation disables multi-output and routes exclusivel
   };
   vm.runInNewContext(helperSource + "\nthis.enforceBluetoothOutputSafety = enforceBluetoothOutputSafety;", sandbox);
   assert.equal(await sandbox.enforceBluetoothOutputSafety([], "test"), true);
-  assert.deepEqual(calls, ["stop-additional", "stop-additional", ["", true, true], "sync-additional"]);
+  assert.deepEqual(calls, ["stop-additional", ["", true, true], "sync-additional"]);
   assert.equal(sandbox.state.speakerSettings.multipleOutputEnabled, false);
   assert.equal(sandbox.state.speakerSettings.outputRoutingBlocked, false);
   assert.equal(sandbox.state.speakerSettings.bluetoothOutputSafetyBlocked, false);
