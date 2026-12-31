@@ -462,6 +462,56 @@ test("track changes preserve Media Session playback state while updating the pla
   assert.ok(librarySource.includes("updateNowPlayingUI(song, true)"));
 });
 
+test("automatic track advance keeps Media Session playing until the next track starts", () => {
+  const advanceSource = extractBetween(
+    uiSource,
+    "  function advanceEndedTrack()",
+    "\n  function activateNavigationTab("
+  );
+  const sandbox = {
+    state: { currentSong: { name: "ended-track" } },
+    audio: { paused: true },
+    setPlaybackIntent(value) { this.playbackIntent = value; },
+    updatePlayPauseUI(value) { this.updatedPlaybackUI = value; },
+    advanceTrackPreservingNavigation() {
+      sandbox.state.currentSong = { name: "next-track" };
+    }
+  };
+  vm.runInNewContext(advanceSource + "\nadvanceEndedTrack();", sandbox);
+  assert.equal(sandbox.playbackIntent, undefined);
+  assert.equal(sandbox.updatedPlaybackUI, undefined);
+  assert.equal(sandbox.state.currentSong.name, "next-track");
+  assert.doesNotMatch(audioSource, /audio\.addEventListener\("ended",\s*\(\)\s*=>\s*\{\s*setPlaybackIntent\(false\)/);
+});
+
+test("automatic track advance pauses Media Session only when there is no next track", () => {
+  const advanceSource = extractBetween(
+    uiSource,
+    "  function advanceEndedTrack()",
+    "\n  function activateNavigationTab("
+  );
+  const calls = [];
+  const sandbox = {
+    state: { currentSong: { name: "last-track" } },
+    audio: { paused: true },
+    setPlaybackIntent(value) { calls.push(["intent", value]); },
+    updatePlayPauseUI(value) { calls.push(["ui", value]); },
+    advanceTrackPreservingNavigation() {}
+  };
+  vm.runInNewContext(advanceSource + "\nadvanceEndedTrack();", sandbox);
+  assert.deepEqual(calls, [["intent", false], ["ui", false]]);
+});
+
+test("repeat playback restores playing state before replaying the ended track", () => {
+  const endedSource = extractBetween(
+    uiSource,
+    '  audio.addEventListener("ended", () => {',
+    "\n  if (el.progress)"
+  );
+  assert.match(endedSource, /if\(state\.repeat\)\s*\{\s*setPlaybackIntent\(true\);[\s\S]*?audio\.play\(\)/);
+  assert.match(endedSource, /catch\(\) => \{\s*setPlaybackIntent\(false\);/);
+});
+
 test("paused media session refreshes track metadata and freezes its position", () => {
   const positionSource = extractBetween(
     audioSource,
