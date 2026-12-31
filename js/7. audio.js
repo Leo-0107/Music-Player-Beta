@@ -431,7 +431,7 @@
     // Initial page load already initializes the current route; refresh only on
     // BFCache restoration or when a device change was deferred while hidden.
     const outputRefresh = event.persisted || deferredOutputChange
-      ? window.__musicPlayerRefreshOutputRoutingAfterForeground?.(deferredOutputChange)
+      ? window.__musicPlayerRefreshOutputRoutingAfterForeground?.(event.persisted || deferredOutputChange)
       : Promise.resolve();
     if (playbackIntent || backgroundAudioShouldContinue) {
       Promise.resolve(outputRefresh).then(() => {
