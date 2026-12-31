@@ -389,9 +389,6 @@
     updateMediaSessionPosition(true);
   });
 
-  audio.addEventListener("ended", () => {
-    setPlaybackIntent(false);
-  });
 
 
 
