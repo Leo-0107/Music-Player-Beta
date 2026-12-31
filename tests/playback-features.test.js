@@ -538,3 +538,86 @@ test("paused media session refreshes track metadata and freezes its position", (
   assert.match(audioSource, /一時停止中もAndroidのメディア通知に正確な曲情報と停止位置を保持する/);
   assert.match(audioSource, /__musicPlayerRefreshMediaSessionMetadata\?\.\(state\.currentSong\)/);
 });
+
+test("main output bridge must be playing before source media is allowed to advance", async () => {
+  const bridgeHelperSource = extractBetween(
+    outputSource,
+    "  async function ensureMainOutputBridgeReady()",
+    "\n  function getActiveSpeakerPair()"
+  );
+  const makeSandbox = playBridge => {
+    const diagnostics = [];
+    const sandbox = {
+      mainOutputBridgeStartPromise: null,
+      mainOutputUsesDirectSink: false,
+      mainOutputUsesNativeDestination: false,
+      state: { speakerSettings: { mainEnabled: true } },
+      outputDeviceChangeSequence: 0,
+      lastProcessedOutputDeviceChangeSequence: 0,
+      outputBridgeAudio: {
+        paused: true,
+        async play() {
+          await playBridge.call(this);
+        },
+        pause() { this.paused = true; }
+      },
+      recordOutputRoutingDiagnostic(name, details) {
+        diagnostics.push({ name, details });
+      },
+      diagnostics
+    };
+    vm.runInNewContext(
+      bridgeHelperSource + "\nthis.ensureMainOutputBridgeReady = ensureMainOutputBridgeReady;",
+      sandbox
+    );
+    return sandbox;
+  };
+
+  const started = makeSandbox(function () { this.paused = false; });
+  assert.equal(await started.ensureMainOutputBridgeReady(), true);
+  assert.equal(started.outputBridgeAudio.paused, false);
+  assert.equal(started.diagnostics.at(-1).name, "main-output-bridge-started");
+
+  const rejected = makeSandbox(function () {
+    const error = new Error("background playback was rejected");
+    error.name = "NotAllowedError";
+    throw error;
+  });
+  await assert.rejects(
+    () => rejected.ensureMainOutputBridgeReady(),
+    error => error.name === "NotAllowedError"
+  );
+  assert.equal(rejected.outputBridgeAudio.paused, true);
+  assert.equal(rejected.diagnostics.at(-1).name, "main-output-bridge-start-failed");
+});
+
+test("track start and background recovery verify the main output bridge before media play", () => {
+  const startSource = extractBetween(
+    librarySource,
+    "  async function startNewSong(song, pushHistory, requestId) {",
+    "\n  // --- DOMのピンポイント更新 ---"
+  );
+  assert.ok(
+    startSource.indexOf("await ensureMainOutputBridgeReady()") >= 0 &&
+    startSource.indexOf("await ensureMainOutputBridgeReady()") < startSource.indexOf("await audio.play()"),
+    "track start must activate the output bridge before source playback"
+  );
+
+  const recoverySource = extractBetween(
+    audioSource,
+    "  async function recoverBackgroundPlayback()",
+    "\n  audio.addEventListener(\"play\""
+  );
+  assert.ok(
+    recoverySource.indexOf("await ensureMainOutputBridgeReady()") >= 0 &&
+    recoverySource.indexOf("await ensureMainOutputBridgeReady()") < recoverySource.indexOf("await audio.play()"),
+    "background recovery must activate the output bridge before source playback"
+  );
+
+  const bridgeStartSource = extractBetween(
+    outputSource,
+    "  async function startOutputBridge()",
+    "\n  async function addAdditionalOutputSpeaker("
+  );
+  assert.match(bridgeStartSource, /await ensureMainOutputBridgeReady\(\)/);
+});
