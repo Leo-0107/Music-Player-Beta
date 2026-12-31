@@ -2343,7 +2343,12 @@
   }
 
   function getForegroundOutputRecoveryPlan(options = {}) {
-    if (options.multipleOutputEnabled !== true) return "default";
+    if (options.multipleOutputEnabled !== true) {
+      // Ordinary screen wake must not rebind an unchanged default sink.
+      // Rebind only when a device change was deferred or the OS default actually changed.
+      return options.wasDeferred === true || options.defaultChanged === true ||
+        options.newlyConnectedOutput === true ? "default" : "none";
+    }
     if (options.defaultChanged === true || options.newlyConnectedOutput === true) return "exclusive";
     if (options.wasDeferred === true ||
         (options.androidMobile === true && Number(options.physicalOutputCount) <= 1 && options.hasAdditionalRoutes === true)) {
