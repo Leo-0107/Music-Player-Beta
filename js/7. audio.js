@@ -932,7 +932,7 @@
   }
 
   function updateMediaSessionPosition(isPaused = !playbackIntent) {
-    if ('mediaSession' in navigator && 'setPositionState' in navigator) {
+    if ('mediaSession' in navigator && 'setPositionState' in navigator.mediaSession) {
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         try {
           navigator.mediaSession.setPositionState({
