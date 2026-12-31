@@ -184,6 +184,60 @@
     document.body.appendChild(outputBridgeAudio);
   }
 
+  let mainOutputBridgeStartPromise = null;
+
+  async function ensureMainOutputBridgeReady() {
+    // Direct AudioContext sinks and the native Android destination do not use the
+    // MediaStream bridge. Additional-only output also does not require the main bridge.
+    if (mainOutputUsesDirectSink || mainOutputUsesNativeDestination ||
+        state.speakerSettings?.mainEnabled === false) return true;
+    if (state.speakerSettings?.outputRoutingBlocked === true ||
+        state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
+      throw new Error("Main output is blocked");
+    }
+    if (outputDeviceChangeSequence !== lastProcessedOutputDeviceChangeSequence) {
+      throw new Error("Main output route verification is pending");
+    }
+    if (!outputBridgeAudio) throw new Error("Main output bridge is unavailable");
+    if (!outputBridgeAudio.paused) return true;
+
+    if (!mainOutputBridgeStartPromise) {
+      const bridge = outputBridgeAudio;
+      const startSequence = outputDeviceChangeSequence;
+      mainOutputBridgeStartPromise = (async () => {
+        try {
+          await bridge.play();
+        } catch (error) {
+          recordOutputRoutingDiagnostic("main-output-bridge-start-failed", {
+            mainOutputBridgeStartResult: "rejected",
+            mainOutputBridgeErrorName: error?.name ? String(error.name).slice(0, 80) : "UnknownError"
+          });
+          throw error;
+        }
+        if (bridge !== outputBridgeAudio || bridge.paused ||
+            outputDeviceChangeSequence !== lastProcessedOutputDeviceChangeSequence ||
+            outputDeviceChangeSequence !== startSequence ||
+            state.speakerSettings?.outputRoutingBlocked === true ||
+            state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
+          try { bridge.pause(); } catch (error) {}
+          recordOutputRoutingDiagnostic("main-output-bridge-start-failed", {
+            mainOutputBridgeStartResult: "not-playing",
+            mainOutputBridgePaused: !!bridge.paused
+          });
+          throw new Error("Main output bridge did not enter the playing state");
+        }
+        recordOutputRoutingDiagnostic("main-output-bridge-started", {
+          mainOutputBridgeStartResult: "success",
+          mainOutputBridgePaused: false
+        });
+        return true;
+      })().finally(() => {
+        mainOutputBridgeStartPromise = null;
+      });
+    }
+    return mainOutputBridgeStartPromise;
+  }
+
   function getActiveSpeakerPair() {
     const mainId = getMainOutputIdentity();
     const activeAdditional = state.outputRoutes.filter(route =>
