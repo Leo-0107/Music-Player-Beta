@@ -258,9 +258,11 @@
       await waitForTruePeakLimiterWorklets();
       if (!recoveryStillWanted()) return false;
       if (audioCtx && (audioCtx.state === "suspended" || audioCtx.state === "interrupted")) {
-        try { await audioCtx.resume(); } catch (e) {}
+        try { await audioCtx.resume(); } catch (error) { return false; }
         if (!recoveryStillWanted()) return false;
       }
+      // A resolved resume() is not sufficient: some browsers keep the context suspended.
+      if (audioCtx && audioCtx.state !== "running") return false;
 
       // 復帰時は本体の再生再開を最優先にする。
       if (!recoveryStillWanted()) return false;
