@@ -5135,6 +5135,8 @@ test("foreground output recovery prefers the OS default and enforces one route a
   }), "none");
   assert.ok(outputSource.includes("window.__musicPlayerRefreshOutputRoutingAfterForeground = refreshOutputRoutingAfterForeground"));
   assert.ok(audioSource.includes("__musicPlayerRefreshOutputRoutingAfterForeground?.(deferredOutputChange)"));
+  assert.ok(audioSource.includes("window.__musicPlayerRefreshOutputRoutingAfterForeground?.(event.persisted || deferredOutputChange)"),
+    "BFCache restoration must still request an output-route rebind");
   assert.ok(audioSource.includes("__musicPlayerOutputRoutingRefreshPromise"));
 });
 
