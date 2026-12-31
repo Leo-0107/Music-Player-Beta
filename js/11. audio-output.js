@@ -3072,23 +3072,15 @@
       stopAllAdditionalOutputRuntimes();
       return;
     }
-    if (outputBridgeAudio) {
-      if (mainOutputUsesDirectSink || mainOutputUsesNativeDestination || state.speakerSettings?.mainEnabled === false) {
-        if (!outputBridgeAudio.paused) {
-          try { outputBridgeAudio.pause(); } catch (e) {}
-        }
-      } else if (outputBridgeAudio.paused) {
-        try { await outputBridgeAudio.play(); } catch (e) {}
-        if (outputDeviceChangeSequence !== lastProcessedOutputDeviceChangeSequence ||
-            outputDeviceChangeSequence !== bridgeDeviceChangeSequence ||
-            state.speakerSettings?.outputRoutingBlocked === true ||
-            state.speakerSettings?.bluetoothOutputSafetyBlocked === true) {
-          outputBridgeAudio.volume = 0;
-          try { outputBridgeAudio.pause(); } catch (error) {}
-          stopAllAdditionalOutputRuntimes();
-          return;
-        }
+    if (mainOutputUsesDirectSink || mainOutputUsesNativeDestination ||
+        state.speakerSettings?.mainEnabled === false) {
+      if (outputBridgeAudio && !outputBridgeAudio.paused) {
+        try { outputBridgeAudio.pause(); } catch (e) {}
       }
+    } else {
+      // Never let the source media element run unless the actual main output
+      // bridge has entered playback. A rejected bridge.play() used to be ignored.
+      await ensureMainOutputBridgeReady();
     }
     if (!isMultipleOutputEnabled()) {
       stopAllAdditionalOutputRuntimes();
