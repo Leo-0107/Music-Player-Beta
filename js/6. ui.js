@@ -374,15 +374,15 @@
       toast("現在の曲が終了したため再生を停止しました");
       return;
     }
-    if (state.activePlaylistName) {
-      advanceTrackPreservingNavigation();
-      return;
-    }
     if(state.repeat) {
+      setPlaybackIntent(true);
       audio.currentTime = 0;
-      audio.play().then(() => requestWakeLock()).catch(()=>{});
+      audio.play().then(() => requestWakeLock()).catch(() => {
+        setPlaybackIntent(false);
+        updatePlayPauseUI(false);
+      });
     } else {
-      advanceTrackPreservingNavigation();
+      advanceEndedTrack();
     }
   });
 
@@ -1669,6 +1669,17 @@ function updateSpatialAudioFromClock(isPlaying) {
     // ended/next-track処理中に別処理がタブを変更しても、再生終了を理由にページを移動させない。
     if (activeTab && !activeTab.classList.contains("active")) {
       activateNavigationTab(activeTab);
+    }
+  }
+
+  function advanceEndedTrack() {
+    const endedSong = state.currentSong;
+    advanceTrackPreservingNavigation();
+    // 次曲の開始処理はstate.currentSongを同期的に更新する。
+    // 次曲がない場合だけ、終了した曲の再生意図を停止へ戻す。
+    if (state.currentSong === endedSong && audio.paused) {
+      setPlaybackIntent(false);
+      updatePlayPauseUI(false);
     }
   }
 
