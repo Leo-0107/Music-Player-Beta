@@ -1278,10 +1278,14 @@
     try {
       await resumeAudioCtx();
       if (requestId !== trackStartGeneration || state.currentSong !== song) return;
+      // The main output bridge must be active before the source element can advance.
+      await ensureMainOutputBridgeReady();
+      if (requestId !== trackStartGeneration || state.currentSong !== song) return;
       await audio.play();
       if (requestId !== trackStartGeneration || state.currentSong !== song) return;
       setPlaybackIntent(true);
-      await startOutputBridge?.();
+      // Additional outputs are best-effort and must not delay the main output.
+      try { Promise.resolve(startOutputBridge?.()).catch(() => {}); } catch (error) {}
       requestWakeLock();
       lastFrameTime = performance.now();
       startWaveAnimation();
