@@ -409,3 +409,30 @@ test("track changes preserve Media Session playback state while updating the pla
   assert.ok(librarySource.includes("updatePlayPauseUI(null, true)"));
   assert.ok(librarySource.includes("updateNowPlayingUI(song, true)"));
 });
+
+test("paused media session refreshes track metadata and freezes its position", () => {
+  const positionSource = extractBetween(
+    audioSource,
+    "  function updateMediaSessionPosition(",
+    "\n  function setupMediaSessionRemoteControls("
+  );
+  const updates = [];
+  const sandbox = {
+    playbackIntent: false,
+    audio: { duration: 180, currentTime: 42, playbackRate: 1.25 },
+    navigator: {
+      mediaSession: {
+        setPositionState(value) { updates.push(value); }
+      }
+    }
+  };
+
+  vm.runInNewContext(positionSource + "\nupdateMediaSessionPosition();", sandbox);
+
+  assert.equal(updates.length, 1);
+  assert.equal(updates[0].duration, 180);
+  assert.equal(updates[0].position, 42);
+  assert.equal(updates[0].playbackRate, 0);
+  assert.match(audioSource, /一時停止中もAndroidのメディア通知に正確な曲情報と停止位置を保持する/);
+  assert.match(audioSource, /__musicPlayerRefreshMediaSessionMetadata\?\.\(state\.currentSong\)/);
+});
