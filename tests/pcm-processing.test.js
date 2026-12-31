@@ -5118,7 +5118,13 @@ test("foreground output recovery prefers the OS default and enforces one route a
   const helperSource = outputSource.slice(start, end);
   const sandbox = {};
   vm.runInNewContext(helperSource + "\nthis.getForegroundOutputRecoveryPlan = getForegroundOutputRecoveryPlan;", sandbox);
-  assert.equal(sandbox.getForegroundOutputRecoveryPlan({ multipleOutputEnabled: false }), "default");
+  assert.equal(sandbox.getForegroundOutputRecoveryPlan({ multipleOutputEnabled: false }), "none",
+    "ordinary wake with an unchanged default sink must not restart the output route");
+  assert.equal(sandbox.getForegroundOutputRecoveryPlan({ multipleOutputEnabled: false, wasDeferred: true }), "default",
+    "a device change deferred while hidden must still rebind the default sink");
+  assert.equal(sandbox.getForegroundOutputRecoveryPlan({ multipleOutputEnabled: false, defaultChanged: true }), "default",
+    "a confirmed OS default change must still rebind the default sink");
+  assert.equal(sandbox.getForegroundOutputRecoveryPlan({ multipleOutputEnabled: false, newlyConnectedOutput: true }), "default");
   assert.equal(sandbox.getForegroundOutputRecoveryPlan({ multipleOutputEnabled: true, defaultChanged: true }), "exclusive");
   assert.equal(sandbox.getForegroundOutputRecoveryPlan({ multipleOutputEnabled: true, wasDeferred: true }), "exclusive-default");
   assert.equal(sandbox.getForegroundOutputRecoveryPlan({
