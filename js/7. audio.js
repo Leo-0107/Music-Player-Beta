@@ -272,6 +272,21 @@
         return false;
       }
 
+      // The source media element must not advance until the actual main output
+      // route (including a MediaStream bridge, when used) is playing.
+      if (!recoveryStillWanted()) return false;
+      try {
+        await ensureMainOutputBridgeReady();
+      } catch (bridgeError) {
+        if (!recoveryStillWanted()) return false;
+        try { if (!audio.paused) audio.pause(); } catch (pauseError) {}
+        try {
+          if (navigator.mediaSession) navigator.mediaSession.playbackState = "paused";
+        } catch (mediaSessionError) {}
+        updateMediaSessionPosition(true);
+        return false;
+      }
+
       // 復帰時は本体の再生再開を最優先にする。
       if (!recoveryStillWanted()) return false;
       if (audio.paused) {
