@@ -7,7 +7,7 @@
   const CURRENT_BUILD_REVISION = Number(window.__musicPlayerBuildRevision) || 0;
   const base = new URL('.', document.currentScript?.src || 'js/1.%20ctrl.js');
   const serviceWorkerRegistrationPromise = 'serviceWorker' in navigator
-    ? navigator.serviceWorker.register('./sw.js?v=7.7.13-r13', { updateViaCache: 'none' }).catch(err => {
+    ? navigator.serviceWorker.register('./sw.js?v=7.7.14-r14', { updateViaCache: 'none' }).catch(err => {
         console.error('Service Worker registration failed:', err);
         window.__musicPlayerReportError?.('SW', 'registration', err);
         return null;
@@ -88,6 +88,39 @@
     });
   }
 
+  function refreshWorkerAppShell(worker, expectedCacheName, timeoutMs = 45000) {
+    if (!worker || typeof MessageChannel !== "function") {
+      return Promise.reject(new Error("公開ファイルを再取得するための通信機能を利用できません"));
+    }
+    return new Promise((resolve, reject) => {
+      const channel = new MessageChannel();
+      let settled = false;
+      const finish = error => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        channel.port1.close();
+        if (error) reject(error);
+        else resolve();
+      };
+      const timer = setTimeout(
+        () => finish(new Error("公開ファイルの再取得がタイムアウトしました")),
+        timeoutMs
+      );
+      channel.port1.onmessage = event => {
+        const result = event.data || {};
+        if (result.success && result.cacheName === expectedCacheName) finish();
+        else finish(new Error(result.message || "公開ファイルの再取得を確認できませんでした"));
+      };
+      try {
+        worker.postMessage({ type: "MP_REFRESH_APP_SHELL" }, [channel.port2]);
+      } catch (error) {
+        channel.port2.close();
+        finish(error instanceof Error ? error : new Error(String(error)));
+      }
+    });
+  }
+
   async function preparePublishedServiceWorker(build) {
     const registration = await serviceWorkerRegistrationPromise;
     if (!registration) throw new Error("Service Workerを利用できないため、更新を安全に適用できません");
@@ -123,6 +156,7 @@
         onControllerChange();
       });
     }
+    await refreshWorkerAppShell(activeWorker, expectedCacheName);
   }
 
   async function applyPublishedUpdate() {
@@ -196,14 +230,14 @@
     });
   }
   const files = [
-    '3. storage.js?v=7.7.13-r13',
-    '2. state.js?v=7.7.13-r13',
-    '7. audio.js?v=7.7.13-r13',
-    '11. audio-output.js?v=7.7.13-r13',
-    '9. buffered-playback-engine.js?v=7.7.13-r13',
-    '4. library.js?v=7.7.13-r13',
-    '6. ui.js?v=7.7.13-r13',
-    '5. youtube.js?v=7.7.13-r13'
+    '3. storage.js?v=7.7.14-r14',
+    '2. state.js?v=7.7.14-r14',
+    '7. audio.js?v=7.7.14-r14',
+    '11. audio-output.js?v=7.7.14-r14',
+    '9. buffered-playback-engine.js?v=7.7.14-r14',
+    '4. library.js?v=7.7.14-r14',
+    '6. ui.js?v=7.7.14-r14',
+    '5. youtube.js?v=7.7.14-r14'
   ];
 
   const LOAD_TIMEOUT_MS = 20000;
@@ -268,7 +302,7 @@
     const getResponse = async () => {
       try {
         if ('caches' in window) {
-          const cache = await caches.open('music-player-app-v7.7.13-r13');
+          const cache = await caches.open('music-player-app-v7.7.14-r14');
           const cached = await cache.match(url) || await cache.match(url, { ignoreSearch: true });
           if (cached) return cached;
         }
@@ -289,7 +323,7 @@
           await new Promise(resolve => setTimeout(resolve, 500));
           return loadScriptPart(file, attempt + 1);
         }
-        const cached = await caches.open('music-player-app-v7.7.13-r13').then(cache => cache.match(url, { ignoreSearch: true }));
+        const cached = await caches.open('music-player-app-v7.7.14-r14').then(cache => cache.match(url, { ignoreSearch: true }));
         if (!cached) throw error;
         console.warn(`Music Player JS cache fallback: ${file}`);
         const text = await cached.text();

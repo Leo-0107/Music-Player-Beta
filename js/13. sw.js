@@ -1,4 +1,4 @@
-const CACHE_NAME = "music-player-app-v7.7.13-r13";
+const CACHE_NAME = "music-player-app-v7.7.14-r14";
 const CACHE_PREFIX = "music-player-app-v";
 const JSZIP_URL = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";
 const APP_SHELL = [
@@ -25,6 +25,29 @@ const APP_SHELL = [
 self.addEventListener("message", event => {
   if (event.data?.type === "MP_GET_CACHE_VERSION") {
     event.ports?.[0]?.postMessage({ cacheName: CACHE_NAME });
+    return;
+  }
+
+  if (event.data?.type === "MP_REFRESH_APP_SHELL") {
+    const responsePort = event.ports?.[0];
+    const refreshPromise = (async () => {
+      const cache = await caches.open(CACHE_NAME);
+      await Promise.all(APP_SHELL.map(async path => {
+        const url = new URL(path, self.registration.scope);
+        url.searchParams.set("mp-refresh", String(Date.now()));
+        const response = await fetch(new Request(url.href, { cache: "reload" }));
+        if (!response.ok) throw new Error("アプリファイルの再取得に失敗しました: " + path + " (" + response.status + ")");
+        await cache.put(path, response);
+      }));
+      responsePort?.postMessage({ success: true, cacheName: CACHE_NAME });
+    })().catch(error => {
+      responsePort?.postMessage({
+        success: false,
+        cacheName: CACHE_NAME,
+        message: String(error?.message || error)
+      });
+    });
+    event.waitUntil(refreshPromise);
   }
 });
 
