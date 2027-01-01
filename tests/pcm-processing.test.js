@@ -4693,7 +4693,7 @@ test("adding an additional speaker disables only the main output and restores it
   assert.ok(start >= 0 && end > start, "additional speaker add handler must exist");
   const helperSource = outputSource.slice(start, end);
 
-  const makeSandbox = ({ multipleOutputEnabled, runtime }) => {
+  const makeSandbox = ({ multipleOutputEnabled, runtime, throwOnCreate = false }) => {
     const calls = [];
     const state = {
       speakerSettings: { mainEnabled: true, multipleOutputEnabled, outputRoutingBlocked: false },
@@ -4716,7 +4716,10 @@ test("adding an additional speaker disables only the main output and restores it
       renderOutputDeviceAddPicker() {},
       closeOutputDeviceAddModal() {},
       toast(message) { calls.push(["toast", message]); },
-      async createAdditionalOutputRuntime() { return runtime; },
+      async createAdditionalOutputRuntime() {
+        if (throwOnCreate) throw new Error("runtime setup failed");
+        return runtime;
+      },
       async startOutputBridge() {}
     };
     vm.runInNewContext(helperSource + "\nthis.addAdditionalOutputSpeaker = addAdditionalOutputSpeaker;", sandbox);
@@ -4745,6 +4748,13 @@ test("adding an additional speaker disables only the main output and restores it
   }), false);
   assert.equal(failed.state.speakerSettings.mainEnabled, true);
   assert.equal(failed.state.outputRoutes.length, 0);
+
+  const thrown = makeSandbox({ multipleOutputEnabled: true, runtime: null, throwOnCreate: true });
+  assert.equal(await thrown.sandbox.addAdditionalOutputSpeaker({
+    deviceId: "extra-4", groupId: "extra", label: "External Speaker"
+  }), false);
+  assert.equal(thrown.state.speakerSettings.mainEnabled, true);
+  assert.equal(thrown.state.outputRoutes.length, 0);
 });
 
 test("multiple speaker output is opt-in and defaults to OFF", () => {
