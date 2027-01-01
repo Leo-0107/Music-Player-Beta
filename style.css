@@ -4281,3 +4281,16 @@ input[type="range"].channelSlider {
   border-radius: 999px;
   background: var(--panel3);
 }
+
+
+/* Speaker channel controls: center the vertical thumb and tighten desktop spacing. */
+.speakerPanel input[type="range"].channelSlider::-webkit-slider-thumb {
+  margin: 0;
+}
+.speakerPanel input[type="range"].channelSlider::-moz-range-thumb {
+  margin: 0;
+}
+@media (min-width: 521px) {
+  .channelVolumeWrap { gap: 20px; }
+  .channelVolume { min-width: 42px; }
+}
