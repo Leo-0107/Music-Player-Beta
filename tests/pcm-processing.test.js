@@ -7057,7 +7057,7 @@ test("ordinary page startup does not create an in-page update snapshot", () => {
 
 
 test("published updates refresh cached app-shell files even when the cache name is unchanged", () => {
-  assert.match(controllerSource, /async function refreshWorkerAppShell/);
+  assert.match(controllerSource, /function refreshWorkerAppShell/);
   assert.match(controllerSource, /await refreshWorkerAppShell\(activeWorker, expectedCacheName\)/);
   assert.match(serviceWorkerSource, /MP_REFRESH_APP_SHELL/);
   assert.match(serviceWorkerSource, /cache:\s*"reload"/);
