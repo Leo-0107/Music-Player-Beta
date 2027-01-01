@@ -7044,6 +7044,7 @@ test("published code updates are applied through an explicit state-preserving up
   assert.match(librarySource, /updatePosition !== null/);
   assert.match(librarySource, /!options\.skipCrossfade/);
   assert.match(librarySource, /requestedStartPosition/);
+  assert.match(librarySource, /async function startNewSong\(song, pushHistory, requestId, options = \{\}\)/);
   assert.match(uiSource, /await playSong\(state\.currentSong, false/);
 });
 
