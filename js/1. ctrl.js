@@ -1,10 +1,188 @@
 // ctrl.js
 (() => {
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=7.7.12-r12', { updateViaCache: 'none' }).catch(err => { console.error('Service Worker registration failed:', err); window.__musicPlayerReportError?.('SW', 'registration', err); });
+  const UPDATE_RESTORE_KEY = "mp_in_page_update_restore_v1";
+  const UPDATE_APPLYING_KEY = "mp_in_page_update_applying_v1";
+  const CURRENT_BUILD_ID = String(window.__musicPlayerBuildCommitId || "");
+  const CURRENT_BUILD_VERSION = String(window.__musicPlayerBuildVersion || "");
+  const CURRENT_BUILD_REVISION = Number(window.__musicPlayerBuildRevision) || 0;
+  const base = new URL('.', document.currentScript?.src || 'js/1.%20ctrl.js');
+  const serviceWorkerRegistrationPromise = 'serviceWorker' in navigator
+    ? navigator.serviceWorker.register('./sw.js?v=7.7.12-r12', { updateViaCache: 'none' }).catch(err => {
+        console.error('Service Worker registration failed:', err);
+        window.__musicPlayerReportError?.('SW', 'registration', err);
+        return null;
+      })
+    : Promise.resolve(null);
+
+  const appUpdateNotice = document.getElementById("appUpdateNotice");
+  const appApplyUpdateButton = document.getElementById("appApplyUpdateButton");
+  const appUpdateVersion = document.getElementById("appUpdateVersion");
+  let publishedBuild = null;
+  let updateCheckRunning = false;
+  let updateApplyRunning = false;
+
+  if (sessionStorage.getItem(UPDATE_APPLYING_KEY) === "1") {
+    const loadingText = document.getElementById("appLoadingText");
+    if (loadingText) loadingText.textContent = "最新版を反映しています...";
   }
 
-  const base = new URL('.', document.currentScript?.src || 'js/1.%20ctrl.js');
+  function showPublishedUpdate(build) {
+    publishedBuild = build;
+    if (appUpdateVersion) appUpdateVersion.textContent = build.version + " / BR" + build.revision;
+    if (appUpdateNotice) appUpdateNotice.hidden = false;
+  }
+
+  async function checkPublishedBuild() {
+    if (updateCheckRunning || !CURRENT_BUILD_ID) return;
+    updateCheckRunning = true;
+    try {
+      const checkUrl = new URL("./index.html", base);
+      checkUrl.searchParams.set("mp-update-check", String(Date.now()));
+      const response = await fetch(checkUrl.href, { cache: "no-store", credentials: "same-origin" });
+      if (!response.ok) throw new Error("公開バージョンの確認に失敗しました: " + response.status);
+      const html = await response.text();
+      const buildId = html.match(/const BUILD_COMMIT_ID = ["']([^"']+)["']/)?.[1] || "";
+      const version = html.match(/const APP_VERSION = ["']([^"']+)["']/)?.[1] || "";
+      const revision = Number(html.match(/const BUILD_REVISION = (\d+)/)?.[1]) || 0;
+      if (buildId && buildId !== CURRENT_BUILD_ID && version && revision > 0) {
+        showPublishedUpdate({ buildId, version, revision });
+      }
+    } catch (error) {
+      console.warn("Music Player published update check failed:", error);
+    } finally {
+      updateCheckRunning = false;
+    }
+  }
+
+  function waitForWorkerActivation(worker, timeoutMs = 30000) {
+    if (!worker) return Promise.reject(new Error("更新Service Workerが見つかりません"));
+    if (worker.state === "activated") return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => finish(new Error("最新版の準備がタイムアウトしました")), timeoutMs);
+      const onStateChange = () => {
+        if (worker.state === "activated") finish();
+        else if (worker.state === "redundant") finish(new Error("最新版のService Workerを有効化できませんでした"));
+      };
+      const finish = error => {
+        clearTimeout(timer);
+        worker.removeEventListener("statechange", onStateChange);
+        if (error) reject(error); else resolve();
+      };
+      worker.addEventListener("statechange", onStateChange);
+      onStateChange();
+    });
+  }
+
+  function getWorkerCacheName(worker, timeoutMs = 4000) {
+    if (!worker || typeof MessageChannel !== "function") return Promise.resolve("");
+    return new Promise(resolve => {
+      const channel = new MessageChannel();
+      const timer = setTimeout(() => { channel.port1.close(); resolve(""); }, timeoutMs);
+      channel.port1.onmessage = event => {
+        clearTimeout(timer);
+        channel.port1.close();
+        resolve(String(event.data?.cacheName || ""));
+      };
+      try { worker.postMessage({ type: "MP_GET_CACHE_VERSION" }, [channel.port2]); }
+      catch { clearTimeout(timer); channel.port1.close(); resolve(""); }
+    });
+  }
+
+  async function preparePublishedServiceWorker(build) {
+    const registration = await serviceWorkerRegistrationPromise;
+    if (!registration) throw new Error("Service Workerを利用できないため、更新を安全に適用できません");
+    const expectedCacheName = "music-player-app-v" + build.version + "-r" + build.revision;
+    let activeCacheName = await getWorkerCacheName(registration.active);
+    if (activeCacheName !== expectedCacheName) {
+      let updateFoundResolve;
+      const updateFound = new Promise(resolve => { updateFoundResolve = resolve; });
+      const onUpdateFound = () => updateFoundResolve(registration.installing);
+      registration.addEventListener("updatefound", onUpdateFound, { once: true });
+      await registration.update();
+      let worker = registration.installing || registration.waiting;
+      if (!worker) worker = await Promise.race([updateFound, new Promise(resolve => setTimeout(() => resolve(null), 8000))]);
+      if (worker) await waitForWorkerActivation(worker);
+      activeCacheName = await getWorkerCacheName(registration.active, 5000);
+      if (activeCacheName !== expectedCacheName) {
+        throw new Error("最新版のキャッシュを確認できませんでした。時間をおいて再度お試しください");
+      }
+    }
+    const activeWorker = registration.active;
+    if (navigator.serviceWorker.controller && activeWorker && navigator.serviceWorker.controller !== activeWorker) {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => finish(new Error("最新版への切り替えを確認できませんでした")), 10000);
+        const onControllerChange = () => {
+          if (navigator.serviceWorker.controller === activeWorker) finish();
+        };
+        const finish = error => {
+          clearTimeout(timer);
+          navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+          if (error) reject(error); else resolve();
+        };
+        navigator.serviceWorker.addEventListener("controllerchange", onControllerChange);
+        onControllerChange();
+      });
+    }
+  }
+
+  async function applyPublishedUpdate() {
+    if (updateApplyRunning || !publishedBuild) return;
+    updateApplyRunning = true;
+    if (appApplyUpdateButton) {
+      appApplyUpdateButton.disabled = true;
+      appApplyUpdateButton.textContent = "更新準備中...";
+    }
+    const loadingScreen = document.getElementById("appLoadingScreen");
+    const loadingText = document.getElementById("appLoadingText");
+    const loadingFill = document.getElementById("appLoadingProgressFill");
+    const loadingPercent = document.getElementById("appLoadingPercent");
+    if (loadingScreen) loadingScreen.style.display = "flex";
+    document.body.classList.add("app-loading");
+    if (loadingText) loadingText.textContent = "最新版を準備しています...";
+    if (loadingFill) loadingFill.style.width = "15%";
+    if (loadingPercent) loadingPercent.textContent = "15%";
+    try {
+      await preparePublishedServiceWorker(publishedBuild);
+      if (loadingText) loadingText.textContent = "再生位置と画面を保存しています...";
+      if (loadingFill) loadingFill.style.width = "85%";
+      if (loadingPercent) loadingPercent.textContent = "85%";
+      if (typeof window.__musicPlayerCreateUpdateSnapshot !== "function" || !window.__musicPlayerCreateUpdateSnapshot()) {
+        throw new Error("再生状態と画面状態を保存できなかったため、更新を中止しました");
+      }
+      sessionStorage.setItem(UPDATE_APPLYING_KEY, "1");
+      if (loadingText) loadingText.textContent = "最新版を読み込んでいます...";
+      if (loadingFill) loadingFill.style.width = "100%";
+      if (loadingPercent) loadingPercent.textContent = "100%";
+      location.reload();
+    } catch (error) {
+      console.error("Music Player update apply failed:", error);
+      window.__musicPlayerReportError?.("UPDATE", "apply", error);
+      sessionStorage.removeItem(UPDATE_APPLYING_KEY);
+      document.body.classList.remove("app-loading");
+      if (loadingScreen) loadingScreen.style.display = "";
+      if (appApplyUpdateButton) {
+        appApplyUpdateButton.disabled = false;
+        appApplyUpdateButton.textContent = "最新版を反映";
+      }
+      if (typeof window.__musicPlayerToast === "function") window.__musicPlayerToast("更新できませんでした: " + String(error?.message || error));
+      else alert("更新できませんでした: " + String(error?.message || error));
+    } finally {
+      updateApplyRunning = false;
+    }
+  }
+
+  if (appApplyUpdateButton) appApplyUpdateButton.addEventListener("click", applyPublishedUpdate);
+  void checkPublishedBuild();
+  setInterval(() => {
+    if (document.visibilityState === "visible") void checkPublishedBuild();
+  }, 60000);
+
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      // The update button is driven by the published build ID, not by a controller change alone.
+      void checkPublishedBuild();
+    });
+  }
   const files = [
     '3. storage.js?v=7.7.12-r12',
     '2. state.js?v=7.7.12-r12',
