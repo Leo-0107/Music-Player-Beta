@@ -158,6 +158,7 @@
       console.error("Music Player update apply failed:", error);
       window.__musicPlayerReportError?.("UPDATE", "apply", error);
       sessionStorage.removeItem(UPDATE_APPLYING_KEY);
+      sessionStorage.removeItem(UPDATE_RESTORE_KEY);
       document.body.classList.remove("app-loading");
       if (loadingScreen) loadingScreen.style.display = "";
       if (appApplyUpdateButton) {
