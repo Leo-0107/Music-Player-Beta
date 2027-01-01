@@ -6835,7 +6835,7 @@ test("Bluetooth safety block cannot be bypassed by route failure recovery, main 
   const mainOutputApplyStart = outputSource.indexOf("  function applyMainOutputEnabled(enabled)");
   const mainOutputApplyEnd = outputSource.indexOf("\n  function toggleMainOutput()", mainOutputApplyStart);
   assert.ok(mainOutputApplyStart >= 0 && mainOutputApplyEnd > mainOutputApplyStart);
-  assert.match(outputSource.slice(mainOutputApplyStart, mainOutputApplyEnd), /const outputEnabled = !!enabled[\\s\\S]*?bluetoothOutputSafetyBlocked !== true/);
+  assert.match(outputSource.slice(mainOutputApplyStart, mainOutputApplyEnd), /const outputEnabled = !!enabled[\s\S]*?bluetoothOutputSafetyBlocked !== true/);
   assert.match(outputSource, /if \(!isMultipleOutputEnabled\(\) \|\|[\s\S]*?bluetoothOutputSafetyBlocked === true\)/);
 });
 
