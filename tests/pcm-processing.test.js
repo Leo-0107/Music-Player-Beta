@@ -917,11 +917,14 @@ test("range progress fill follows the value and speaker volume controls are long
   assert.match(styleSource, /input\[type="range"\]:not\(\.vSlider\):not\(\.channelSlider\)::-webkit-slider-runnable-track[\s\S]*?linear-gradient\(/);
   assert.match(styleSource, /#eqBands \.vTrack\s*\{[^}]*height:\s*clamp\(420px,/);
   assert.match(styleSource, /#eqBands \.vSlider\s*\{[^}]*height:\s*100%/);
-  assert.match(styleSource, /\.additionalOutputSpeakerCard \.channelSliderFrame\s*\{[^}]*height:\s*clamp\(180px,\s*32d?vh,\s*260px\)/);
+  assert.match(styleSource, /\.additionalOutputSpeakerCard \.channelSliderFrame\s*\{[^}]*position:\s*relative[^}]*height:\s*clamp\(180px,\s*32d?vh,\s*260px\)/s);
+  assert.match(styleSource, /\.additionalOutputSpeakerCard \.channelRail\s*\{[^}]*top:\s*13px[^}]*bottom:\s*13px[^}]*left:\s*50%[^}]*width:\s*6px/s);
+  assert.match(styleSource, /\.additionalOutputSpeakerCard \.channelRail::after\s*\{[^}]*bottom:\s*var\(--channel-fill,\s*50%\)[^}]*width:\s*14px[^}]*height:\s*14px/s);
   assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider\s*\{[^}]*height:\s*100%/);
-  assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider::-webkit-slider-runnable-track\s*\{[^}]*width:\s*20px[^}]*6px calc\(100% - 14px\)/s);
-  assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider::-webkit-slider-thumb\s*\{[^}]*width:\s*14px[^}]*height:\s*14px[^}]*border-radius:\s*50%/s);
-  assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider::-moz-range-thumb\s*\{[^}]*width:\s*14px[^}]*height:\s*14px[^}]*border-radius:\s*50%/s);
+  assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider::-webkit-slider-thumb\s*\{[^}]*background:\s*transparent[^}]*box-shadow:\s*none/s);
+  assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider::-moz-range-thumb\s*\{[^}]*background:\s*transparent[^}]*box-shadow:\s*none/s);
+  assert.match(outputSource, /className\s*=\s*"channelRail"/);
+  assert.match(outputSource, /--channel-fill/);
   assert.doesNotMatch(styleSource, /input\[type="range"\]\.channelSlider\s*\{[^}]*height:\s*clamp\(380px/);
   assert.ok(uiSource.includes("updateRangeProgressVisual(el.progress)"));
 });
