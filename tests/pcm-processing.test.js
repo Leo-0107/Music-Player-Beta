@@ -7024,3 +7024,29 @@ test("settings search input fills the control on narrow screens", () => {
   const narrowRule = styleSource.match(/@media \(max-width: 420px\) \{([\s\S]*?)\n\}/g)?.at(-1) || "";
   assert.match(narrowRule, /\.settingsTitleRow #settingsSearch\s*\{\s*width:\s*100%/);
 });
+
+
+test("published code updates are applied through an explicit state-preserving update action", () => {
+  assert.match(controllerSource, /checkPublishedBuild\(\)/);
+  assert.match(controllerSource, /cache:\s*"no-store"/);
+  assert.match(controllerSource, /appApplyUpdateButton\.addEventListener\("click", applyPublishedUpdate\)/);
+  assert.match(controllerSource, /preparePublishedServiceWorker\(publishedBuild\)/);
+  assert.match(controllerSource, /window\.__musicPlayerCreateUpdateSnapshot\(\)/);
+  assert.match(controllerSource, /location\.reload\(\)/);
+  assert.match(indexSource, /id="appApplyUpdateButton"/);
+  assert.match(indexSource, /window\.__musicPlayerBuildCommitId = BUILD_COMMIT_ID/);
+  assert.match(serviceWorkerSource, /MP_GET_CACHE_VERSION/);
+  assert.match(uiSource, /window\.__musicPlayerCreateUpdateSnapshot = \(\) =>/);
+  assert.match(uiSource, /settingsDetailId:/);
+  assert.match(uiSource, /settingsSidebarScrollTop:/);
+  assert.match(uiSource, /await restoreInPageUpdateSnapshot\(\)/);
+  assert.match(librarySource, /mp_in_page_update_restore_v1/);
+  assert.match(librarySource, /updatePosition !== null/);
+});
+
+test("ordinary page startup does not create an in-page update snapshot", () => {
+  assert.match(controllerSource, /UPDATE_RESTORE_KEY/);
+  assert.match(controllerSource, /window\.__musicPlayerCreateUpdateSnapshot\(\)/);
+  assert.doesNotMatch(controllerSource, /window\.__musicPlayerCreateUpdateSnapshot\(\);\s*\/\/ ordinary reload/);
+  assert.match(uiSource, /sessionStorage\.removeItem\(IN_PAGE_UPDATE_RESTORE_KEY\)/);
+});
