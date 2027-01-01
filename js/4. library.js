@@ -1249,19 +1249,19 @@
       pendingTrackStartTimer = null;
     }
 
-    if(state.crossfade && audio.src && !audio.paused && masterGain) {
+    if(!options.skipCrossfade && state.crossfade && audio.src && !audio.paused && masterGain) {
       masterGain.gain.setTargetAtTime(0.001, audioCtx.currentTime, 0.15);
       pendingTrackStartTimer = setTimeout(() => {
         pendingTrackStartTimer = null;
         if (requestId !== trackStartGeneration) return;
-        startNewSong(song, pushHistory, requestId);
+        startNewSong(song, pushHistory, requestId, options);
       }, 200);
     } else {
-      startNewSong(song, pushHistory, requestId);
+      return startNewSong(song, pushHistory, requestId, options);
     }
   }
 
-  async function startNewSong(song, pushHistory, requestId) {
+  async function startNewSong(song, pushHistory, requestId, options = {}) {
     if (requestId !== trackStartGeneration) return;
     setPlaybackIntent(true);
     recordPartialPlayIfNeeded();
@@ -1276,7 +1276,11 @@
       localStorage.removeItem(STORAGE.lastPosition);
     } catch (e) {}
     audio.src = song.url;
-    audio.currentTime = 0;
+    const requestedStartPosition = Number(options.startPosition);
+    audio.currentTime = Number.isFinite(requestedStartPosition) && requestedStartPosition > 0
+      ? Math.min(requestedStartPosition, Number.isFinite(Number(song.duration)) && Number(song.duration) > 0
+          ? Math.max(0, Number(song.duration) - 0.25) : requestedStartPosition)
+      : 0;
     applyPitchAndRate();
     
     if(masterGain && audioCtx) {
