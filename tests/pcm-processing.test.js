@@ -6527,7 +6527,9 @@ test("Bluetooth output safety mutes every app output until the OS default is con
     },
     audioCtx: { currentTime: 1 },
     pausePlaybackForOutputDeviceChange() {
-      calls.push("stop-additional");
+      directGain.setTargetAtTime(0);
+      bridge.volume = 0;
+      bridge.pause();
     },
     mainOutputDirectGainNode: { gain: directGain },
     outputBridgeAudio: bridge,
