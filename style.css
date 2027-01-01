@@ -4239,13 +4239,14 @@ input[type="range"].channelSlider {
 }
 
 
-/* Speaker channel faders: use the compact EQ-style housing. */
-.speakerPanel .channelSliderFrame {
+/* Speaker channel faders: compact EQ-style controls, scoped to the rendered speaker cards. */
+.additionalOutputSpeakerCard .channelSliderFrame {
   display: flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: min(100%, 34px);
+  flex: 0 0 34px;
+  width: 34px;
   height: clamp(180px, 32vh, 260px);
   height: clamp(180px, 32dvh, 260px);
   padding: 6px 0;
@@ -4253,10 +4254,24 @@ input[type="range"].channelSlider {
   border-radius: 12px;
   background: var(--panel2);
 }
-.speakerPanel input[type="range"].channelSlider {
+.additionalOutputSpeakerCard .channelVolume {
+  box-sizing: border-box;
+  width: 42px;
+  min-width: 42px;
+  flex: 0 0 42px;
+}
+.additionalOutputSpeakerCard .speakerChannelRouteButton {
+  box-sizing: border-box;
+  width: 42px;
+  min-width: 42px;
+  max-width: 42px;
+}
+.additionalOutputSpeakerCard input[type="range"].channelSlider {
+  display: block;
   box-sizing: border-box;
   width: 20px;
-  min-width: 0;
+  min-width: 20px;
+  max-width: 20px;
   height: 100%;
   min-height: 0;
   margin: 0;
@@ -4268,29 +4283,24 @@ input[type="range"].channelSlider {
   accent-color: var(--accent);
   touch-action: pan-x;
 }
-.speakerPanel input[type="range"].channelSlider::-webkit-slider-runnable-track {
+.additionalOutputSpeakerCard input[type="range"].channelSlider::-webkit-slider-runnable-track {
   width: 6px;
   height: 100%;
   border-radius: 999px;
   background: var(--panel3);
 }
-
-.speakerPanel input[type="range"].channelSlider::-moz-range-track {
+.additionalOutputSpeakerCard input[type="range"].channelSlider::-moz-range-track {
   width: 6px;
   height: 100%;
   border-radius: 999px;
   background: var(--panel3);
 }
-
-
-/* Speaker channel controls: center the vertical thumb and tighten desktop spacing. */
-.speakerPanel input[type="range"].channelSlider::-webkit-slider-thumb {
+.additionalOutputSpeakerCard input[type="range"].channelSlider::-webkit-slider-thumb {
   margin: 0;
 }
-.speakerPanel input[type="range"].channelSlider::-moz-range-thumb {
+.additionalOutputSpeakerCard input[type="range"].channelSlider::-moz-range-thumb {
   margin: 0;
 }
 @media (min-width: 521px) {
-  .channelVolumeWrap { gap: 20px; }
-  .channelVolume { min-width: 42px; }
+  .additionalOutputSpeakerCard .channelVolumeWrap { gap: 16px; }
 }
