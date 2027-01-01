@@ -1,19 +1,19 @@
 // ctrl.js
 (() => {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=7.6.97-r97', { updateViaCache: 'none' }).catch(err => { console.error('Service Worker registration failed:', err); window.__musicPlayerReportError?.('SW', 'registration', err); });
+    navigator.serviceWorker.register('./sw.js?v=7.7.00-r0', { updateViaCache: 'none' }).catch(err => { console.error('Service Worker registration failed:', err); window.__musicPlayerReportError?.('SW', 'registration', err); });
   }
 
   const base = new URL('.', document.currentScript?.src || 'js/1.%20ctrl.js');
   const files = [
-    '3. storage.js?v=7.6.97-r97',
-    '2. state.js?v=7.6.97-r97',
-    '7. audio.js?v=7.6.97-r97',
-    '11. audio-output.js?v=7.6.97-r97',
-    '9. buffered-playback-engine.js?v=7.6.97-r97',
-    '4. library.js?v=7.6.97-r97',
-    '6. ui.js?v=7.6.97-r97',
-    '5. youtube.js?v=7.6.97-r97'
+    '3. storage.js?v=7.7.00-r0',
+    '2. state.js?v=7.7.00-r0',
+    '7. audio.js?v=7.7.00-r0',
+    '11. audio-output.js?v=7.7.00-r0',
+    '9. buffered-playback-engine.js?v=7.7.00-r0',
+    '4. library.js?v=7.7.00-r0',
+    '6. ui.js?v=7.7.00-r0',
+    '5. youtube.js?v=7.7.00-r0'
   ];
 
   const LOAD_TIMEOUT_MS = 20000;
@@ -78,7 +78,7 @@
     const getResponse = async () => {
       try {
         if ('caches' in window) {
-          const cache = await caches.open('music-player-app-v7.6.97-r97');
+          const cache = await caches.open('music-player-app-v7.7.00-r0');
           const cached = await cache.match(url) || await cache.match(url, { ignoreSearch: true });
           if (cached) return cached;
         }
@@ -99,7 +99,7 @@
           await new Promise(resolve => setTimeout(resolve, 500));
           return loadScriptPart(file, attempt + 1);
         }
-        const cached = await caches.open('music-player-app-v7.6.97-r97').then(cache => cache.match(url, { ignoreSearch: true }));
+        const cached = await caches.open('music-player-app-v7.7.00-r0').then(cache => cache.match(url, { ignoreSearch: true }));
         if (!cached) throw error;
         console.warn(`Music Player JS cache fallback: ${file}`);
         const text = await cached.text();
