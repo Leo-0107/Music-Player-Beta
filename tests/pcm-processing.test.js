@@ -7042,6 +7042,9 @@ test("published code updates are applied through an explicit state-preserving up
   assert.match(uiSource, /await restoreInPageUpdateSnapshot\(\)/);
   assert.match(librarySource, /mp_in_page_update_restore_v1/);
   assert.match(librarySource, /updatePosition !== null/);
+  assert.match(librarySource, /!options\.skipCrossfade/);
+  assert.match(librarySource, /requestedStartPosition/);
+  assert.match(uiSource, /await playSong\(state\.currentSong, false/);
 });
 
 test("ordinary page startup does not create an in-page update snapshot", () => {
