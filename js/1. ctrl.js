@@ -1,7 +1,7 @@
 // ctrl.js
 (() => {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=7.7.05-r5', { updateViaCache: 'none' }).catch(err => { console.error('Service Worker registration failed:', err); window.__musicPlayerReportError?.('SW', 'registration', err); });
+    navigator.serviceWorker.register('./sw.js?v=7.7.06-r6', { updateViaCache: 'none' }).catch(err => { console.error('Service Worker registration failed:', err); window.__musicPlayerReportError?.('SW', 'registration', err); });
   }
 
   const base = new URL('.', document.currentScript?.src || 'js/1.%20ctrl.js');
@@ -78,7 +78,7 @@
     const getResponse = async () => {
       try {
         if ('caches' in window) {
-          const cache = await caches.open('music-player-app-v7.7.05-r5');
+          const cache = await caches.open('music-player-app-v7.7.06-r6');
           const cached = await cache.match(url) || await cache.match(url, { ignoreSearch: true });
           if (cached) return cached;
         }
@@ -99,7 +99,7 @@
           await new Promise(resolve => setTimeout(resolve, 500));
           return loadScriptPart(file, attempt + 1);
         }
-        const cached = await caches.open('music-player-app-v7.7.05-r5').then(cache => cache.match(url, { ignoreSearch: true }));
+        const cached = await caches.open('music-player-app-v7.7.06-r6').then(cache => cache.match(url, { ignoreSearch: true }));
         if (!cached) throw error;
         console.warn(`Music Player JS cache fallback: ${file}`);
         const text = await cached.text();
