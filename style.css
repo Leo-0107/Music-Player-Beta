@@ -4351,10 +4351,24 @@ body { min-height: 100%; }
 }
 @media (min-width: 521px) {
   .additionalOutputSpeakerCard .channelVolumeWrap { gap: 16px; }
-  /* Desktop: reduce the unused horizontal space around each manual fader. */
   .additionalOutputSpeakerCard .channelSliderFrame {
-    flex-basis: 26px;
-    width: 26px;
+    flex-basis: 34px;
+    width: 34px;
   }
-  .additionalOutputSpeakerCard .channelRail { width: 8px; }
+  .additionalOutputSpeakerCard .channelRail { width: 6px; }
+}
+
+/* Desktop speaker cards use a compact two-column layout instead of stretching
+   each card across the full settings panel. The mobile list stays single-column. */
+@media (min-width: 760px) {
+  #additionalOutputSpeakers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+  }
+  #additionalOutputSpeakers .additionalOutputSpeakerCard {
+    min-width: 0;
+    margin-top: 0;
+  }
 }
