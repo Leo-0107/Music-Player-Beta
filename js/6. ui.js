@@ -2040,20 +2040,18 @@ function updateSpatialAudioFromClock(isPlaying) {
       }
       if (playback.shouldPlay) {
         try {
-          ensureGraph();
-          await resumeAudioCtx();
-          await ensureMainOutputBridgeReady();
-          audio.currentTime = position;
-          await audio.play();
-          setPlaybackIntent(true);
-          updatePlayPauseUI(true);
-          try { Promise.resolve(startOutputBridge?.()).catch(() => {}); } catch (error) {}
-          requestWakeLock();
-          startWaveAnimation();
+          await playSong(state.currentSong, false, {
+            preservePlaylistContext: true,
+            skipCrossfade: true,
+            startPosition: position
+          });
+          if (audio.paused || !playbackIntent) {
+            throw new Error("更新後の自動再生が開始されませんでした");
+          }
         } catch (error) {
           setPlaybackIntent(false);
           updatePlayPauseUI(false);
-          toast("更新後の自動再生を開始できませんでした。再生ボタンから再開してください。");
+          toast("更新後の自動再生を開始できませんでした。再生位置は保持しています。再生ボタンから再開してください。");
           console.warn("Music Player update playback resume was blocked:", error);
         }
       } else {
