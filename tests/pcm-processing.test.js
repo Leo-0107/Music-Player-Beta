@@ -6514,7 +6514,7 @@ test("Bluetooth output detection distinguishes a confirmed Bluetooth default fro
 
 test("Bluetooth output safety mutes every app output until the OS default is confirmed", async () => {
   const start = outputSource.indexOf("  function blockBluetoothOutputUntilDefaultConfirmed");
-  const end = outputSource.indexOf("\n  async function switchToExclusiveOutputDevice", start);
+  const end = outputSource.indexOf("\n  function pausePlaybackForOutputDeviceChange", start);
   assert.ok(start >= 0 && end > start, "Bluetooth output safety helpers must exist");
   const helperSource = outputSource.slice(start, end);
   const directGain = { value: 1, setTargetAtTime(value) { this.value = value; } };
