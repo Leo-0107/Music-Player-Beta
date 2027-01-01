@@ -4677,11 +4677,13 @@ test("Bluetooth safety checks the active output, not every enumerated Bluetooth 
   assert.equal(selectedBluetooth.selectedMainIsBluetooth, true);
   assert.equal(selectedBluetooth.defaultIsBluetooth, false);
 
-  activeMainOutputId = "";
   const bluetoothDefault = [
     { kind: "audiooutput", deviceId: "default", label: "Default - Bluetooth Headphones", groupId: "bluetooth" },
     { kind: "audiooutput", deviceId: "bt-1", label: "Bluetooth Headphones", groupId: "bluetooth" }
   ];
+  activeMainOutputId = "internal-1";
+  assert.equal(sandbox.getBluetoothOutputState(bluetoothDefault).connected, false);
+  activeMainOutputId = "";
   assert.equal(sandbox.getBluetoothOutputState(bluetoothDefault).connected, true);
 });
 
@@ -4725,7 +4727,7 @@ test("adding an additional speaker disables only the main output and restores it
   assert.equal(await registered.sandbox.addAdditionalOutputSpeaker({
     deviceId: "extra-1", groupId: "extra", label: "External Speaker"
   }), true);
-  assert.equal(registered.state.speakerSettings.mainEnabled, false);
+  assert.equal(registered.state.speakerSettings.mainEnabled, true);
   assert.equal(registered.state.outputRoutes.length, 1);
   assert.equal(registered.state.outputRoutes[0].enabled, true);
 
@@ -4766,6 +4768,47 @@ test("multiple speaker output is opt-in and defaults to OFF", () => {
   assert.match(indexSource, /id="multipleOutputToggle" type="checkbox" role="switch"/);
   assert.ok(outputSource.includes('const normalized = isMultipleOutputEnabled() ? requestedId : ""'));
   assert.match(outputSource, /複数出力ONで使用/);
+});
+
+test("enabling multiple output mutes the main output when an additional speaker is enabled", async () => {
+  const start = outputSource.indexOf("  async function setMultipleOutputEnabled(enabled)");
+  const end = outputSource.indexOf("\\n  function hasAdditionalOutput", start);
+  assert.ok(start >= 0 && end > start, "multiple-output setting handler must exist");
+  const helperSource = outputSource.slice(start, end);
+  const state = {
+    speakerSettings: {
+      multipleOutputEnabled: false,
+      mainEnabled: true,
+      outputRoutingBlocked: false,
+      bluetoothOutputSafetyBlocked: false
+    },
+    outputRoutes: [{ deviceId: "extra", enabled: true }]
+  };
+  const calls = [];
+  const sandbox = {
+    state,
+    isMultipleOutputEnabled() { return state.speakerSettings.multipleOutputEnabled === true; },
+    async enumerateAudioOutputs() { return []; },
+    getBluetoothOutputState() { return { connected: false }; },
+    resetTrackLoudnessNormalization() {},
+    applyMainOutputEnabled(enabled) {
+      state.speakerSettings.mainEnabled = enabled;
+      calls.push(["main", enabled]);
+    },
+    syncExternalOutputSafety() {},
+    saveState() {},
+    updateMultipleOutputToggleUI() {},
+    renderAdditionalOutputSpeakers() {},
+    async syncAdditionalOutputRuntimes() {},
+    toast(message) { calls.push(["toast", message]); },
+    audio: { paused: true },
+    async startOutputBridge() {}
+  };
+  vm.runInNewContext(helperSource + "\\nthis.setMultipleOutputEnabled = setMultipleOutputEnabled;", sandbox);
+  assert.equal(await sandbox.setMultipleOutputEnabled(true), true);
+  assert.equal(state.speakerSettings.multipleOutputEnabled, true);
+  assert.equal(state.speakerSettings.mainEnabled, false);
+  assert.deepEqual(calls[0], ["main", false]);
 });
 
 test("turning multiple output OFF restores the OS default even after a blocked route", async () => {
