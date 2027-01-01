@@ -627,7 +627,7 @@ test("mini-player progress fill and thumb share one visual position", () => {
   assert.ok(librarySource.includes("miniPlayerEl?.getBoundingClientRect().top"));
   assert.ok(librarySource.includes("new ResizeObserver(syncProgressPosition)"));
   assert.ok(indexSource.includes(`window.__musicPlayerBuildRevision = BUILD_REVISION;`));
-  assert.match(audioSource, /NO IMAGE #\$\{window\.__musicPlayerBuildRevision \?\? "\?"\}/);
+  assert.match(audioSource, /no image #\$\{window\.__musicPlayerBuildRevision \?\? "\?"\}/);
   assert.ok(manifestSource.includes(`Music Player ${appVersion}`));
   assert.ok(serviceWorkerSource.includes(`music-player-app-v${releaseTag}`));
   assert.ok(indexSource.includes(releaseTag));
@@ -6251,7 +6251,7 @@ test("True Peak limiting runs in an AudioWorklet with ScriptProcessor compatibil
   assert.match(truePeakWorkletSource, /this\.lookaheadFrames = 128/);
   assert.match(truePeakWorkletSource, /registerProcessor\("music-player-true-peak-limiter"/);
   assert.ok(indexSource.includes(`window.__musicPlayerBuildRevision = BUILD_REVISION;`));
-  assert.match(audioSource, /NO IMAGE #\$\{window\.__musicPlayerBuildRevision \?\? "\?"\}/);
+  assert.match(audioSource, /no image #\$\{window\.__musicPlayerBuildRevision \?\? "\?"\}/);
 });
 
 test("True Peak Worklet uses linked-channel lookahead and smooth gain transitions", () => {
@@ -6515,12 +6515,12 @@ test("playback speed slider centers 1x and range controls share consistent styli
 });
 
 
-test("NO IMAGE placeholder uses the same current BR as app diagnostics", () => {
+test("no image placeholder uses the same current BR as app diagnostics", () => {
   assert.match(indexSource, /const BUILD_REVISION = (\d+);[\s\S]*?window\.__musicPlayerBuildRevision = BUILD_REVISION;/);
-  assert.match(audioSource, /NO IMAGE #\$\{window\.__musicPlayerBuildRevision \?\? "\?"\}/);
+  assert.match(audioSource, /no image #\$\{window\.__musicPlayerBuildRevision \?\? "\?"\}/);
 });
 
-test("NO IMAGE placeholder uses theme-aware high-contrast colors without changing embedded cover rendering", () => {
+test("no image placeholder uses theme-aware high-contrast colors without changing embedded cover rendering", () => {
   const start = audioSource.indexOf("function updateArtwork(song)");
   const end = audioSource.indexOf("// 同じ再生要素の映像データ", start);
   assert.ok(start >= 0 && end > start, "artwork renderer must exist");

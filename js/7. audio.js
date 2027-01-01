@@ -2934,7 +2934,7 @@ let mainOutputUsesNativeDestination = false;
       ctx.fillStyle = lightForeground ? "#202630" : "#eef2f6";
       ctx.fillRect(0, 0, size, size);
       ctx.fillStyle = lightForeground ? "#f7f9fc" : "#26313d";
-      const label = `NO IMAGE #${window.__musicPlayerBuildRevision ?? "?"}`;
+      const label = `no image #${window.__musicPlayerBuildRevision ?? "?"}`;
       // Fit the entire label to the artwork frame, including the current build number.
       const targetWidth = size * 0.88;
       ctx.font = `bold ${size}px sans-serif`;
