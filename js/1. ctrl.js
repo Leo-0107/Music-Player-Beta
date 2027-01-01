@@ -132,11 +132,21 @@
       appApplyUpdateButton.disabled = true;
       appApplyUpdateButton.textContent = "更新準備中...";
     }
-    const loadingScreen = document.getElementById("appLoadingScreen");
+    let loadingScreen = document.getElementById("appLoadingScreen");
+    let createdUpdateLoadingScreen = false;
+    if (!loadingScreen) {
+      loadingScreen = document.createElement("div");
+      loadingScreen.className = "appLoadingScreen";
+      loadingScreen.id = "appLoadingScreen";
+      loadingScreen.setAttribute("aria-live", "polite");
+      loadingScreen.innerHTML = '<div class="appLoadingInner"><div class="appLoadingTitle">Music Player</div><div class="appLoadingText" id="appLoadingText">最新版を準備しています...</div></div><div class="appLoadingProgressArea"><div class="appLoadingProgressTrack" aria-hidden="true"><div class="appLoadingProgressFill" id="appLoadingProgressFill"></div></div><div class="appLoadingPercent" id="appLoadingPercent">0%</div></div>';
+      document.body.appendChild(loadingScreen);
+      createdUpdateLoadingScreen = true;
+    }
     const loadingText = document.getElementById("appLoadingText");
     const loadingFill = document.getElementById("appLoadingProgressFill");
     const loadingPercent = document.getElementById("appLoadingPercent");
-    if (loadingScreen) loadingScreen.style.display = "flex";
+    loadingScreen.style.display = "flex";
     document.body.classList.add("app-loading");
     if (loadingText) loadingText.textContent = "最新版を準備しています...";
     if (loadingFill) loadingFill.style.width = "15%";
@@ -160,7 +170,8 @@
       sessionStorage.removeItem(UPDATE_APPLYING_KEY);
       sessionStorage.removeItem(UPDATE_RESTORE_KEY);
       document.body.classList.remove("app-loading");
-      if (loadingScreen) loadingScreen.style.display = "";
+      if (createdUpdateLoadingScreen) loadingScreen.remove();
+      else if (loadingScreen) loadingScreen.style.display = "";
       if (appApplyUpdateButton) {
         appApplyUpdateButton.disabled = false;
         appApplyUpdateButton.textContent = "最新版を反映";
