@@ -107,19 +107,23 @@
     const physicalOutputs = outputs.filter(device =>
       device?.kind === "audiooutput" && device.deviceId && device.deviceId !== "default"
     );
-    const bluetoothPhysicalOutputs = physicalOutputs.filter(isBluetoothAudioOutput);
-    const defaultAliasLabel = normalizeDefaultOutputLabel(defaultAlias?.label || "");
-    const defaultAliasClearlyInternal = /(built[- ]?in|internal|内蔵|本体)/i.test(defaultAliasLabel);
-    // AndroidではOS既定出力のaliasだけが公開され、物理deviceId/groupIdが隠される場合がある。
-    // その場合、既定aliasが明確な内蔵出力でなくBluetooth機器が列挙されていれば、
-    // OS既定出力をBluetoothとして扱い、物理IDの欠落だけで再生を永久停止しない。
-    const unresolvedDefaultIsBluetooth = !defaultPhysical && !!defaultAlias &&
-      !defaultAliasClearlyInternal && bluetoothPhysicalOutputs.length > 0;
+    // enumerateDevices()に表示されるBluetooth機器は、ペアリング済み・利用可能な機器であって
+    // 現在接続中／出力中とは限らない。実際のメイン出力先とOS既定出力だけを判定する。
+    const selectedMainOutputId = getCurrentMainOutputSinkId();
+    const selectedMainPhysical = selectedMainOutputId
+      ? physicalOutputs.find(device => device.deviceId === selectedMainOutputId)
+      : null;
+    const selectedMainIsBluetooth = isBluetoothAudioOutput(selectedMainPhysical);
     const defaultIsBluetooth = isBluetoothAudioOutput(defaultPhysical) ||
-      (aliasMatchesPhysical && isBluetoothAudioOutput(defaultAlias)) ||
-      unresolvedDefaultIsBluetooth;
-    const connected = defaultIsBluetooth || bluetoothPhysicalOutputs.length > 0;
-    return { connected, defaultIsBluetooth, defaultPhysical, defaultAlias };
+      (aliasMatchesPhysical && isBluetoothAudioOutput(defaultAlias));
+    const connected = defaultIsBluetooth || selectedMainIsBluetooth;
+    return {
+      connected,
+      defaultIsBluetooth,
+      selectedMainIsBluetooth,
+      defaultPhysical,
+      defaultAlias
+    };
   }
 
   async function runOutputTransition(task) {
@@ -2016,11 +2020,8 @@
     }
   }
 
-  function toggleMainOutput() {
-    if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
-    state.speakerSettings.mainEnabled = state.speakerSettings.mainEnabled === false;
-    const enabled = state.speakerSettings.mainEnabled;
-    const outputEnabled = enabled &&
+  function applyMainOutputEnabled(enabled) {
+    const outputEnabled = !!enabled &&
       state.speakerSettings?.outputRoutingBlocked !== true &&
       state.speakerSettings?.bluetoothOutputSafetyBlocked !== true;
     if (mainOutputDirectGainNode) {
@@ -2032,6 +2033,14 @@
         try { outputBridgeAudio.pause(); } catch (e) {}
       }
     }
+    return outputEnabled;
+  }
+
+  function toggleMainOutput() {
+    if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
+    state.speakerSettings.mainEnabled = state.speakerSettings.mainEnabled === false;
+    const enabled = state.speakerSettings.mainEnabled;
+    applyMainOutputEnabled(enabled);
     saveState();
     renderAdditionalOutputSpeakers();
     toast(enabled ? "メイン出力をONにしました" : "メイン出力をOFFにしました");
@@ -2582,6 +2591,8 @@
     if (!next) {
       resetTrackLoudnessNormalization();
       state.speakerSettings.multipleOutputEnabled = false;
+      // 複数出力を終了したらOS既定のメイン出力を復帰させる。
+      state.speakerSettings.mainEnabled = true;
       state.mainOutputDeviceId = "";
       syncExternalOutputSafety();
       saveState();
@@ -3169,6 +3180,12 @@
       addedAt: Date.now()
     };
 
+    if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
+    const previousMainEnabled = state.speakerSettings.mainEnabled !== false;
+    // 追加したスピーカーだけを出力対象にするため、登録時点でメイン出力をOFFにする。
+    state.speakerSettings.mainEnabled = false;
+    applyMainOutputEnabled(false);
+
     if (!isMultipleOutputEnabled() || state.speakerSettings?.outputRoutingBlocked === true) {
       state.outputRoutes.push(route);
       saveState();
@@ -3182,6 +3199,8 @@
     // 接続に成功してから登録する。失敗した機器を「登録スピーカー」として保存しない。
     const runtime = await createAdditionalOutputRuntime(route);
     if (!runtime) {
+      state.speakerSettings.mainEnabled = previousMainEnabled;
+      applyMainOutputEnabled(previousMainEnabled);
       toast("スピーカーを追加できませんでした");
       return false;
     }
