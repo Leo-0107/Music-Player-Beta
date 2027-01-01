@@ -490,7 +490,7 @@
       if (audioCtx.audioWorklet && typeof AudioWorkletNode === "function") {
         try {
           if (!audioCtx._musicPlayerSpeakerDelayWorkletLoaded) {
-            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.7.05-r5", document.baseURI).href);
+            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.7.06-r6", document.baseURI).href);
             audioCtx._musicPlayerSpeakerDelayWorkletLoaded = true;
           }
           captureNode = new AudioWorkletNode(audioCtx, "speaker-delay-capture", {
@@ -1947,13 +1947,21 @@
               ) + "%";
             }
           }
+          const visualValue = entry.selected
+            ? (side === "left" ? currentLeftVolumeTarget : currentRightVolumeTarget)
+            : Number(state.outputRoutes[entry.index]?.[side] ?? e.target.value);
+          sliderFrame.style.setProperty("--channel-fill", (Math.max(0, Math.min(2, visualValue)) / 2 * 100) + "%");
         });
 
         const label = document.createElement("strong");
         label.textContent = side === "left" ? "L" : "R";
         const sliderFrame = document.createElement("div");
         sliderFrame.className = "channelSliderFrame";
-        sliderFrame.append(slider);
+        sliderFrame.style.setProperty("--channel-fill", (safeValue / 2 * 100) + "%");
+        const rail = document.createElement("span");
+        rail.className = "channelRail";
+        rail.setAttribute("aria-hidden", "true");
+        sliderFrame.append(rail, slider);
         item.append(routeModeButton, valueEl, sliderFrame, label);
         return item;
       };
