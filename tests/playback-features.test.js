@@ -358,7 +358,7 @@ test("background track start never advances media while AudioContext remains sus
 
   const startSource = extractBetween(
     librarySource,
-    "  async function startNewSong(song, pushHistory, requestId) {",
+    "  async function startNewSong(song, pushHistory, requestId, options = {}) {",
     "\n  // --- DOMのピンポイント更新 ---"
   );
   assert.match(startSource, /document\.visibilityState === "hidden" && playbackIntent/);
@@ -594,7 +594,7 @@ test("main output bridge must be playing before source media is allowed to advan
 test("track start and background recovery verify the main output bridge before media play", () => {
   const startSource = extractBetween(
     librarySource,
-    "  async function startNewSong(song, pushHistory, requestId) {",
+    "  async function startNewSong(song, pushHistory, requestId, options = {}) {",
     "\n  // --- DOMのピンポイント更新 ---"
   );
   assert.ok(
