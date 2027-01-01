@@ -3206,7 +3206,12 @@
     applyMainOutputEnabled(false);
 
     // 接続に成功してから登録する。失敗した機器を「登録スピーカー」として保存しない。
-    const runtime = await createAdditionalOutputRuntime(route);
+    let runtime = null;
+    try {
+      runtime = await createAdditionalOutputRuntime(route);
+    } catch (error) {
+      runtime = null;
+    }
     if (!runtime) {
       state.speakerSettings.mainEnabled = previousMainEnabled;
       applyMainOutputEnabled(previousMainEnabled);
