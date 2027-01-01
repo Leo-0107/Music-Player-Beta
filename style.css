@@ -4351,4 +4351,10 @@ body { min-height: 100%; }
 }
 @media (min-width: 521px) {
   .additionalOutputSpeakerCard .channelVolumeWrap { gap: 16px; }
+  /* Desktop: reduce the unused horizontal space around each manual fader. */
+  .additionalOutputSpeakerCard .channelSliderFrame {
+    flex-basis: 26px;
+    width: 26px;
+  }
+  .additionalOutputSpeakerCard .channelRail { width: 8px; }
 }
