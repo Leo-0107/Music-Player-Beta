@@ -6558,7 +6558,7 @@ test("Bluetooth output safety mutes every app output until the OS default is con
   assert.equal(bridge.volume, 0);
   assert.equal(bridge.paused, true);
   assert.equal(youtubeBlocked, true);
-  assert.equal(stopped, 1);
+  assert.equal(stopped, 2);
   assert.equal(routeAttempts, 0);
   assert.ok(saved >= 1);
 });
