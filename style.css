@@ -4232,3 +4232,8 @@ body { min-height: 100%; }
 
 .songHeadTitle { display: flex; align-items: baseline; gap: 8px; font-weight: 700; }
 .songHeadTitle #pillSongs { color: var(--muted); font-size: .85em; font-weight: 500; white-space: nowrap; }
+
+/* Ensure vertical speaker channel sliders keep their intended height over the generic range rule. */
+input[type="range"].channelSlider {
+  height: clamp(380px, 62vh, 520px);
+}
