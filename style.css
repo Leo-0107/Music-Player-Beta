@@ -4268,7 +4268,13 @@ input[type="range"].channelSlider {
   accent-color: var(--accent);
   touch-action: pan-x;
 }
-.speakerPanel input[type="range"].channelSlider::-webkit-slider-runnable-track,
+.speakerPanel input[type="range"].channelSlider::-webkit-slider-runnable-track {
+  width: 6px;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--panel3);
+}
+
 .speakerPanel input[type="range"].channelSlider::-moz-range-track {
   width: 6px;
   height: 100%;
