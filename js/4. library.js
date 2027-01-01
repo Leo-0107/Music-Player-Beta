@@ -962,7 +962,26 @@
     const song = state.playlist.find(item => item.name === songName);
     if (!song) return;
 
-    const position = getResumePositionForSong(song, state.resumePosition, loadStr(STORAGE.lastPosition, ""));
+    let updateSnapshot = null;
+    try {
+      const rawSnapshot = sessionStorage.getItem("mp_in_page_update_restore_v1");
+      if (rawSnapshot) {
+        const parsed = JSON.parse(rawSnapshot);
+        if (parsed?.version === 1 && Date.now() - Number(parsed.savedAt) < 10 * 60 * 1000 &&
+            parsed.playback?.songName === songName) updateSnapshot = parsed;
+      }
+    } catch (error) {
+      console.warn("Music Player update restore snapshot could not be read:", error);
+    }
+    const storedPosition = Number(updateSnapshot?.playback?.position);
+    const updatePosition = Number.isFinite(storedPosition) && storedPosition >= 0 && storedPosition <= 24 * 60 * 60
+      ? storedPosition
+      : null;
+    const position = updatePosition !== null
+      ? (Number.isFinite(Number(song.duration)) && Number(song.duration) > 0
+          ? Math.min(updatePosition, Math.max(0, Number(song.duration) - 0.25))
+          : updatePosition)
+      : getResumePositionForSong(song, state.resumePosition, loadStr(STORAGE.lastPosition, ""));
     state.currentSong = song;
     audio.src = song.url;
     audio.currentTime = position;
