@@ -4646,7 +4646,7 @@ test("Bluetooth safety checks the active output, not every enumerated Bluetooth 
   const sandbox = {
     getCurrentMainOutputSinkId() { return activeMainOutputId; },
     normalizeDefaultOutputLabel(label) {
-      return String(label || "").replace(/^default\\s*[-:]\\s*/i, "").trim();
+      return String(label || "").replace(/^default\s*[-:]\s*/i, "").trim();
     },
     areSameOutputDevice(a, b) {
       return !!a && !!b && !!a.groupId && a.groupId === b.groupId;
@@ -4660,7 +4660,7 @@ test("Bluetooth safety checks the active output, not every enumerated Bluetooth 
     }
   };
   vm.runInNewContext(
-    helperSource + "\\nthis.getBluetoothOutputState = getBluetoothOutputState;",
+    helperSource + "\nthis.getBluetoothOutputState = getBluetoothOutputState;",
     sandbox
   );
   const outputs = [
@@ -4687,7 +4687,7 @@ test("Bluetooth safety checks the active output, not every enumerated Bluetooth 
 
 test("adding an additional speaker disables only the main output and restores it if setup fails", async () => {
   const start = outputSource.indexOf("  async function addAdditionalOutputSpeaker(device)");
-  const end = outputSource.indexOf("\\n  function outputDeviceIsDefaultPhysical", start);
+  const end = outputSource.indexOf("\n  function outputDeviceIsDefaultPhysical", start);
   assert.ok(start >= 0 && end > start, "additional speaker add handler must exist");
   const helperSource = outputSource.slice(start, end);
 
@@ -4717,7 +4717,7 @@ test("adding an additional speaker disables only the main output and restores it
       async createAdditionalOutputRuntime() { return runtime; },
       async startOutputBridge() {}
     };
-    vm.runInNewContext(helperSource + "\\nthis.addAdditionalOutputSpeaker = addAdditionalOutputSpeaker;", sandbox);
+    vm.runInNewContext(helperSource + "\nthis.addAdditionalOutputSpeaker = addAdditionalOutputSpeaker;", sandbox);
     return { sandbox, state, calls };
   };
 
