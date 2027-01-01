@@ -1947,6 +1947,7 @@ function updateSpatialAudioFromClock(isPlaying) {
           settingsSearch: settingsOpen ? String(el.settingsSearch?.value || "").slice(0, 200) : "",
           settingsCategoryScrollTop: Number(settingsCategoryView?.scrollTop) || 0,
           settingsContentScrollTop: Number(document.querySelector(".settingsContent")?.scrollTop) || 0,
+          settingsSidebarScrollTop: Number(document.querySelector(".settingsSidebar")?.scrollTop) || 0,
           mainContentScrollTop: Number(document.querySelector(".mainContent")?.scrollTop) || 0
         }
       };
@@ -2014,6 +2015,8 @@ function updateSpatialAudioFromClock(isPlaying) {
           if (settingsCategoryView) settingsCategoryView.scrollTop = Math.max(0, Number(ui.settingsCategoryScrollTop) || 0);
           const settingsContent = document.querySelector(".settingsContent");
           if (settingsContent) settingsContent.scrollTop = Math.max(0, Number(ui.settingsContentScrollTop) || 0);
+          const settingsSidebar = document.querySelector(".settingsSidebar");
+          if (settingsSidebar) settingsSidebar.scrollTop = Math.max(0, Number(ui.settingsSidebarScrollTop) || 0);
           const mainContent = document.querySelector(".mainContent");
           if (mainContent) mainContent.scrollTop = Math.max(0, Number(ui.mainContentScrollTop) || 0);
         });
