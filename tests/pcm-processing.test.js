@@ -921,6 +921,9 @@ test("range progress fill follows the value and speaker volume controls are long
   assert.match(styleSource, /\.additionalOutputSpeakerCard \.channelRail\s*\{[^}]*top:\s*13px[^}]*bottom:\s*13px[^}]*left:\s*50%[^}]*width:\s*6px/s);
   assert.match(styleSource, /\.additionalOutputSpeakerCard \.channelRail::after\s*\{[^}]*bottom:\s*var\(--channel-fill,\s*50%\)[^}]*width:\s*14px[^}]*height:\s*14px/s);
   assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider\s*\{[^}]*height:\s*100%/);
+  assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider::-webkit-slider-runnable-track\s*\{[^}]*background:\s*transparent/s);
+  assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider::-moz-range-track\s*\{[^}]*background:\s*transparent/s);
+  assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider::-moz-range-progress\s*\{[^}]*background:\s*transparent/s);
   assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider::-webkit-slider-thumb\s*\{[^}]*background:\s*transparent[^}]*box-shadow:\s*none/s);
   assert.match(styleSource, /\.additionalOutputSpeakerCard input\[type="range"\]\.channelSlider::-moz-range-thumb\s*\{[^}]*background:\s*transparent[^}]*box-shadow:\s*none/s);
   assert.match(outputSource, /className\s*=\s*"channelRail"/);
