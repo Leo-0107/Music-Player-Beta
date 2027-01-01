@@ -22,6 +22,12 @@ const APP_SHELL = [
   "./js/14. true-peak-worklet.js"
 ];
 
+self.addEventListener("message", event => {
+  if (event.data?.type === "MP_GET_CACHE_VERSION") {
+    event.ports?.[0]?.postMessage({ cacheName: CACHE_NAME });
+  }
+});
+
 self.addEventListener("install", event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
