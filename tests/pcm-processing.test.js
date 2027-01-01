@@ -4772,7 +4772,7 @@ test("multiple speaker output is opt-in and defaults to OFF", () => {
 
 test("enabling multiple output mutes the main output when an additional speaker is enabled", async () => {
   const start = outputSource.indexOf("  async function setMultipleOutputEnabled(enabled)");
-  const end = outputSource.indexOf("\\n  function hasAdditionalOutput", start);
+  const end = outputSource.indexOf("\n  function hasAdditionalOutput", start);
   assert.ok(start >= 0 && end > start, "multiple-output setting handler must exist");
   const helperSource = outputSource.slice(start, end);
   const state = {
@@ -4804,7 +4804,7 @@ test("enabling multiple output mutes the main output when an additional speaker 
     audio: { paused: true },
     async startOutputBridge() {}
   };
-  vm.runInNewContext(helperSource + "\\nthis.setMultipleOutputEnabled = setMultipleOutputEnabled;", sandbox);
+  vm.runInNewContext(helperSource + "\nthis.setMultipleOutputEnabled = setMultipleOutputEnabled;", sandbox);
   assert.equal(await sandbox.setMultipleOutputEnabled(true), true);
   assert.equal(state.speakerSettings.multipleOutputEnabled, true);
   assert.equal(state.speakerSettings.mainEnabled, false);
