@@ -4637,6 +4637,114 @@ test("unsupported settings during pending playback startup preserve the play req
 });
 
 
+test("Bluetooth safety checks the active output, not every enumerated Bluetooth device", () => {
+  const start = outputSource.indexOf("  function isBluetoothAudioOutput(");
+  const end = outputSource.indexOf("\n  async function runOutputTransition", start);
+  assert.ok(start >= 0 && end > start, "Bluetooth output identity helper must exist");
+  const helperSource = outputSource.slice(start, end);
+  let activeMainOutputId = "";
+  const sandbox = {
+    getCurrentMainOutputSinkId() { return activeMainOutputId; },
+    normalizeDefaultOutputLabel(label) {
+      return String(label || "").replace(/^default\\s*[-:]\\s*/i, "").trim();
+    },
+    areSameOutputDevice(a, b) {
+      return !!a && !!b && !!a.groupId && a.groupId === b.groupId;
+    },
+    getDefaultPhysicalOutput(outputs) {
+      const alias = outputs.find(device => device.deviceId === "default");
+      if (!alias) return null;
+      return outputs.find(device =>
+        device.deviceId !== "default" && alias.groupId && device.groupId === alias.groupId
+      ) || null;
+    }
+  };
+  vm.runInNewContext(
+    helperSource + "\\nthis.getBluetoothOutputState = getBluetoothOutputState;",
+    sandbox
+  );
+  const outputs = [
+    { kind: "audiooutput", deviceId: "default", label: "Default - Built-in Speakers", groupId: "internal" },
+    { kind: "audiooutput", deviceId: "internal-1", label: "Built-in Speakers", groupId: "internal" },
+    { kind: "audiooutput", deviceId: "bt-1", label: "Bluetooth Headphones", groupId: "bluetooth" }
+  ];
+  const disconnected = sandbox.getBluetoothOutputState(outputs);
+  assert.equal(disconnected.connected, false);
+  assert.equal(disconnected.defaultIsBluetooth, false);
+  activeMainOutputId = "bt-1";
+  const selectedBluetooth = sandbox.getBluetoothOutputState(outputs);
+  assert.equal(selectedBluetooth.connected, true);
+  assert.equal(selectedBluetooth.selectedMainIsBluetooth, true);
+  assert.equal(selectedBluetooth.defaultIsBluetooth, false);
+
+  activeMainOutputId = "";
+  const bluetoothDefault = [
+    { kind: "audiooutput", deviceId: "default", label: "Default - Bluetooth Headphones", groupId: "bluetooth" },
+    { kind: "audiooutput", deviceId: "bt-1", label: "Bluetooth Headphones", groupId: "bluetooth" }
+  ];
+  assert.equal(sandbox.getBluetoothOutputState(bluetoothDefault).connected, true);
+});
+
+test("adding an additional speaker disables only the main output and restores it if setup fails", async () => {
+  const start = outputSource.indexOf("  async function addAdditionalOutputSpeaker(device)");
+  const end = outputSource.indexOf("\\n  function outputDeviceIsDefaultPhysical", start);
+  assert.ok(start >= 0 && end > start, "additional speaker add handler must exist");
+  const helperSource = outputSource.slice(start, end);
+
+  const makeSandbox = ({ multipleOutputEnabled, runtime }) => {
+    const calls = [];
+    const state = {
+      speakerSettings: { mainEnabled: true, multipleOutputEnabled, outputRoutingBlocked: false },
+      outputRoutes: [],
+      mainOutputDeviceId: "main"
+    };
+    const sandbox = {
+      state,
+      getMainOutputIdentity() { return "main"; },
+      isCurrentMainOutputDevice() { return false; },
+      hasAdditionalOutput() { return false; },
+      getOutputDeviceLabel(device) { return device.label; },
+      isMultipleOutputEnabled() { return multipleOutputEnabled; },
+      applyMainOutputEnabled(enabled) {
+        state.speakerSettings.mainEnabled = enabled;
+        calls.push(["main", enabled]);
+      },
+      saveState() {},
+      renderAdditionalOutputSpeakers() {},
+      renderOutputDeviceAddPicker() {},
+      closeOutputDeviceAddModal() {},
+      toast(message) { calls.push(["toast", message]); },
+      async createAdditionalOutputRuntime() { return runtime; },
+      async startOutputBridge() {}
+    };
+    vm.runInNewContext(helperSource + "\\nthis.addAdditionalOutputSpeaker = addAdditionalOutputSpeaker;", sandbox);
+    return { sandbox, state, calls };
+  };
+
+  const registered = makeSandbox({ multipleOutputEnabled: false, runtime: null });
+  assert.equal(await registered.sandbox.addAdditionalOutputSpeaker({
+    deviceId: "extra-1", groupId: "extra", label: "External Speaker"
+  }), true);
+  assert.equal(registered.state.speakerSettings.mainEnabled, false);
+  assert.equal(registered.state.outputRoutes.length, 1);
+  assert.equal(registered.state.outputRoutes[0].enabled, true);
+
+  const active = makeSandbox({ multipleOutputEnabled: true, runtime: { connected: true } });
+  assert.equal(await active.sandbox.addAdditionalOutputSpeaker({
+    deviceId: "extra-2", groupId: "extra", label: "External Speaker"
+  }), true);
+  assert.equal(active.state.speakerSettings.mainEnabled, false);
+  assert.equal(active.state.outputRoutes.length, 1);
+  assert.equal(active.state.outputRoutes[0].enabled, true);
+
+  const failed = makeSandbox({ multipleOutputEnabled: true, runtime: null });
+  assert.equal(await failed.sandbox.addAdditionalOutputSpeaker({
+    deviceId: "extra-3", groupId: "extra", label: "External Speaker"
+  }), false);
+  assert.equal(failed.state.speakerSettings.mainEnabled, true);
+  assert.equal(failed.state.outputRoutes.length, 0);
+});
+
 test("multiple speaker output is opt-in and defaults to OFF", () => {
   const start = outputSource.indexOf("function isMultipleOutputEnabled()");
   const end = outputSource.indexOf("\n  }", start) + 4;
@@ -4668,7 +4776,7 @@ test("turning multiple output OFF restores the OS default even after a blocked r
 
   const calls = [];
   const state = {
-    speakerSettings: { multipleOutputEnabled: true, outputRoutingBlocked: true },
+    speakerSettings: { multipleOutputEnabled: true, outputRoutingBlocked: true, mainEnabled: false },
     mainOutputDeviceId: "disconnected-headset"
   };
   const audio = { paused: false };
@@ -4704,6 +4812,7 @@ test("turning multiple output OFF restores the OS default even after a blocked r
   });
   assert.equal(audio.paused, true);
   assert.equal(sandbox.state.speakerSettings.multipleOutputEnabled, false);
+  assert.equal(sandbox.state.speakerSettings.mainEnabled, true);
   assert.equal(sandbox.state.speakerSettings.outputRoutingBlocked, false);
   assert.equal(calls.some(message => typeof message === "string" && message.includes("停止中")), false);
 });
