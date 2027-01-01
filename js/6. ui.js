@@ -1922,6 +1922,151 @@ function updateSpatialAudioFromClock(isPlaying) {
     screen.remove();
   }
 
+  const IN_PAGE_UPDATE_RESTORE_KEY = "mp_in_page_update_restore_v1";
+
+  window.__musicPlayerCreateUpdateSnapshot = () => {
+    try {
+      if (typeof savePlaybackMemory === "function") savePlaybackMemory(true);
+      const activeTab = navigationTabs.find(tab => tab.classList.contains("active"))?.dataset.target || "home";
+      const settingsOpen = el.settingsTabContainer?.style.display === "block";
+      const snapshot = {
+        version: 1,
+        savedAt: Date.now(),
+        playback: {
+          songName: state.currentSong?.name || "",
+          mediaType: state.currentSong?.mediaType || "",
+          position: Math.max(0, Number(audio.currentTime) || 0),
+          shouldPlay: !!playbackIntent && !audio.paused,
+          playbackRate: Math.max(0.1, Math.min(4, Number(audio.playbackRate) || currentRate || 1))
+        },
+        ui: {
+          activeTab,
+          settingsOpen,
+          settingsReturnTarget,
+          settingsDetailId: settingsOpen ? (activeSettingsDetail?.id || null) : null,
+          settingsSearch: settingsOpen ? String(el.settingsSearch?.value || "").slice(0, 200) : "",
+          settingsCategoryScrollTop: Number(settingsCategoryView?.scrollTop) || 0,
+          settingsContentScrollTop: Number(document.querySelector(".settingsContent")?.scrollTop) || 0,
+          mainContentScrollTop: Number(document.querySelector(".mainContent")?.scrollTop) || 0
+        }
+      };
+      sessionStorage.setItem(IN_PAGE_UPDATE_RESTORE_KEY, JSON.stringify(snapshot));
+      return true;
+    } catch (error) {
+      console.error("Music Player update state snapshot failed:", error);
+      window.__musicPlayerReportError?.("UPDATE", "snapshot", error);
+      return false;
+    }
+  };
+
+  async function restoreInPageUpdateSnapshot() {
+    let snapshot;
+    try {
+      const raw = sessionStorage.getItem(IN_PAGE_UPDATE_RESTORE_KEY);
+      if (!raw) return false;
+      snapshot = JSON.parse(raw);
+      if (snapshot?.version !== 1 || !Number.isFinite(Number(snapshot.savedAt)) ||
+          Date.now() - Number(snapshot.savedAt) > 10 * 60 * 1000) {
+        sessionStorage.removeItem(IN_PAGE_UPDATE_RESTORE_KEY);
+        sessionStorage.removeItem("mp_in_page_update_applying_v1");
+        return false;
+      }
+    } catch (error) {
+      console.warn("Music Player update state snapshot is invalid:", error);
+      sessionStorage.removeItem(IN_PAGE_UPDATE_RESTORE_KEY);
+      sessionStorage.removeItem("mp_in_page_update_applying_v1");
+      return false;
+    }
+
+    const ui = snapshot.ui || {};
+    try {
+      const tab = navigationTabs.find(item => item.dataset.target === ui.activeTab) ||
+        navigationTabs.find(item => item.dataset.target === "home");
+      if (tab) activateNavigationTab(tab);
+
+      if (ui.settingsOpen && el.settingsTabContainer) {
+        settingsReturnTarget = navigationTabs.some(item => item.dataset.target === ui.settingsReturnTarget)
+          ? ui.settingsReturnTarget : (ui.activeTab || "home");
+        document.body.classList.add("settings-page-open");
+        el.settingsTabContainer.style.display = "block";
+        ["homeElements", "youtubeElements", "playlistElements"].forEach(id => {
+          const panel = document.getElementById(id);
+          if (panel) panel.style.display = "none";
+        });
+        if (el.settingsSearch) {
+          el.settingsSearch.value = String(ui.settingsSearch || "");
+          applySettingsSearch(el.settingsSearch.value);
+        }
+        if (ui.settingsDetailId) {
+          const section = document.getElementById(String(ui.settingsDetailId));
+          if (section && section.parentElement === settingsSectionHost) {
+            const card = [...(settingsCategoryHome?.querySelectorAll(".settingsSectionNav") || [])]
+              .find(item => item.dataset.settingsSection === section.id);
+            const title = card?.querySelector("strong")?.textContent?.trim() ||
+              section.querySelector(".sectionTitle")?.textContent?.trim() || section.id;
+            openSettingsDetail(section.id, title);
+          }
+        }
+      }
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          if (settingsCategoryView) settingsCategoryView.scrollTop = Math.max(0, Number(ui.settingsCategoryScrollTop) || 0);
+          const settingsContent = document.querySelector(".settingsContent");
+          if (settingsContent) settingsContent.scrollTop = Math.max(0, Number(ui.settingsContentScrollTop) || 0);
+          const mainContent = document.querySelector(".mainContent");
+          if (mainContent) mainContent.scrollTop = Math.max(0, Number(ui.mainContentScrollTop) || 0);
+        });
+      });
+    } catch (error) {
+      console.warn("Music Player update screen state restore failed:", error);
+      window.__musicPlayerReportError?.("UPDATE", "screen-restore", error);
+    }
+
+    const playback = snapshot.playback || {};
+    const songName = String(playback.songName || "");
+    if (songName && state.currentSong?.name === songName) {
+      const position = Math.max(0, Number(playback.position) || 0);
+      try {
+        audio.currentTime = position;
+        if (Number.isFinite(Number(playback.playbackRate)) && Number(playback.playbackRate) > 0) {
+          audio.playbackRate = Math.max(0.1, Math.min(4, Number(playback.playbackRate)));
+        }
+      } catch (error) {
+        console.warn("Music Player update playback position restore failed:", error);
+      }
+      if (playback.shouldPlay) {
+        try {
+          ensureGraph();
+          await resumeAudioCtx();
+          await ensureMainOutputBridgeReady();
+          audio.currentTime = position;
+          await audio.play();
+          setPlaybackIntent(true);
+          updatePlayPauseUI(true);
+          try { Promise.resolve(startOutputBridge?.()).catch(() => {}); } catch (error) {}
+          requestWakeLock();
+          startWaveAnimation();
+        } catch (error) {
+          setPlaybackIntent(false);
+          updatePlayPauseUI(false);
+          toast("更新後の自動再生を開始できませんでした。再生ボタンから再開してください。");
+          console.warn("Music Player update playback resume was blocked:", error);
+        }
+      } else {
+        setPlaybackIntent(false);
+        updatePlayPauseUI(false);
+      }
+    } else if (songName) {
+      console.warn("Music Player update restore skipped: saved track is not available", songName);
+      toast("更新後、保存していた曲を見つけられませんでした。曲一覧を確認してください。");
+    }
+
+    sessionStorage.removeItem(IN_PAGE_UPDATE_RESTORE_KEY);
+    sessionStorage.removeItem("mp_in_page_update_applying_v1");
+    return true;
+  }
+
   (async () => {
     let homeRevealed = false;
     try {
@@ -1955,6 +2100,7 @@ function updateSpatialAudioFromClock(isPlaying) {
       updateAppLoadingProgress(92, "プレイリストと再生状態を復元しています...");
       await reloadPlaylistFromDB();
       restoreLastPlaybackMemory();
+      await restoreInPageUpdateSnapshot();
       renderEqualizer();
 
       updateAppLoadingProgress(98, "ホーム画面の表示を仕上げています...");
