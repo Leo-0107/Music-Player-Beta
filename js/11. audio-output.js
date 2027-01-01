@@ -114,8 +114,11 @@
       ? physicalOutputs.find(device => device.deviceId === selectedMainOutputId)
       : null;
     const selectedMainIsBluetooth = isBluetoothAudioOutput(selectedMainPhysical);
-    const defaultIsBluetooth = isBluetoothAudioOutput(defaultPhysical) ||
-      (aliasMatchesPhysical && isBluetoothAudioOutput(defaultAlias));
+    // 明示sinkが選択されている場合はOS既定aliasではなく、そのsinkを実出力先として判定する。
+    const defaultIsBluetooth = !selectedMainOutputId && (
+      isBluetoothAudioOutput(defaultPhysical) ||
+      (aliasMatchesPhysical && isBluetoothAudioOutput(defaultAlias))
+    );
     const connected = defaultIsBluetooth || selectedMainIsBluetooth;
     return {
       connected,
@@ -2608,6 +2611,11 @@
     }
     resetTrackLoudnessNormalization();
     state.speakerSettings.multipleOutputEnabled = true;
+    // 登録済みの追加スピーカーが有効なら、メイン出力を重ねて鳴らさない。
+    if (state.outputRoutes?.some(route => route && route.enabled !== false)) {
+      state.speakerSettings.mainEnabled = false;
+      applyMainOutputEnabled(false);
+    }
     syncExternalOutputSafety();
     saveState();
     updateMultipleOutputToggleUI();
@@ -3181,12 +3189,8 @@
     };
 
     if (!state.speakerSettings || typeof state.speakerSettings !== "object") state.speakerSettings = {};
-    const previousMainEnabled = state.speakerSettings.mainEnabled !== false;
-    // 追加したスピーカーだけを出力対象にするため、登録時点でメイン出力をOFFにする。
-    state.speakerSettings.mainEnabled = false;
-    applyMainOutputEnabled(false);
-
     if (!isMultipleOutputEnabled() || state.speakerSettings?.outputRoutingBlocked === true) {
+      // 複数出力がOFFの間は登録だけ行い、現在の既定出力を不必要にミュートしない。
       state.outputRoutes.push(route);
       saveState();
       renderAdditionalOutputSpeakers();
@@ -3195,6 +3199,11 @@
       toast("スピーカーを登録しました。音を出すには複数出力をONにしてください");
       return true;
     }
+
+    const previousMainEnabled = state.speakerSettings.mainEnabled !== false;
+    // 複数出力中に追加した場合は、追加スピーカーだけを出力対象にする。
+    state.speakerSettings.mainEnabled = false;
+    applyMainOutputEnabled(false);
 
     // 接続に成功してから登録する。失敗した機器を「登録スピーカー」として保存しない。
     const runtime = await createAdditionalOutputRuntime(route);
