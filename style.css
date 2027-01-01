@@ -4358,17 +4358,15 @@ body { min-height: 100%; }
   .additionalOutputSpeakerCard .channelRail { width: 6px; }
 }
 
-/* Desktop speaker cards use a compact two-column layout instead of stretching
-   each card across the full settings panel. The mobile list stays single-column. */
-@media (min-width: 760px) {
-  #additionalOutputSpeakers {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 12px;
-  }
-  #additionalOutputSpeakers .additionalOutputSpeakerCard {
-    min-width: 0;
-    margin-top: 0;
-  }
+/* Fit as many speaker cards as their minimum comfortable width allows.
+   The grid automatically collapses to one column when the panel is narrow. */
+#additionalOutputSpeakers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+#additionalOutputSpeakers .additionalOutputSpeakerCard {
+  min-width: 0;
+  margin-top: 0;
 }
