@@ -4234,8 +4234,9 @@ body { min-height: 100%; }
 .songHeadTitle { display: flex; align-items: baseline; gap: 8px; font-weight: 700; }
 .songHeadTitle #pillSongs { color: var(--muted); font-size: .85em; font-weight: 500; white-space: nowrap; }
 
-/* Speaker channel faders: compact EQ-style controls, scoped to the rendered speaker cards. */
+/* Speaker channel faders use the same overlay rail/thumb model as the EQ faders. */
 .additionalOutputSpeakerCard .channelSliderFrame {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4248,6 +4249,34 @@ body { min-height: 100%; }
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--panel2);
+}
+.additionalOutputSpeakerCard .channelRail {
+  position: absolute;
+  top: 13px;
+  bottom: 13px;
+  left: 50%;
+  width: 6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 0;
+}
+.additionalOutputSpeakerCard .channelRail::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: linear-gradient(to top, var(--accent) var(--channel-fill, 50%), var(--panel3) var(--channel-fill, 50%));
+}
+.additionalOutputSpeakerCard .channelRail::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: var(--channel-fill, 50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  transform: translate(-50%, 50%);
 }
 .additionalOutputSpeakerCard .channelVolume {
   box-sizing: border-box;
@@ -4262,6 +4291,8 @@ body { min-height: 100%; }
   max-width: 42px;
 }
 .additionalOutputSpeakerCard input[type="range"].channelSlider {
+  position: relative;
+  z-index: 1;
   display: block;
   box-sizing: border-box;
   width: 20px;
@@ -4280,18 +4311,12 @@ body { min-height: 100%; }
   accent-color: var(--accent);
   touch-action: pan-x;
 }
-/* Match the EQ fader: a 20px input lane, centered 6px rail and explicit 14px thumb. */
-.additionalOutputSpeakerCard input[type="range"].channelSlider::-webkit-slider-runnable-track {
-  width: 20px;
-  height: 100%;
-  background: linear-gradient(to top, var(--panel3) 0%, var(--panel3) 100%) center / 6px calc(100% - 14px) no-repeat;
-}
-.additionalOutputSpeakerCard input[type="range"].channelSlider::-moz-range-track {
-  width: 20px;
-  height: 100%;
-  background: linear-gradient(to top, var(--panel3) 0%, var(--panel3) 100%) center / 6px calc(100% - 14px) no-repeat;
-}
+.additionalOutputSpeakerCard input[type="range"].channelSlider::-webkit-slider-runnable-track,
+.additionalOutputSpeakerCard input[type="range"].channelSlider::-moz-range-track,
 .additionalOutputSpeakerCard input[type="range"].channelSlider::-moz-range-progress {
+  width: 100%;
+  height: 100%;
+  border: 0;
   background: transparent;
 }
 .additionalOutputSpeakerCard input[type="range"].channelSlider::-webkit-slider-thumb {
@@ -4302,7 +4327,8 @@ body { min-height: 100%; }
   margin: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--accent);
+  background: transparent;
+  box-shadow: none;
 }
 .additionalOutputSpeakerCard input[type="range"].channelSlider::-moz-range-thumb {
   width: 14px;
@@ -4310,7 +4336,8 @@ body { min-height: 100%; }
   margin: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--accent);
+  background: transparent;
+  box-shadow: none;
 }
 @media (min-width: 521px) {
   .additionalOutputSpeakerCard .channelVolumeWrap { gap: 16px; }
