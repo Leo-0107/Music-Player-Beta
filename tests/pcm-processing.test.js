@@ -4702,6 +4702,7 @@ test("adding an additional speaker disables only the main output and restores it
     };
     const sandbox = {
       state,
+      latestEnumeratedOutputDevices: [],
       getMainOutputIdentity() { return "main"; },
       isCurrentMainOutputDevice() { return false; },
       hasAdditionalOutput() { return false; },
@@ -6646,6 +6647,7 @@ test("Bluetooth output detection distinguishes a confirmed Bluetooth default fro
   assert.ok(start >= 0 && end > start, "Bluetooth output detection helpers must exist");
   const helperSource = outputSource.slice(start, end);
   const sandbox = {
+    getCurrentMainOutputSinkId() { return ""; },
     normalizeDefaultOutputLabel(label) {
       return String(label || "").replace(/^default\s*[-:]\s*/i, "").trim();
     },
@@ -6670,10 +6672,11 @@ test("Bluetooth output detection distinguishes a confirmed Bluetooth default fro
   ];
   assert.deepEqual(
     JSON.parse(JSON.stringify(sandbox.getBluetoothOutputState(bluetoothDefault))),
-    { connected: true, defaultIsBluetooth: true, defaultPhysical: bluetoothDefault[1], defaultAlias: bluetoothDefault[0] }
+    { connected: true, defaultIsBluetooth: true, selectedMainIsBluetooth: false, defaultPhysical: bluetoothDefault[1], defaultAlias: bluetoothDefault[0] }
   );
   const notDefault = sandbox.getBluetoothOutputState(bluetoothNotDefault);
-  assert.equal(notDefault.connected, true);
+  assert.equal(notDefault.connected, false,
+    "a merely enumerated headset must not be treated as the active output");
   assert.equal(notDefault.defaultIsBluetooth, false,
     "a confirmed built-in OS default must not be mistaken for Bluetooth");
 
@@ -6682,9 +6685,9 @@ test("Bluetooth output detection distinguishes a confirmed Bluetooth default fro
     { kind: "audiooutput", deviceId: "bt-2", label: "Bluetooth Earbuds", groupId: "bt-2" }
   ];
   const unresolvedDefault = sandbox.getBluetoothOutputState(bluetoothDefaultWithoutPhysicalIdentity);
-  assert.equal(unresolvedDefault.connected, true);
-  assert.equal(unresolvedDefault.defaultIsBluetooth, true,
-    "when Android hides physical identity, an ambiguous OS default alias must use the OS default route");
+  assert.equal(unresolvedDefault.connected, false);
+  assert.equal(unresolvedDefault.defaultIsBluetooth, false,
+    "an unidentified OS default must not be inferred as Bluetooth from another listed device");
 });
 
 test("Bluetooth output safety mutes every app output until the OS default is confirmed", async () => {
@@ -6829,7 +6832,10 @@ test("Bluetooth safety block cannot be bypassed by route failure recovery, main 
   assert.match(muteSource, /bluetoothOutputSafetyBlocked === true/);
   assert.match(muteSource, /if \(bluetoothSafetyBlocked\)[\s\S]*?mainOutputDirectGainNode[\s\S]*?setTargetAtTime\(0/);
   assert.match(muteSource, /if \(bluetoothSafetyBlocked\)[\s\S]*?stopAllAdditionalOutputRuntimes\(\)/);
-  assert.match(outputSource, /const outputEnabled = enabled[\s\S]*?bluetoothOutputSafetyBlocked !== true/);
+  const mainOutputApplyStart = outputSource.indexOf("  function applyMainOutputEnabled(enabled)");
+  const mainOutputApplyEnd = outputSource.indexOf("\n  function toggleMainOutput()", mainOutputApplyStart);
+  assert.ok(mainOutputApplyStart >= 0 && mainOutputApplyEnd > mainOutputApplyStart);
+  assert.match(outputSource.slice(mainOutputApplyStart, mainOutputApplyEnd), /const outputEnabled = !!enabled[\\s\\S]*?bluetoothOutputSafetyBlocked !== true/);
   assert.match(outputSource, /if \(!isMultipleOutputEnabled\(\) \|\|[\s\S]*?bluetoothOutputSafetyBlocked === true\)/);
 });
 
