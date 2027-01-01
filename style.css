@@ -4371,25 +4371,24 @@ body { min-height: 100%; }
   margin-top: 0;
 }
 
-/* Published-code update control; only shown when a newer deployed build is detected. */
+/* Published-code update control; stays above the mini player until applied. */
 .appUpdateNotice {
-  position: fixed;
-  top: max(10px, env(safe-area-inset-top, 0px));
-  left: 50%;
-  z-index: 2147483000;
+  position: relative;
+  inset: auto;
+  z-index: 1001;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  width: min(620px, calc(100vw - 24px));
+  width: 100%;
   box-sizing: border-box;
+  margin: 0 0 8px;
   padding: 10px 12px;
   border: 1px solid var(--accent, #35d977);
   border-radius: 14px;
   background: var(--panel2, #202124);
   color: var(--text, #f5f5f5);
   box-shadow: 0 8px 28px rgba(0,0,0,.32);
-  transform: translateX(-50%);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
