@@ -490,7 +490,7 @@
       if (audioCtx.audioWorklet && typeof AudioWorkletNode === "function") {
         try {
           if (!audioCtx._musicPlayerSpeakerDelayWorkletLoaded) {
-            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=7.7.00-r0", document.baseURI).href);
+            await audioCtx.audioWorklet.addModule(new URL("js/12. speaker-delay-worklet.js?v=v7.7.01-r1", document.baseURI).href);
             audioCtx._musicPlayerSpeakerDelayWorkletLoaded = true;
           }
           captureNode = new AudioWorkletNode(audioCtx, "speaker-delay-capture", {
@@ -1951,7 +1951,10 @@
 
         const label = document.createElement("strong");
         label.textContent = side === "left" ? "L" : "R";
-        item.append(routeModeButton, valueEl, slider, label);
+        const sliderFrame = document.createElement("div");
+        sliderFrame.className = "channelSliderFrame";
+        sliderFrame.append(slider);
+        item.append(routeModeButton, valueEl, sliderFrame, label);
         return item;
       };
 

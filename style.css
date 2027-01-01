@@ -4237,3 +4237,41 @@ body { min-height: 100%; }
 input[type="range"].channelSlider {
   height: clamp(380px, 62vh, 520px);
 }
+
+
+/* Speaker channel faders: use the compact EQ-style housing. */
+.speakerPanel .channelSliderFrame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: min(100%, 34px);
+  height: clamp(180px, 32vh, 260px);
+  height: clamp(180px, 32dvh, 260px);
+  padding: 6px 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel2);
+}
+.speakerPanel input[type="range"].channelSlider {
+  box-sizing: border-box;
+  width: 20px;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  accent-color: var(--accent);
+  touch-action: pan-x;
+}
+.speakerPanel input[type="range"].channelSlider::-webkit-slider-runnable-track,
+.speakerPanel input[type="range"].channelSlider::-moz-range-track {
+  width: 6px;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--panel3);
+}
