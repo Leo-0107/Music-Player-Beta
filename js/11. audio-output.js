@@ -348,7 +348,6 @@
 
   function applyAdditionalOutputRouteGraph(runtime, delayMs) {
     if (!runtime?.merger || !runtime.destination || !runtime.truePeakLimiterNode) return;
-    applyClippingProtectionStrengthToNode(runtime.limiterNode);
     const effectiveDelayMs = getEffectiveSpeakerDelay(delayMs);
     const useLimiter = state.clippingProtection === true && !!runtime.limiterNode;
     const target = effectiveDelayMs > 0 && runtime.delayNode ? runtime.delayNode : runtime.destination;
@@ -4006,7 +4005,6 @@
 
     // 音声グラフの実際の構成に合わせ、L/R合成後のメイン出力経路だけを切り替える。
     // finalMixGainNode -> speakerBusNode は追加スピーカーを含む共通経路なので変更しない。
-    applyClippingProtectionStrengthToNode(limiterNode);
     if (audioCtx && channelMerger && outputSplitter && analyser && limiterNode && truePeakLimiterNode) {
       try {
         try { channelMerger.disconnect(limiterNode); } catch (e) {}
