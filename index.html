@@ -331,10 +331,12 @@
       </div>
 
       <div class="panelSection" id="queueSection">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
           <button class="btn small" id="btnQueueShuffle">シャッフル</button>
+          <button class="btn small" id="btnQueueSavePlaylist" disabled>プレイリストに保存</button>
           <button class="btn small danger" id="btnQueueClear">全消去</button>
         </div>
+        <div id="queueSummary" class="queueSummary" aria-live="polite">キュー 0曲</div>
         <div id="queueList" class="songList"></div>
       </div>
 
