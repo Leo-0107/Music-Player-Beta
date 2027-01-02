@@ -3147,8 +3147,173 @@
     saveState();
   }
 
+
+  function loadSavedQueues() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(STORAGE.savedQueues) || "[]");
+      if (!Array.isArray(stored)) return [];
+      return stored.filter(item =>
+        item && typeof item === "object" && !Array.isArray(item) &&
+        typeof item.id === "string" && item.id.length > 0 && item.id.length <= 100 &&
+        typeof item.name === "string" && item.name.trim().length > 0 && item.name.length <= 60 &&
+        Array.isArray(item.tracks)
+      ).slice(-50).map(item => {
+        const seen = new Set();
+        const tracks = item.tracks.filter(name => {
+          if (typeof name !== "string" || !name || name.length > 1024 || seen.has(name)) return false;
+          seen.add(name);
+          return true;
+        }).slice(0, 5000);
+        return {
+          id: item.id,
+          name: item.name.trim(),
+          tracks,
+          savedAt: Number.isFinite(Number(item.savedAt)) ? Math.max(0, Number(item.savedAt)) : 0
+        };
+      }).filter(item => item.tracks.length > 0);
+    } catch {
+      return [];
+    }
+  }
+
+  function persistSavedQueues(queues) {
+    try {
+      localStorage.setItem(STORAGE.savedQueues, JSON.stringify((Array.isArray(queues) ? queues : []).slice(-50)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function getAvailableSavedQueueTracks(savedQueue, playlist = state.playlist) {
+    if (!savedQueue || !Array.isArray(savedQueue.tracks) || !Array.isArray(playlist)) return [];
+    const available = new Set(playlist.map(song => song?.name).filter(Boolean));
+    const seen = new Set();
+    return savedQueue.tracks.filter(name => {
+      if (!available.has(name) || seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    });
+  }
+
+  function updateQueueSummary() {
+    const queue = Array.isArray(state.queue) ? state.queue : [];
+    const totalSeconds = queue.reduce((sum, queueName) => {
+      const track = state.playlist.find(song => song.name === queueName);
+      return sum + Math.max(0, Number(track?.duration) || 0);
+    }, 0);
+    const summary = document.getElementById("queueSummary");
+    if (summary) summary.textContent = `キュー ${queue.length}曲・合計 ${formatPlaybackDuration(totalSeconds)}`;
+    const savePlaylistButton = document.getElementById("btnQueueSavePlaylist");
+    if (savePlaylistButton) savePlaylistButton.disabled = queue.length === 0;
+    const saveSnapshotButton = document.getElementById("btnSaveQueueSnapshot");
+    if (saveSnapshotButton) saveSnapshotButton.disabled = queue.length === 0;
+  }
+
+  function renderSavedQueues() {
+    const select = document.getElementById("savedQueueSelect");
+    if (!select) return;
+    const selectedId = select.value;
+    const queues = loadSavedQueues();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = "保存したキューを選択";
+    select.replaceChildren(placeholder);
+    queues.forEach(saved => {
+      const option = document.createElement("option");
+      option.value = saved.id;
+      option.textContent = `${saved.name}（${saved.tracks.length}曲）`;
+      select.appendChild(option);
+    });
+    if (queues.some(saved => saved.id === selectedId)) select.value = selectedId;
+    const hasSelection = !!select.value;
+    const loadButton = document.getElementById("btnLoadSavedQueue");
+    const deleteButton = document.getElementById("btnDeleteSavedQueue");
+    if (loadButton) loadButton.disabled = !hasSelection;
+    if (deleteButton) deleteButton.disabled = !hasSelection;
+  }
+
+  function saveCurrentQueueSnapshot() {
+    const nameInput = document.getElementById("savedQueueName");
+    const status = document.getElementById("savedQueueStatus");
+    const name = String(nameInput?.value || "").trim().slice(0, 60);
+    if (!name) {
+      if (status) status.textContent = "保存名を入力してください。";
+      nameInput?.focus();
+      return false;
+    }
+    normalizeQueue();
+    if (!state.queue.length) {
+      if (status) status.textContent = "保存できる曲がキューにありません。";
+      return false;
+    }
+    const queues = loadSavedQueues();
+    const existing = queues.find(saved => saved.name === name);
+    if (existing) {
+      existing.tracks = state.queue.slice();
+      existing.savedAt = Date.now();
+    } else {
+      if (queues.length >= 50) {
+        if (status) status.textContent = "保存できるキューは50件までです。不要なキューを削除してください。";
+        return false;
+      }
+      let id = "saved-queue-" + Date.now().toString(36);
+      while (queues.some(saved => saved.id === id)) id += "-1";
+      queues.push({ id, name, tracks: state.queue.slice(), savedAt: Date.now() });
+    }
+    if (!persistSavedQueues(queues)) {
+      if (status) status.textContent = "保存領域が不足しているため、キューを保存できませんでした。";
+      return false;
+    }
+    const saved = loadSavedQueues().find(item => item.name === name);
+    const select = document.getElementById("savedQueueSelect");
+    renderSavedQueues();
+    if (select && saved) select.value = saved.id;
+    renderSavedQueues();
+    if (status) status.textContent = `「${name}」を保存しました（${state.queue.length}曲）。同じ名前で保存すると内容を更新します。`;
+    return true;
+  }
+
+  function loadSelectedSavedQueue() {
+    const select = document.getElementById("savedQueueSelect");
+    const status = document.getElementById("savedQueueStatus");
+    const saved = loadSavedQueues().find(item => item.id === select?.value);
+    if (!saved) {
+      if (status) status.textContent = "読み込むキューを選択してください。";
+      return false;
+    }
+    const tracks = getAvailableSavedQueueTracks(saved);
+    if (!tracks.length) {
+      if (status) status.textContent = "保存した曲が現在のライブラリに見つかりません。先に音声ファイルを読み込んでください。";
+      return false;
+    }
+    state.queue = tracks;
+    saveState();
+    renderQueue();
+    if (status) status.textContent = `「${saved.name}」を読み込みました（${tracks.length}曲）。`;
+    toast(`保存したキュー「${saved.name}」を読み込みました`);
+    return true;
+  }
+
+  function deleteSelectedSavedQueue() {
+    const select = document.getElementById("savedQueueSelect");
+    const status = document.getElementById("savedQueueStatus");
+    const saved = loadSavedQueues().find(item => item.id === select?.value);
+    if (!saved) return false;
+    const queues = loadSavedQueues().filter(item => item.id !== saved.id);
+    if (!persistSavedQueues(queues)) {
+      if (status) status.textContent = "保存キューを削除できませんでした。";
+      return false;
+    }
+    renderSavedQueues();
+    if (status) status.textContent = `「${saved.name}」を削除しました。`;
+    return true;
+  }
+
   function renderQueue(){
     if (!el.queueList) return;
+    updateQueueSummary();
+    renderSavedQueues();
     el.queueList.innerHTML = "";
     const names = getPlannedQueue(10);
     if (!names.length) {
@@ -3296,16 +3461,6 @@
         );
       }
     });
-    const summary = document.getElementById("queueSummary");
-    if (summary) {
-      const totalSeconds = state.queue.reduce((sum, queueName) => {
-        const track = state.playlist.find(song => song.name === queueName);
-        return sum + Math.max(0, Number(track?.duration) || 0);
-      }, 0);
-      summary.textContent = `キュー ${state.queue.length}曲・合計 ${formatPlaybackDuration(totalSeconds)}`;
-    }
-    const saveButton = document.getElementById("btnQueueSavePlaylist");
-    if (saveButton) saveButton.disabled = state.queue.length === 0;
   }
 
   let activeAbRepeat = { songName: null, start: null, end: null, enabled: false };
@@ -3464,6 +3619,14 @@
       toast("キューをプレイリストとして保存しました");
     });
   }
+
+
+  document.getElementById("btnSaveQueueSnapshot")?.addEventListener("click", saveCurrentQueueSnapshot);
+  document.getElementById("savedQueueSelect")?.addEventListener("change", renderSavedQueues);
+  document.getElementById("btnLoadSavedQueue")?.addEventListener("click", loadSelectedSavedQueue);
+  document.getElementById("btnDeleteSavedQueue")?.addEventListener("click", deleteSelectedSavedQueue);
+  renderSavedQueues();
+  updateQueueSummary();
 
   if (el.btnQueueClear) {
     el.btnQueueClear.addEventListener("click", () => {
