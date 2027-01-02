@@ -568,8 +568,29 @@
       state.crossfade = el.btnCrossfade.checked;
       saveState();
       toast(state.crossfade
-        ? "曲の切り替え時に前後の曲を重ねて再生します。"
+        ? "曲の切り替え時にフェードを適用します。"
         : "クロスフェードをOFFにしました");
+    });
+  }
+
+  const crossfadeDurationInput = document.getElementById("crossfadeDuration");
+  const crossfadeDurationValue = document.getElementById("crossfadeDurationValue");
+  if (crossfadeDurationInput) {
+    crossfadeDurationInput.value = String(state.crossfadeDurationMs);
+    const updateCrossfadeDurationLabel = () => {
+      const value = Math.max(50, Math.min(5000, Number(crossfadeDurationInput.value) || 200));
+      if (crossfadeDurationValue) crossfadeDurationValue.textContent = value >= 1000
+        ? (value / 1000).toFixed(value % 1000 === 0 ? 0 : 1) + "秒"
+        : value + "ms";
+    };
+    updateCrossfadeDurationLabel();
+    crossfadeDurationInput.addEventListener("input", () => {
+      state.crossfadeDurationMs = Math.max(50, Math.min(5000, Number(crossfadeDurationInput.value) || 200));
+      updateCrossfadeDurationLabel();
+    });
+    crossfadeDurationInput.addEventListener("change", () => {
+      saveState();
+      toast("曲切替時のフェード時間を更新しました");
     });
   }
 
