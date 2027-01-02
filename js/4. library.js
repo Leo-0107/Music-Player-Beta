@@ -1406,6 +1406,21 @@
 
   let trackStartGeneration = 0;
   let pendingTrackStartTimer = null;
+  let pendingTrackStartRequestId = null;
+
+  function cancelPendingTrackStart() {
+    if (pendingTrackStartRequestId === null) return false;
+    trackStartGeneration++;
+    if (pendingTrackStartTimer !== null) clearTimeout(pendingTrackStartTimer);
+    pendingTrackStartTimer = null;
+    pendingTrackStartRequestId = null;
+    if (masterGain?.gain && audioCtx) {
+      const now = audioCtx.currentTime;
+      masterGain.gain.cancelScheduledValues(now);
+      masterGain.gain.setTargetAtTime(currentVolumeTarget, now, 0.04);
+    }
+    return true;
+  }
 
   function playSong(song, pushHistory = true, options = {}){
     if(!song) return;
@@ -1418,6 +1433,7 @@
     if (!options.preservePlaylistContext) clearPlaylistContext();
     ensureGraph();
     const requestId = ++trackStartGeneration;
+    pendingTrackStartRequestId = requestId;
     if (pendingTrackStartTimer !== null) {
       clearTimeout(pendingTrackStartTimer);
       pendingTrackStartTimer = null;
@@ -1518,6 +1534,8 @@
       setPlaybackIntent(false);
       savePlaybackMemory?.(true);
       updatePlayPauseUI();
+    } finally {
+      if (pendingTrackStartRequestId === requestId) pendingTrackStartRequestId = null;
     }
   }
 
@@ -1710,6 +1728,14 @@
   }
 
   async function playPause(){
+    if (pendingTrackStartRequestId !== null) {
+      cancelPendingTrackStart();
+      setPlaybackIntent(false);
+      try { audio.pause(); } catch (error) {}
+      releaseWakeLock();
+      updatePlayPauseUI(false);
+      return;
+    }
     if(!state.currentSong && state.playlist.length) return playSong(getVisibleSongs()[0]);
     if(audio.paused) {
       // クリック直後に再生意図をUIへ反映し、音声準備・追加出力の待ちで
