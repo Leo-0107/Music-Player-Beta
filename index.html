@@ -1338,7 +1338,13 @@
       title.textContent = entry.code || "診断ログ";
       const date = document.createElement("span");
       date.textContent = entry.time ? new Date(entry.time).toLocaleString() : "日時不明";
-      summary.append(title, date);
+      const copyHint = document.createElement("span");
+      copyHint.className = "mpDiagnosticsCopyHint";
+      copyHint.textContent = "タップでコピー";
+      summary.append(title, date, copyHint);
+      summary.addEventListener("click", () => {
+        copyDiagnosticEntry(entry, item);
+      });
       item.appendChild(summary);
       const body = document.createElement("div");
       body.className = "mpDiagnosticsEntryBody";
@@ -1356,6 +1362,36 @@
       item.appendChild(body);
       diagnosticLogList.appendChild(item);
     });
+  }
+
+  async function copyDiagnosticEntry(entry, item) {
+    // Copy only the selected record, preserving every field saved in the history.
+    const value = "Music Player 診断ログ\\n" + JSON.stringify(entry, null, 2);
+    let copied = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(value);
+        copied = true;
+      }
+    } catch {}
+    if (!copied) {
+      const field = document.createElement("textarea");
+      field.value = value;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.appendChild(field);
+      field.select();
+      try { copied = document.execCommand("copy"); } catch {}
+      field.remove();
+    }
+    const hint = item?.querySelector(".mpDiagnosticsCopyHint");
+    if (hint) {
+      hint.textContent = copied ? "コピーしました" : "コピーできませんでした";
+      setTimeout(() => {
+        if (hint.isConnected) hint.textContent = "タップでコピー";
+      }, 1800);
+    }
   }
 
   function clearDiagnostics() {
