@@ -216,8 +216,7 @@
           <div class="homeLayoutOptionList" id="homeLayoutSettingsBtns">
             <button class="btn small homeLayoutOption" data-home-layout="default" type="button"><span class="layoutMini" aria-hidden="true"><span class="miniCover"></span><span class="miniControls"><span class="miniSeek"></span><span class="miniButtons"><i></i><i></i><i></i></span></span><span class="miniList"><i></i><i></i></span></span><span>デフォルト</span></button>
             <button class="btn small homeLayoutOption" data-home-layout="simple" type="button"><span class="layoutMini simple" aria-hidden="true"><span class="miniCover"></span><span class="miniControls"><span class="miniSeek"></span><span class="miniButtons"><i></i><i></i><i></i></span></span></span><span>シンプル</span></button>
-            <button class="btn small homeLayoutOption" data-home-layout="play" type="button"><span class="layoutMini simple" aria-hidden="true"><span class="miniCover"></span><span class="miniControls"><span class="miniSeek"></span><span class="miniButtons"><i></i><i></i><i></i></span></span></span><span>プレイビュー（デフォルト）</span></button>
-            <button class="btn small homeLayoutOption" data-home-layout="play-simple" type="button"><span class="layoutMini simple" aria-hidden="true"><span class="miniCover"></span><span class="miniControls"><span class="miniSeek"></span><span class="miniButtons"><i></i><i></i><i></i></span></span></span><span>プレイビュー（シンプル）</span></button>
+            <button class="btn small homeLayoutOption" data-home-layout="play-simple" type="button"><span class="layoutMini simple" aria-hidden="true"><span class="miniCover"></span><span class="miniControls"><span class="miniSeek"></span><span class="miniButtons"><i></i><i></i><i></i></span></span></span><span>プレイビュー</span></button>
           </div>
         </div>
       </div>
@@ -850,7 +849,10 @@
         
         <div class="settingsHome">
           <aside class="settingsSidebar">
-          <button class="settingsBackButton sectionTitle" id="btnCloseSettingsPage" type="button">← 設定</button>
+          <div class="settingsSidebarHeader">
+            <button class="settingsBackButton sectionTitle" id="btnCloseSettingsPage" type="button">← 設定</button>
+            <button class="btn small ghost advancedSettingsToggle" id="btnAdvancedSettingsToggle" type="button" aria-pressed="false" aria-label="詳細設定を表示" title="詳細設定を表示"><span aria-hidden="true">⚙</span><span id="advancedSettingsToggleLabel">詳細OFF</span></button>
+          </div>
             <div id="settingsCategoryHome" class="settingsCategoryHome"></div>
           </aside>
           <main class="settingsContent">
