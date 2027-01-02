@@ -1555,10 +1555,10 @@ function updateSpatialAudioFromClock(isPlaying) {
     if (advancedSettingsToggle) {
       const label = document.getElementById("advancedSettingsToggleLabel");
       advancedSettingsToggle.setAttribute("aria-pressed", String(advancedSettingsEnabled));
-      advancedSettingsToggle.setAttribute("aria-label", advancedSettingsEnabled ? "詳細設定を非表示" : "詳細設定を表示");
-      advancedSettingsToggle.title = advancedSettingsEnabled ? "詳細設定を非表示" : "詳細設定を表示";
+      advancedSettingsToggle.setAttribute("aria-label", advancedSettingsEnabled ? "設定を簡潔に表示" : "設定を詳しく表示");
+      advancedSettingsToggle.title = advancedSettingsEnabled ? "設定を簡潔に表示" : "設定を詳しく表示";
       advancedSettingsToggle.classList.toggle("active", advancedSettingsEnabled);
-      if (label) label.textContent = advancedSettingsEnabled ? "詳細ON" : "詳細OFF";
+      if (label) label.textContent = "詳細表示";
     }
 
     const suggestions = document.getElementById("settingsSearchSuggestions");
@@ -1571,7 +1571,9 @@ function updateSpatialAudioFromClock(isPlaying) {
 
   if (advancedSettingsToggle) {
     advancedSettingsToggle.addEventListener("click", () => {
-      applyAdvancedSettingsVisibility(!advancedSettingsEnabled, true);
+      const enabled = !advancedSettingsEnabled;
+      applyAdvancedSettingsVisibility(enabled, true);
+      toast(enabled ? "設定を詳しく表示します" : "設定を簡潔に表示します");
     });
   }
 
