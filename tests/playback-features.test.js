@@ -943,6 +943,13 @@ test("AudioContext running transition recovers a paused track without racing an 
   assert.match(stateChangeSource, /audioCtx\.state === "running" && audio\.paused/);
   assert.match(stateChangeSource, /window\.__musicPlayerTrackStartPending !== true/);
   assert.match(librarySource, /pendingTrackStartRequestId = requestId;[\s\S]*?window\.__musicPlayerTrackStartPending = true;/);
+  const playSongSource = extractBetween(
+    librarySource,
+    "function playSong(",
+    "\n  async function startNewSong("
+  );
+  assert.ok(playSongSource.indexOf("window.__musicPlayerTrackStartPending = true;") < playSongSource.indexOf("ensureGraph();"));
+  assert.match(playSongSource, /try \{\s*ensureGraph\(\);\s*\} catch \(error\)/);
   assert.match(librarySource, /function cancelPendingTrackStart\(\)[\s\S]*?window\.__musicPlayerTrackStartPending = false;/);
   assert.match(librarySource, /finally \{[\s\S]*?pendingTrackStartRequestId = null;[\s\S]*?window\.__musicPlayerTrackStartPending = false;/);
 });
