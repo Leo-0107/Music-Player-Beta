@@ -967,6 +967,11 @@ test("desktop PlayView uses a two-column player layout while smaller screens sta
   assert.match(styleSource, /#homeElements\.home-layout-play-simple #nowCoverBox[\s\S]*?aspect-ratio: 1/);
 });
 
+test("settings back navigation has no visible frame in the topbar", () => {
+  assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > #btnCloseSettingsPage \{[\s\S]*?border: 0;[\s\S]*?background: transparent/);
+  assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > #btnCloseSettingsPage:hover,[\s\S]*?background: transparent/);
+});
+
 test("advanced settings toggle preserves all navigation items and shares the topbar with search", () => {
   assert.match(indexSource, /class="settingsTopbar"[\s\S]*?id="btnCloseSettingsPage"[\s\S]*?class="settingsSearchControl"[\s\S]*?id="settingsSearch"[\s\S]*?id="btnAdvancedSettingsToggle"/);
   assert.match(storageSource, /advancedSettings: "mp_advanced_settings_enabled_v1"/);
