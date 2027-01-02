@@ -5,6 +5,8 @@
     playHistory: "mp_history_v12",
     playStats: "mp_stats_v1",
     playbackMonthly: "mp_playback_monthly_v1",
+    playbackDaily: "mp_playback_daily_v1",
+    playbackEvents: "mp_playback_events_v1",
     waveParticleCount: "mp_wave_particle_count_v1",
     eqState: "mp_eq_v12",
     volume: "mp_vol_v12",
