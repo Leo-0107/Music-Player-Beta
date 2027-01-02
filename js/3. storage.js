@@ -1,6 +1,7 @@
   const STORAGE = {
     favorites: "mp_favs_v12",
     queue: "mp_queue_v12",
+    savedQueues: "mp_saved_queues_v1",
     playCounts: "mp_counts_v12",
     playHistory: "mp_history_v12",
     playStats: "mp_stats_v1",
