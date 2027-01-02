@@ -2275,7 +2275,7 @@
         try {
           fadeGain.cancelScheduledValues(now);
           fadeGain.setValueAtTime(outputDeviceTransitionFadeGain, now);
-          fadeGain.linearRampToValueAtTime(0, now + 0.008);
+          fadeGain.linearRampToValueAtTime(0, now + 0.02);
         } catch (error) {
           outputDeviceTransitionFadeGain = null;
         }
@@ -2296,7 +2296,7 @@
         outputBridgeAudio.volume = 0;
         try { outputBridgeAudio.pause(); } catch (error) {}
       }
-    }, 12);
+    }, 24);
   }
 
   function restoreAppOutputAfterDeviceTransition() {
@@ -2339,7 +2339,7 @@
       if (!playbackIntent) {
         try { audio.pause(); } catch (error) {}
       }
-    }, 12);
+    }, 24);
     try { updatePlayPauseUI(false); } catch (error) {}
     try { releaseWakeLock?.(); } catch (error) {}
   }
@@ -3704,10 +3704,10 @@
   let lastProcessedOutputDeviceChangeSequence = 0;
   let outputDeviceChangeQueue = Promise.resolve();
   let outputDeviceChangeOriginalBlocked = null;
-  let lastAndroidOutputSnapshotSignature = "";
-  let androidOutputSnapshotCheckInFlight = false;
+  let lastOutputDeviceSnapshotSignature = "";
+  let outputDeviceSnapshotCheckInFlight = false;
 
-  function getAndroidOutputSnapshotSignature(outputs) {
+  function getOutputDeviceSnapshotSignature(outputs) {
     return JSON.stringify((outputs || [])
       .filter(device => device?.kind === "audiooutput")
       .map(device => ({
@@ -3718,7 +3718,7 @@
       .sort((a, b) => (a.id + "|" + a.group + "|" + a.label).localeCompare(b.id + "|" + b.group + "|" + b.label)));
   }
 
-  async function checkAndroidOutputSnapshot(reason = "poll") {
+  async function checkOutputDeviceSnapshot(reason = "poll") {
     if (!/Android/i.test(navigator.userAgent || "") || document.visibilityState !== "visible" ||
         androidOutputSnapshotCheckInFlight || !navigator.mediaDevices?.enumerateDevices) return;
     androidOutputSnapshotCheckInFlight = true;
@@ -3732,7 +3732,7 @@
       }
       if (signature === lastAndroidOutputSnapshotSignature) return;
       lastAndroidOutputSnapshotSignature = signature;
-      recordOutputRoutingDiagnostic("android-output-snapshot-changed", {
+      recordOutputRoutingDiagnostic("output-device-snapshot-changed", {
         detectionReason: String(reason).slice(0, 32),
         outputCount: outputs.filter(device => device?.kind === "audiooutput").length
       });
