@@ -706,10 +706,26 @@
     if (
       typeof stored.preset !== "string" ||
       !Array.isArray(stored.gains) ||
-      stored.gains.length !== 5
+      ![5, 10].includes(stored.gains.length)
     ) return fallback;
-    const gains = stored.gains.map(value => normalizeStoredNumber(value, NaN, -24, 24));
+    let gains = stored.gains.map(value => normalizeStoredNumber(value, NaN, -24, 24));
     if (!gains.every(Number.isFinite)) return fallback;
+    if (gains.length === 5) {
+      const legacyFrequencies = [60, 250, 1000, 4000, 12000];
+      const expandedFrequencies = [31, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 12000];
+      gains = expandedFrequencies.map(frequency => {
+        if (frequency <= legacyFrequencies[0]) return gains[0];
+        const upperIndex = legacyFrequencies.findIndex(value => value >= frequency);
+        if (upperIndex < 0) return gains[gains.length - 1];
+        const lowerIndex = Math.max(0, upperIndex - 1);
+        const lowerFrequency = legacyFrequencies[lowerIndex];
+        const upperFrequency = legacyFrequencies[upperIndex];
+        if (frequency === lowerFrequency) return gains[lowerIndex];
+        if (frequency === upperFrequency) return gains[upperIndex];
+        const ratio = Math.log(frequency / lowerFrequency) / Math.log(upperFrequency / lowerFrequency);
+        return Math.round((gains[lowerIndex] + (gains[upperIndex] - gains[lowerIndex]) * ratio) * 10) / 10;
+      });
+    }
     return { ...stored, preset: stored.preset.slice(0, 40), gains };
   }
 
@@ -922,7 +938,7 @@
     playbackDaily: loadNonNegativeNumberMap(STORAGE.playbackDaily),
     playbackEvents: loadPlaybackEvents(STORAGE.playbackEvents),
     bookmarks: loadBookmarks(STORAGE.bookmarks),
-    eqState: loadEqState(STORAGE.eqState, { preset: "Normal", gains: [0,0,0,0,0] }),
+    eqState: loadEqState(STORAGE.eqState, { preset: "Normal", gains: [0,0,0,0,0,0,0,0,0,0] }),
     shuffle: loadBool(STORAGE.shuffle, true),
     repeat: loadBool(STORAGE.repeat, false),
     favOnly: loadBool(STORAGE.favOnly, false),
