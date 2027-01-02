@@ -3089,6 +3089,7 @@ let mainOutputUsesNativeDestination = false;
       localStorage.removeItem(STORAGE.lastSong);
       localStorage.removeItem(STORAGE.lastPosition);
       localStorage.removeItem(STORAGE.lastPlayback);
+      localStorage.removeItem(STORAGE.savedQueues);
     } catch (e) {}
     if (el.folder) el.folder.value = "";
     const directoryInput = document.getElementById("folderDirectory");
