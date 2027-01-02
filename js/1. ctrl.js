@@ -7,7 +7,7 @@
   const CURRENT_BUILD_REVISION = Number(window.__musicPlayerBuildRevision) || 0;
   const base = new URL('.', document.currentScript?.src || 'js/1.%20ctrl.js');
   const serviceWorkerRegistrationPromise = 'serviceWorker' in navigator
-    ? navigator.serviceWorker.register('./sw.js?v=7.7.19-r19', { updateViaCache: 'none' }).catch(err => {
+    ? navigator.serviceWorker.register('./sw.js?v=7.7.20-r20', { updateViaCache: 'none' }).catch(err => {
         console.error('Service Worker registration failed:', err);
         window.__musicPlayerReportError?.('SW', 'registration', err);
         return null;
@@ -230,14 +230,14 @@
     });
   }
   const files = [
-    '3. storage.js?v=7.7.19-r19',
-    '2. state.js?v=7.7.19-r19',
-    '7. audio.js?v=7.7.19-r19',
-    '11. audio-output.js?v=7.7.19-r19',
-    '9. buffered-playback-engine.js?v=7.7.19-r19',
-    '4. library.js?v=7.7.19-r19',
-    '6. ui.js?v=7.7.19-r19',
-    '5. youtube.js?v=7.7.19-r19'
+    '3. storage.js?v=7.7.20-r20',
+    '2. state.js?v=7.7.20-r20',
+    '7. audio.js?v=7.7.20-r20',
+    '11. audio-output.js?v=7.7.20-r20',
+    '9. buffered-playback-engine.js?v=7.7.20-r20',
+    '4. library.js?v=7.7.20-r20',
+    '6. ui.js?v=7.7.20-r20',
+    '5. youtube.js?v=7.7.20-r20'
   ];
 
   const LOAD_TIMEOUT_MS = 20000;
@@ -302,7 +302,7 @@
     const getResponse = async () => {
       try {
         if ('caches' in window) {
-          const cache = await caches.open('music-player-app-v7.7.19-r19');
+          const cache = await caches.open('music-player-app-v7.7.20-r20');
           const cached = await cache.match(url) || await cache.match(url, { ignoreSearch: true });
           if (cached) return cached;
         }
@@ -323,7 +323,7 @@
           await new Promise(resolve => setTimeout(resolve, 500));
           return loadScriptPart(file, attempt + 1);
         }
-        const cached = await caches.open('music-player-app-v7.7.19-r19').then(cache => cache.match(url, { ignoreSearch: true }));
+        const cached = await caches.open('music-player-app-v7.7.20-r20').then(cache => cache.match(url, { ignoreSearch: true }));
         if (!cached) throw error;
         console.warn(`Music Player JS cache fallback: ${file}`);
         const text = await cached.text();
