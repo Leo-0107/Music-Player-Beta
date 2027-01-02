@@ -4422,3 +4422,11 @@ body { min-height: 100%; }
   .smartRuleCondition input { grid-column: 1 / 2; }
   .smartRuleCondition .btn { grid-column: 2 / 3; justify-self: end; }
 }
+
+
+/* 音声情報パネル */
+.audioInfoList { display: grid; gap: 0; margin-top: 12px; }
+.audioInfoRow { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: .82rem; }
+.audioInfoRow:last-child { border-bottom: 0; }
+.audioInfoRow span { flex: 0 0 38%; color: var(--muted); }
+.audioInfoRow strong { min-width: 0; text-align: right; overflow-wrap: anywhere; font-weight: 600; }
