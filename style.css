@@ -4451,3 +4451,17 @@ body { min-height: 100%; }
 .savedQueueStatus {
   min-height: 1.2em;
 }
+
+
+/* Ten-band EQ layout: five columns on compact screens, ten on wide screens. */
+#eqBands {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  column-gap: 8px;
+  row-gap: 18px;
+}
+#eqBands .vBand { width: 100%; min-width: 0; }
+#eqBands .eqBandFrequency { font-size: clamp(.62rem, 1.3vw, .75rem); white-space: nowrap; }
+@media (min-width: 900px) {
+  #eqBands { grid-template-columns: repeat(10, minmax(0, 1fr)); column-gap: 6px; }
+}
