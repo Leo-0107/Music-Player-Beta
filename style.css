@@ -4430,3 +4430,24 @@ body { min-height: 100%; }
 .audioInfoRow:last-child { border-bottom: 0; }
 .audioInfoRow span { flex: 0 0 38%; color: var(--muted); }
 .audioInfoRow strong { min-width: 0; text-align: right; overflow-wrap: anywhere; font-weight: 600; }
+
+
+/* Saved queue manager */
+.savedQueueManager {
+  margin-top: 10px;
+}
+.savedQueueControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.savedQueueControls input,
+.savedQueueControls select {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.savedQueueStatus {
+  min-height: 1.2em;
+}
