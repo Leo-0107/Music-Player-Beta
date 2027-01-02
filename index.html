@@ -345,6 +345,22 @@
         <div id="queueList" class="songList"></div>
       </div>
 
+      <div class="panelSection" id="playbackToolsSection">
+        <div class="sectionCard">
+          <div class="sectionTitle">区間リピート・ブックマーク</div>
+          <div class="settingsHelpText">曲の一部分を繰り返したり、好きな再生位置を保存できます。</div>
+          <div class="controls">
+            <button class="btn small" id="btnSetRepeatA" type="button">A点を設定</button>
+            <button class="btn small" id="btnSetRepeatB" type="button">B点を設定・開始</button>
+            <button class="btn small ghost" id="btnClearRepeatAB" type="button">解除</button>
+          </div>
+          <div id="abRepeatStatus" class="settingsHelpText" aria-live="polite">A点・B点は未設定です</div>
+          <button class="btn small" id="btnAddPlaybackBookmark" type="button">現在位置をブックマーク</button>
+          <div class="sectionTitle" style="margin-top:14px;">保存したブックマーク</div>
+          <div id="playbackBookmarksList" class="statsTrackList"></div>
+        </div>
+      </div>
+
       <div class="panelSection" id="eqSection">
         <div class="sectionCard">
           <div class="sectionTitle">プリセット</div>
