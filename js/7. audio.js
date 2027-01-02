@@ -571,6 +571,7 @@
     localStorage.setItem(STORAGE.customTheme, JSON.stringify(state.customTheme));
     localStorage.setItem(STORAGE.accentColor, state.accentColor || "#35D977");
     localStorage.setItem(STORAGE.playlists, JSON.stringify(state.playlists));
+    localStorage.setItem(STORAGE.smartPlaylistRules, JSON.stringify(state.smartPlaylistRules || []));
     localStorage.setItem(STORAGE.playlistOrder, JSON.stringify(state.playlistOrder || []));
     localStorage.setItem(STORAGE.crossfade, String(state.crossfade));
     localStorage.setItem(STORAGE.silenceSkip, String(state.silenceSkip));
