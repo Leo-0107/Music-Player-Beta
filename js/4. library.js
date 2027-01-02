@@ -2468,7 +2468,7 @@
       album: String(metadata.album ?? song.album ?? "").trim(),
       genre: String(metadata.genre ?? song.genre ?? "").trim(),
       year: String(metadata.year ?? song.year ?? "").trim(),
-      coverBlob: Object.prototype.hasOwnProperty.call(metadata, "coverBlob")
+      coverBlob: Object.prototype.hasOwnProperty.call(metadata, "coverBlob") && metadata.coverBlob !== undefined
         ? metadata.coverBlob
         : stored.coverBlob
     };
@@ -2740,6 +2740,48 @@
     document.body.classList.add("site-modal-open");
     requestAnimationFrame(() => titleInput.focus());
   }
+
+  function renderTrackMetadataManager() {
+    const container = document.getElementById("trackMetadataManagerList");
+    if (!container) return;
+    const query = String(document.getElementById("trackMetadataManagerSearch")?.value || "").trim().toLocaleLowerCase("ja");
+    const tracks = state.playlist.filter(song => {
+      if (song.mediaType === "youtube") return false;
+      return !query || [song.title, song.artist, song.album, song.name].some(value =>
+        String(value || "").toLocaleLowerCase("ja").includes(query)
+      );
+    });
+    container.replaceChildren();
+    if (!tracks.length) {
+      const empty = document.createElement("div");
+      empty.className = "statEmpty";
+      empty.textContent = state.playlist.some(song => song.mediaType !== "youtube")
+        ? "一致する曲がありません"
+        : "編集できる音声ファイルがありません";
+      container.appendChild(empty);
+      return;
+    }
+    tracks.forEach(song => {
+      const row = document.createElement("div");
+      row.className = "statTrackRow";
+      const main = document.createElement("div");
+      main.className = "statTrackMain";
+      const title = document.createElement("strong");
+      title.textContent = song.title || song.name;
+      const artist = document.createElement("small");
+      artist.textContent = [song.artist, song.album].filter(Boolean).join(" ・ ") || "情報未設定";
+      main.append(title, artist);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn small";
+      button.textContent = "編集";
+      button.addEventListener("click", () => editTrackMetadata(song));
+      row.append(main, button);
+      container.appendChild(row);
+    });
+  }
+
+  document.getElementById("trackMetadataManagerSearch")?.addEventListener("input", renderTrackMetadataManager);
 
   function setupSongNameScroll(element) {
     if (!element) return;
