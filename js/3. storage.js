@@ -20,6 +20,7 @@
     playlists: "mp_playlists_v12",
     playlistOrder: "mp_playlist_order_v12",
     crossfade: "mp_crossfade_v12",
+    crossfadeDuration: "mp_crossfade_duration_v1",
     silenceSkip: "mp_silenceskip_v12",
     dMode: "mp_dmode_v12",
     waveMode: "mp_wavemode_v12",
