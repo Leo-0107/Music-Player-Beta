@@ -446,7 +446,7 @@ test("settings ON/OFF controls use the same right-side switch layout", () => {
   assert.match(outputSource, /className = "settingCheckRow settingToggleRow additionalOutputSpeakerNameRow"/);
   assert.match(outputSource, /const mainToggle = document\.createElement\("input"\)/);
   assert.match(outputSource, /const toggle = document\.createElement\("input"\)/);
-  assert.match(uiSource, /toast\(state\.crossfade\s*\?\s*"曲の切り替え時に前後の曲を重ねて再生します。"\s*:\s*"クロスフェードをOFFにしました"\)/);
+  assert.match(uiSource, /toast\(state\.crossfade\s*\?\s*"曲の切り替え時にフェードを適用します。"\s*:\s*"クロスフェードをOFFにしました"\)/);
 });
 
 test("YouTube playback control reflects the selected video's actual play state", () => {
