@@ -1026,15 +1026,15 @@
 (() => {
   const STORAGE_KEY = "mp_diagnostics_v1";
   const DISMISSED_KEY = "mp_diagnostics_notice_dismissed_v1";
-  const APP_VERSION = "v7.7.22";
-  const BUILD_REVISION = 22;
+  const APP_VERSION = "v7.7.23";
+  const BUILD_REVISION = 23;
   window.__musicPlayerBuildRevision = BUILD_REVISION;
   const DIAGNOSTIC_HISTORY_LIMIT = 10;
   const DIAGNOSTIC_REPORT_MAX_CHARS = 10000;
   // BUILD_COMMIT_ID identifies the implementation commit, not the later PR merge commit.
-  const BUILD_COMMIT_ID = "59ec23614e09a913f98dea6ae35858ee5cfcf6d1";
+  const BUILD_COMMIT_ID = "28ead82ab33731676911d850f196a0020f94761a";
   // Source snapshot on main used for this release; distinct from the implementation commit above.
-  const BUILD_SOURCE_BASE_COMMIT_ID = "8445f1b68a597000085e90d6bb451dea072c1975";
+  const BUILD_SOURCE_BASE_COMMIT_ID = "a4391b689ef6e7f18e877d0ab08082259aef56a8";
   window.__musicPlayerBuildCommitId = BUILD_COMMIT_ID;
   window.__musicPlayerBuildVersion = APP_VERSION;
   let notice = document.getElementById("mpErrorNotice");
