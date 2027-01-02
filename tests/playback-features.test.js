@@ -354,7 +354,8 @@ test("track metadata edits persist fields and prevent Ogg metadata refresh from 
   };
   vm.runInNewContext(persistenceSource + `
     resultPromise = saveTrackMetadataToDB(
-      { name: "song.ogg" }, "Edited Title", "Edited Artist", null, true, true
+      { name: "song.ogg" }, "Edited Title", "Edited Artist", null, true, true,
+      { album: "Edited Album", genre: "Jazz", year: "2024" }
     );`, sandbox);
   assert.equal(await sandbox.resultPromise, true);
   assert.deepEqual(JSON.parse(JSON.stringify(txState.stored)), {
@@ -364,8 +365,14 @@ test("track metadata edits persist fields and prevent Ogg metadata refresh from 
     coverBlob: null,
     artistEditedByUser: true,
     coverEditedByUser: true,
-    oggMetadataChecked: true
+    oggMetadataChecked: true,
+    album: "Edited Album",
+    genre: "Jazz",
+    year: "2024"
   });
+  assert.match(librarySource, /function downloadEditedMp3/);
+  assert.match(librarySource, /createId3Frame\("APIC"/);
+  assert.match(librarySource, /addText\("TIT2"/);
 });
 
 
