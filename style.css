@@ -4549,7 +4549,7 @@ body { min-height: 100%; }
   gap: 24px;
   width: 100%;
   min-width: 0;
-  padding: 8px 12px 12px;
+  padding: 8px 18px 12px;
 }
 #settingsTabContainer > .settingsTopbar > #btnCloseSettingsPage {
   flex: 0 0 auto;
@@ -4580,7 +4580,22 @@ body { min-height: 100%; }
   width: auto;
   max-width: none;
   min-width: 0;
-  margin: 0;
+  margin: 0 8px;
+}
+#settingsTabContainer > .settingsTopbar #settingsSearch {
+  min-height: 40px;
+  padding: 8px 42px 8px 16px;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, var(--muted));
+  border-radius: 13px;
+  background: color-mix(in srgb, var(--panel2) 78%, transparent);
+  box-shadow: none;
+  transition: border-color .18s ease, background .18s ease;
+}
+#settingsTabContainer > .settingsTopbar #settingsSearch:focus {
+  border-color: var(--accent);
+  background: var(--panel);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 13%, transparent);
 }
 #settingsTabContainer > .settingsTopbar #settingsSearch {
   width: 100%;
@@ -4588,12 +4603,48 @@ body { min-height: 100%; }
   box-sizing: border-box;
 }
 #settingsTabContainer > .settingsTopbar > .advancedSettingsToggle {
-  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 104px;
+  width: 104px;
+  min-width: 104px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .18s ease, background .18s ease;
+}
+#settingsTabContainer > .settingsTopbar > .advancedSettingsToggle:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--text);
+}
+#settingsTabContainer > .settingsTopbar > .advancedSettingsToggle.active {
+  border: 0;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: none;
+  color: var(--accent);
 }
 #settingsTabContainer .settingsContent .settingsSearchControl {
   display: none;
 }
 @media (max-width: 600px) {
-  #settingsTabContainer > .settingsTopbar { gap: 10px; padding-inline: 8px; }
+  #settingsTabContainer > .settingsTopbar { gap: 10px; padding-inline: 12px; }
   #settingsTabContainer > .settingsTopbar > #btnCloseSettingsPage { font-size: .9rem; }
+  #settingsTabContainer > .settingsTopbar > .settingsSearchControl { margin-inline: 4px; }
+  #settingsTabContainer > .settingsTopbar > .advancedSettingsToggle {
+    flex-basis: 88px;
+    width: 88px;
+    min-width: 88px;
+    font-size: .75rem;
+  }
 }
