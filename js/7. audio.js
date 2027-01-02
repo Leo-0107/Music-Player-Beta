@@ -2702,6 +2702,55 @@ let mainOutputUsesNativeDestination = false;
     });
   });
 
+  function renderAudioInfo() {
+    const container = document.getElementById("audioInfoContent");
+    if (!container) return;
+    const song = state.currentSong;
+    const context = audioCtx;
+    const extension = String(song?.name || "").match(/\.([a-z0-9]{2,5})$/i)?.[1]?.toUpperCase();
+    const mime = String(song?.mimeType || "").split(";")[0] || "不明";
+    const dsp = [];
+    if (state.eqState?.gains?.some(value => Math.abs(Number(value) || 0) > 0.05)) dsp.push("イコライザー");
+    if (state.dMode && state.dMode !== "2D") dsp.push("立体音響 " + state.dMode);
+    if (state.crossfade) dsp.push("クロスフェード");
+    if (state.silenceSkip) dsp.push("無音スキップ");
+    if (state.normalizeTrackVolume) dsp.push("曲音量補正");
+    if (state.integratedLufsEnabled) dsp.push("Integrated LUFS");
+    if (state.truePeakLimiterEnabled) dsp.push("True Peakリミッター");
+    if (state.loudnessCompression > 0) dsp.push("ラウドネス圧縮");
+    const routes = Array.isArray(state.outputRoutes) ? state.outputRoutes : [];
+    const routeNames = routes.map(route => route?.label || route?.name || route?.deviceName).filter(Boolean);
+    const sinkSpecified = !!(context?.sinkId || state.mainOutputDeviceId);
+    const rows = [
+      ["再生中の曲", song ? (song.title || song.name) : "再生していません"],
+      ["ファイル形式", extension || mime],
+      ["MIMEタイプ", mime],
+      ["再生時間", song && Number.isFinite(Number(song.duration)) ? formatTrackDuration(song.duration) : "取得不可"],
+      ["AudioContext状態", context?.state || "未初期化"],
+      ["処理サンプルレート", context?.sampleRate ? context.sampleRate + " Hz" : "取得不可"],
+      ["出力最大チャンネル数", context?.destination?.maxChannelCount ? String(context.destination.maxChannelCount) : "取得不可"],
+      ["出力遅延", Number.isFinite(context?.outputLatency) ? (context.outputLatency * 1000).toFixed(1) + " ms" : (Number.isFinite(context?.baseLatency) ? (context.baseLatency * 1000).toFixed(1) + " ms（基準遅延）" : "取得不可")],
+      ["出力先", sinkSpecified ? "個別出力先を指定" : "OS既定の出力先"],
+      ["複数出力", state.speakerSettings?.multipleOutputEnabled ? (routeNames.length ? routeNames.join(" / ") : routes.length + "系統") : "オフ"],
+      ["ビット深度", "ブラウザのデコード後は取得不可"],
+      ["入力チャンネル数", "取得不可"],
+      ["有効な音声処理", dsp.length ? dsp.join("・") : "追加処理なし"]
+    ];
+    container.replaceChildren();
+    rows.forEach(([label, value]) => {
+      const row = document.createElement("div");
+      row.className = "audioInfoRow";
+      const name = document.createElement("span");
+      name.textContent = label;
+      const content = document.createElement("strong");
+      content.textContent = value;
+      row.append(name, content);
+      container.appendChild(row);
+    });
+  }
+
+  document.getElementById("btnRefreshAudioInfo")?.addEventListener("click", renderAudioInfo);
+
   function renderEqualizer(){
     if(!el.eqPresetRow || !el.eqBands) return;
     el.eqPresetRow.innerHTML = "";
