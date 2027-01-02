@@ -1022,7 +1022,7 @@ test("advanced settings OFF keeps all categories visible and search shares the t
   assert.match(uiSource, /group\.hidden = cards\.length === 0/);
   assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar \{[\s\S]*?gap: 24px/);
   assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > \.settingsSearchControl \{[\s\S]*?flex: 1 1 0/);
-  assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > \.advancedSettingsToggle \{[\s\S]*?flex: 0 0 auto/);
+  assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > \.advancedSettingsToggle \{[\s\S]*?flex: 0 0 104px/);
 });
 
 
