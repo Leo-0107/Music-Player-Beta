@@ -568,6 +568,7 @@
     el.btnCrossfade.checked = !!state.crossfade;
     el.btnCrossfade.addEventListener("change", () => {
       state.crossfade = el.btnCrossfade.checked;
+      updateCrossfadeDurationAvailability();
       saveState();
       toast(state.crossfade
         ? "曲の切り替え時にフェードを適用します。"
@@ -577,8 +578,16 @@
 
   const crossfadeDurationInput = document.getElementById("crossfadeDuration");
   const crossfadeDurationValue = document.getElementById("crossfadeDurationValue");
+  function updateCrossfadeDurationAvailability() {
+    if (!crossfadeDurationInput) return;
+    const enabled = state.crossfade === true;
+    crossfadeDurationInput.disabled = !enabled;
+    crossfadeDurationInput.closest(".crossfadeDurationField")?.classList.toggle("is-disabled", !enabled);
+    crossfadeDurationInput.closest(".crossfadeDurationField")?.setAttribute("aria-disabled", String(!enabled));
+  }
   if (crossfadeDurationInput) {
     crossfadeDurationInput.value = String(state.crossfadeDurationMs);
+    updateCrossfadeDurationAvailability();
     const updateCrossfadeDurationLabel = () => {
       const value = Math.max(50, Math.min(5000, Number(crossfadeDurationInput.value) || 200));
       if (crossfadeDurationValue) crossfadeDurationValue.textContent = value >= 1000
@@ -614,10 +623,58 @@
     el.btnSilenceSkip.checked = !!state.silenceSkip;
     el.btnSilenceSkip.addEventListener("change", () => {
       state.silenceSkip = el.btnSilenceSkip.checked;
+      updateSilenceSkipThresholdAvailability();
       silenceTimer = 0;
       saveState();
     });
   }
+
+  function updateSilenceSkipThresholdAvailability() {
+    const enabled = state.silenceSkip === true;
+    if (el.silenceSkipThresholdDb) {
+      el.silenceSkipThresholdDb.disabled = !enabled;
+      el.silenceSkipThresholdDb.closest("#silenceSkipThresholdField")?.classList.toggle("is-disabled", !enabled);
+      el.silenceSkipThresholdDb.closest("#silenceSkipThresholdField")?.setAttribute("aria-disabled", String(!enabled));
+    }
+  }
+  if (el.silenceSkipThresholdDb) {
+    state.silenceSkipThresholdDb = Math.max(-90, Math.min(-20, Math.round(Number(state.silenceSkipThresholdDb) || -60)));
+    el.silenceSkipThresholdDb.value = String(state.silenceSkipThresholdDb);
+    if (el.silenceSkipThresholdDbText) el.silenceSkipThresholdDbText.textContent = state.silenceSkipThresholdDb + " dBFS";
+    updateSilenceSkipThresholdAvailability();
+    el.silenceSkipThresholdDb.addEventListener("input", () => {
+      state.silenceSkipThresholdDb = Math.max(-90, Math.min(-20, Number(el.silenceSkipThresholdDb.value) || -60));
+      if (el.silenceSkipThresholdDbText) el.silenceSkipThresholdDbText.textContent = state.silenceSkipThresholdDb + " dBFS";
+      silenceTimer = 0;
+    });
+    el.silenceSkipThresholdDb.addEventListener("change", saveState);
+  }
+
+  const clippingProtectionStrengthInput = document.getElementById("clippingProtectionStrength");
+  const clippingProtectionStrengthText = document.getElementById("clippingProtectionStrengthText");
+  if (clippingProtectionStrengthInput) {
+    clippingProtectionStrengthInput.value = String(state.clippingProtectionStrength);
+    if (clippingProtectionStrengthText) clippingProtectionStrengthText.textContent = state.clippingProtectionStrength + "%";
+    clippingProtectionStrengthInput.disabled = state.clippingProtection !== true;
+    clippingProtectionStrengthInput.closest("#clippingProtectionStrengthField")?.classList.toggle("is-disabled", state.clippingProtection !== true);
+    clippingProtectionStrengthInput.addEventListener("input", () => {
+      const value = Math.max(0, Math.min(100, Math.round(Number(clippingProtectionStrengthInput.value) || 0)));
+      state.clippingProtectionStrength = value;
+      if (clippingProtectionStrengthText) clippingProtectionStrengthText.textContent = value + "%";
+      window.__musicPlayerSetClippingProtectionStrength?.(value, false);
+    });
+    clippingProtectionStrengthInput.addEventListener("change", () => {
+      window.__musicPlayerSetClippingProtectionStrength?.(state.clippingProtectionStrength, true);
+    });
+  }
+  el.btnClippingProtection?.addEventListener("change", () => {
+    const enabled = el.btnClippingProtection.checked;
+    if (clippingProtectionStrengthInput) {
+      clippingProtectionStrengthInput.disabled = !enabled;
+      clippingProtectionStrengthInput.closest("#clippingProtectionStrengthField")?.classList.toggle("is-disabled", !enabled);
+      clippingProtectionStrengthInput.closest("#clippingProtectionStrengthField")?.setAttribute("aria-disabled", String(!enabled));
+    }
+  });
 
   if (el.pannerSlider) {
     el.pannerSlider.addEventListener("input", e => {
@@ -726,6 +783,7 @@
   }
 
   let visualizerFrameTime = 16.67;
+  let silenceSkipTimeData = null;
   let visualizerLastRenderedAt = 0;
   let visualizerDisplayUpdateAt = 0;
   let waveAnalysisTrackKey = null;
@@ -1084,11 +1142,23 @@ function updateSpatialAudioFromClock(isPlaying) {
       }
 
       if (state.silenceSkip && isPlaying) {
-        let sum = 0;
-        for (let i = 0; i < analyserData.length; i++) sum += analyserData[i];
-        const avg = sum / analyserData.length;
+        let rmsDbfs = 0;
+        if (analyser && typeof analyser.getFloatTimeDomainData === "function") {
+          if (!silenceSkipTimeData || silenceSkipTimeData.length !== analyser.fftSize) {
+            silenceSkipTimeData = new Float32Array(analyser.fftSize);
+          }
+          analyser.getFloatTimeDomainData(silenceSkipTimeData);
+          let sumSquares = 0;
+          for (let i = 0; i < silenceSkipTimeData.length; i++) {
+            const sample = Number(silenceSkipTimeData[i]);
+            if (Number.isFinite(sample)) sumSquares += sample * sample;
+          }
+          const rms = Math.sqrt(sumSquares / Math.max(1, silenceSkipTimeData.length));
+          rmsDbfs = rms > 0 ? 20 * Math.log10(rms) : -Infinity;
+        }
+        const thresholdDbfs = Math.max(-90, Math.min(-20, Number(state.silenceSkipThresholdDb) || -60));
         const cur = audio.currentTime, dur = audio.duration;
-        if (avg < 2 && cur > 2 && dur - cur > 3) {
+        if (rmsDbfs <= thresholdDbfs && cur > 2 && dur - cur > 3) {
           silenceTimer += dt;
           if (silenceTimer >= 2.0) {
             audio.currentTime += 0.5;
