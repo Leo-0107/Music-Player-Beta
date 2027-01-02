@@ -175,6 +175,47 @@ test("smart playlists select favorites, recent, popular, and truly unplayed trac
   });
 });
 
+test("custom smart playlists combine favorite, artist, play count and duration rules", () => {
+  const smartPlaylistSource = extractBetween(
+    librarySource,
+    "  function getSmartPlaylistSongs(",
+    "\\n  function addSmartPlaylistToQueue("
+  );
+  const sandbox = {
+    state: {
+      playlist: [
+        { name: "A", title: "Blue Sky", artist: "Artist One", duration: 180 },
+        { name: "B", title: "Blue Moon", artist: "Artist Two", duration: 260 },
+        { name: "C", title: "Red Sky", artist: "Artist One", duration: 120 }
+      ],
+      favorites: ["A", "B"],
+      playCounts: { A: 8, B: 2, C: 10 },
+      playStats: {
+        A: { lastPlayed: Date.now() - 40 * 86400000 },
+        B: { lastPlayed: Date.now() - 5 * 86400000 },
+        C: { lastPlayed: 0 }
+      },
+      smartPlaylistRules: [
+        { id: "all", name: "Blue favorites", match: "all", conditions: [
+          { field: "favorite", operator: "equals", value: true },
+          { field: "title", operator: "contains", value: "Blue" },
+          { field: "plays", operator: "gte", value: 3 }
+        ] },
+        { id: "any", name: "Short or Artist Two", match: "any", conditions: [
+          { field: "duration", operator: "lte", value: 130 },
+          { field: "artist", operator: "equals", value: "Artist Two" }
+        ] }
+      ]
+    }
+  };
+  vm.runInNewContext(smartPlaylistSource + "\nresult = { all: getSmartPlaylistSongs('custom:all').map(song => song.name), any: getSmartPlaylistSongs('custom:any').map(song => song.name), unknown: getSmartPlaylistSongs('custom:missing').map(song => song.name) };", sandbox);
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.result)), {
+    all: ["A"],
+    any: ["B", "C"],
+    unknown: []
+  });
+});
+
 test("smart-playlist actions enqueue only new current matches and persist the queue", () => {
   const smartPlaylistSource = extractBetween(
     librarySource,
