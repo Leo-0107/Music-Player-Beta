@@ -1416,12 +1416,18 @@
     }
 
     if(!options.skipCrossfade && state.crossfade && audio.src && !audio.paused && masterGain) {
-      masterGain.gain.setTargetAtTime(0.001, audioCtx.currentTime, 0.15);
+      const fadeMs = Math.max(50, Math.min(5000, Number(state.crossfadeDurationMs) || 200));
+      const fadeSeconds = fadeMs / 1000;
+      const fadeStart = audioCtx.currentTime;
+      const currentGain = Math.max(0.001, Number(masterGain.gain.value) || 1);
+      masterGain.gain.cancelScheduledValues(fadeStart);
+      masterGain.gain.setValueAtTime(currentGain, fadeStart);
+      masterGain.gain.linearRampToValueAtTime(0.001, fadeStart + fadeSeconds);
       pendingTrackStartTimer = setTimeout(() => {
         pendingTrackStartTimer = null;
         if (requestId !== trackStartGeneration) return;
         startNewSong(song, pushHistory, requestId, options);
-      }, 200);
+      }, fadeMs);
     } else {
       return startNewSong(song, pushHistory, requestId, options);
     }
