@@ -757,7 +757,7 @@
       name: rule.name.trim().slice(0, 80),
       match: rule.match,
       conditions: rule.conditions.filter(condition =>
-        condition && ["favorite", "artist", "title", "plays", "lastPlayedDays", "duration"].includes(condition.field) &&
+        condition && ["favorite", "artist", "title", "album", "genre", "year", "plays", "lastPlayedDays", "duration"].includes(condition.field) &&
         ["contains", "equals", "gte", "lte"].includes(condition.operator)
       ).slice(0, 12).map(condition => ({
         field: condition.field,
