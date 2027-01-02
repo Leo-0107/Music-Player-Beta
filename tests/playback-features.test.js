@@ -234,7 +234,7 @@ test("queue actions append to the end or explicitly place a track next", () => {
     "save", "render", "キューの最後に追加しました",
     "save", "render", "次に再生する曲に設定しました"
   ]);
-  assert.match(librarySource, /attachLongPressReorder\\([\\s\\S]*?queuePreviewRow/);
+  assert.match(librarySource, /attachLongPressReorder\([\s\S]*?queuePreviewRow/);
   assert.match(librarySource, /btnQueueSavePlaylist/);
 });
 
