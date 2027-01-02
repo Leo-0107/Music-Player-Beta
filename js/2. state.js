@@ -770,6 +770,23 @@
     })).filter(rule => rule.conditions.length > 0);
   }
 
+  function loadBookmarks(k) {
+    const stored = loadJSON(k, {});
+    if (!isPlainObject(stored)) return {};
+    const entries = [];
+    for (const [name, items] of Object.entries(stored)) {
+      if (!name || !Array.isArray(items)) continue;
+      const valid = items.filter(item => item && Number.isFinite(Number(item.time)) && Number(item.time) >= 0)
+        .slice(-50).map(item => ({
+          id: String(item.id || Date.now()).slice(0, 80),
+          time: Math.max(0, Number(item.time)),
+          label: String(item.label || "").slice(0, 100)
+        }));
+      if (valid.length) entries.push([name.slice(0, 1024), valid]);
+    }
+    return Object.fromEntries(entries);
+  }
+
   function loadPlaybackEvents(k) {
     const stored = loadJSON(k, []);
     if (!Array.isArray(stored)) return [];
@@ -904,6 +921,7 @@
     playbackMonthly: loadNonNegativeNumberMap(STORAGE.playbackMonthly),
     playbackDaily: loadNonNegativeNumberMap(STORAGE.playbackDaily),
     playbackEvents: loadPlaybackEvents(STORAGE.playbackEvents),
+    bookmarks: loadBookmarks(STORAGE.bookmarks),
     eqState: loadEqState(STORAGE.eqState, { preset: "Normal", gains: [0,0,0,0,0] }),
     shuffle: loadBool(STORAGE.shuffle, true),
     repeat: loadBool(STORAGE.repeat, false),
