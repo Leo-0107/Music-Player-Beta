@@ -1244,6 +1244,13 @@ let mainOutputUsesNativeDestination = false;
           if (!playbackIntent) return;
           if (audioCtx.state === "suspended" || audioCtx.state === "interrupted") {
             recoverBackgroundPlayback().catch(() => {});
+            return;
+          }
+          // A hidden track-start attempt may fail before the context later returns to running.
+          // Retry that paused track on the running transition, but do not race an active startNewSong().
+          if (audioCtx.state === "running" && audio.paused &&
+              window.__musicPlayerTrackStartPending !== true) {
+            recoverBackgroundPlayback().catch(() => {});
           }
         });
       }
