@@ -1023,3 +1023,32 @@ test("advanced settings OFF keeps all categories visible and search shares the t
   assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > \.settingsSearchControl \{[\s\S]*?flex: 1 1 0/);
   assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > \.advancedSettingsToggle \{[\s\S]*?flex: 0 0 auto/);
 });
+
+
+test("silence skip uses a configurable time-domain RMS dBFS threshold and keeps its existing skip timing", () => {
+  assert.match(indexSource, /id="silenceSkipThresholdDb" type="range" min="-90" max="-20" step="1"/);
+  assert.match(stateSource, /silenceSkipThresholdDb: Math\\.max\\(-90, Math\\.min\\(-20, Math\\.round\\(loadNum\\(STORAGE\\.silenceSkipThresholdDb, -60\\)\\)\\)\\)/);
+  assert.match(storageSource, /silenceSkipThresholdDb: "mp_silence_skip_threshold_db_v1"/);
+  assert.match(uiSource, /analyser\\.getFloatTimeDomainData\\(silenceSkipTimeData\\)/);
+  assert.match(uiSource, /20 \\* Math\\.log10\\(rms\\)/);
+  assert.match(uiSource, /rmsDbfs <= thresholdDbfs/);
+  assert.match(uiSource, /silenceTimer >= 2\\.0[\\s\\S]*?audio\\.currentTime \\+= 0\\.5/);
+  assert.match(uiSource, /silenceSkipThresholdDb\\.disabled = !enabled/);
+});
+
+test("crossfade duration is disabled while crossfade is off and receives additional visual spacing", () => {
+  assert.match(uiSource, /crossfadeDurationInput\\.disabled = !enabled/);
+  assert.match(uiSource, /updateCrossfadeDurationAvailability\\(\\)/);
+  assert.match(styleSource, /\\.crossfadeDurationField\\{margin-top:18px\\}/);
+});
+
+test("clipping protection strength updates main and additional output compressors consistently", () => {
+  assert.match(indexSource, /id="clippingProtectionStrength" type="range" min="0" max="100" step="1" value="45"/);
+  assert.match(storageSource, /clippingProtectionStrength: "mp_clipping_protection_strength_v1"/);
+  assert.match(stateSource, /clippingProtectionStrength: Math\\.max\\(0, Math\\.min\\(100, Math\\.round\\(loadNum\\(STORAGE\\.clippingProtectionStrength, 45\\)\\)\\)\\)/);
+  assert.match(outputSource, /function getClippingProtectionDynamicsSettings/);
+  assert.match(outputSource, /applyClippingProtectionStrengthToNode\\(limiterNode\\)/);
+  assert.match(outputSource, /for \\(const runtime of additionalOutputRuntimes\\.values\\(\\)\\) applyClippingProtectionStrengthToNode\\(runtime\\.limiterNode\\)/);
+  assert.match(outputSource, /applyClippingProtectionStrengthToNode\\(runtime\\.limiterNode\\)/);
+  assert.match(outputSource, /window\\.__musicPlayerSetClippingProtectionStrength = applyClippingProtectionStrength/);
+});
