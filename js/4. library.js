@@ -839,7 +839,10 @@
         coverMimeType: t.coverBlob?.type || "",
         duration: Number.isFinite(t.duration) ? t.duration : null,
         mediaType: t.mediaType || (isVideoMediaFile(t.name, t.mimeType) ? "video" : "audio"),
-        mimeType: t.mimeType || ""
+        mimeType: t.mimeType || "",
+        album: t.album || "",
+        genre: t.genre || "",
+        year: t.year || ""
       };
     });
 
@@ -2392,7 +2395,7 @@
     });
   }
 
-  function saveTrackMetadataToDB(song, title, artist, coverBlob, coverChanged, artistChanged) {
+  function saveTrackMetadataToDB(song, title, artist, coverBlob, coverChanged, artistChanged, extraMetadata = {}) {
     return new Promise(resolve => {
       if (!db) return resolve(false);
       let tx;
@@ -2406,6 +2409,9 @@
           if (!track) return;
           track.title = title;
           track.artist = artist;
+          track.album = String(extraMetadata.album ?? track.album ?? "").trim().slice(0, 160);
+          track.genre = String(extraMetadata.genre ?? track.genre ?? "").trim().slice(0, 100);
+          track.year = String(extraMetadata.year ?? track.year ?? "").trim().slice(0, 12);
           if (artistChanged) track.artistEditedByUser = true;
           if (coverChanged) {
             track.coverBlob = coverBlob;
@@ -2446,6 +2452,15 @@
         <label class="trackMetadataField">アーティスト
           <input type="text" class="inSitePromptInput" data-metadata-artist maxlength="120" autocomplete="off">
         </label>
+        <label class="trackMetadataField">アルバム
+          <input type="text" class="inSitePromptInput" data-metadata-album maxlength="160" autocomplete="off">
+        </label>
+        <label class="trackMetadataField">ジャンル
+          <input type="text" class="inSitePromptInput" data-metadata-genre maxlength="100" autocomplete="off">
+        </label>
+        <label class="trackMetadataField">年
+          <input type="text" class="inSitePromptInput" data-metadata-year maxlength="12" inputmode="numeric" autocomplete="off">
+        </label>
         <div class="trackMetadataField">ジャケット画像
           <div class="trackMetadataPreview">
             <img data-cover-preview alt="ジャケット画像プレビュー" hidden>
@@ -2460,12 +2475,16 @@
         </div>
         <div class="inSiteConfirmActions">
           <button type="button" class="btn small" data-metadata-cancel>キャンセル</button>
+          <button type="button" class="btn small ghost" data-metadata-download>編集済みMP3を保存</button>
           <button type="button" class="btn small" data-metadata-save>保存</button>
         </div>
       </div>`;
 
     const titleInput = modal.querySelector("[data-metadata-title]");
     const artistInput = modal.querySelector("[data-metadata-artist]");
+    const albumInput = modal.querySelector("[data-metadata-album]");
+    const genreInput = modal.querySelector("[data-metadata-genre]");
+    const yearInput = modal.querySelector("[data-metadata-year]");
     const fileInput = modal.querySelector("[data-cover-file]");
     const preview = modal.querySelector("[data-cover-preview]");
     const placeholder = modal.querySelector("[data-cover-placeholder]");
@@ -2476,6 +2495,9 @@
     let previewObjectUrl = null;
     titleInput.value = song.title || song.name;
     artistInput.value = song.artist || "";
+    albumInput.value = song.album || "";
+    genreInput.value = song.genre || "";
+    yearInput.value = song.year || "";
 
     const setPreview = src => {
       preview.hidden = !src;
@@ -2556,7 +2578,8 @@
       saveButton.disabled = true;
       showMessage("保存中...");
       const saved = await saveTrackMetadataToDB(
-        song, title, artist, coverBlob, coverChanged, artistChanged
+        song, title, artist, coverBlob, coverChanged, artistChanged,
+        { album: albumInput.value, genre: genreInput.value, year: yearInput.value }
       );
       if (!saved) {
         saveButton.disabled = false;
@@ -2566,6 +2589,9 @@
 
       song.title = title;
       song.artist = artist;
+      song.album = albumInput.value.trim();
+      song.genre = genreInput.value.trim();
+      song.year = yearInput.value.trim();
       if (coverChanged) {
         let urls = activeObjectURLMap.get(song.name);
         if (!urls) {
@@ -2580,6 +2606,9 @@
       if (state.currentSong?.name === song.name) {
         state.currentSong.title = title;
         state.currentSong.artist = artist;
+        state.currentSong.album = song.album;
+        state.currentSong.genre = song.genre;
+        state.currentSong.year = song.year;
         state.currentSong.coverUrl = song.coverUrl;
         state.currentSong.coverMimeType = song.coverMimeType;
         updateArtwork(state.currentSong);
