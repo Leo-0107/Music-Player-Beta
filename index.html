@@ -1293,10 +1293,20 @@
   window.addEventListener("error", event => {
     try {
       if (event.target && event.target !== window) {
-        if (event.target.tagName === "SCRIPT" && !String(event.target.src || "").startsWith("blob:")) {
-          report("BOOT", "script-resource", new Error("JavaScriptファイルの読み込みに失敗しました"), {
-            file: event.target.src || ""
-          });
+        if (event.target.tagName === "SCRIPT") {
+          const scriptUrl = String(event.target.src || "");
+          // Only report failures for scripts served by this application.
+          // Browser extensions inject their own scripts into the page; those
+          // failures are outside the app's control and must not become BOOT logs.
+          let isAppScript = false;
+          try {
+            isAppScript = !!scriptUrl && new URL(scriptUrl, window.location.href).origin === window.location.origin;
+          } catch {}
+          if (isAppScript) {
+            report("BOOT", "script-resource", new Error("JavaScriptファイルの読み込みに失敗しました"), {
+              file: scriptUrl
+            });
+          }
         }
         return;
       }
