@@ -1545,10 +1545,11 @@ function updateSpatialAudioFromClock(isPlaying) {
 
     settingsCategoryHome?.querySelectorAll(".settingsNavGroup").forEach(group => {
       const cards = [...group.querySelectorAll(".settingsSectionNav")];
-      cards.forEach(card => {
-        card.hidden = card.dataset.settingsAdvanced === "true" && !advancedSettingsEnabled;
-      });
-      group.hidden = !cards.some(card => !card.hidden);
+      // Keep every setting discoverable in both modes for now. The toggle is
+      // retained as a preference control; category-level filtering will be
+      // introduced only after the detailed-setting groups are finalized.
+      cards.forEach(card => { card.hidden = false; });
+      group.hidden = cards.length === 0;
     });
 
     if (advancedSettingsToggle) {
