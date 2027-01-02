@@ -972,6 +972,12 @@ test("settings back navigation has no visible frame in the topbar", () => {
   assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > #btnCloseSettingsPage:hover,[\s\S]*?background: transparent/);
 });
 
+test("BOOT script-resource diagnostics ignore extension and foreign-origin scripts", () => {
+  assert.match(indexSource, /new URL\(scriptUrl, window\.location\.href\)\.origin === window\.location\.origin/);
+  assert.match(indexSource, /if \(isAppScript\) \{\s*report\("BOOT", "script-resource"/);
+  assert.match(indexSource, /Browser extensions inject their own scripts/);
+});
+
 test("each diagnostic history entry copies its complete record when tapped", () => {
   assert.match(indexSource, /copyHint\.textContent = "タップでコピー"/);
   assert.match(indexSource, /summary\.addEventListener\("click", \(\) => \{\s*copyDiagnosticEntry\(entry, item\);/);
