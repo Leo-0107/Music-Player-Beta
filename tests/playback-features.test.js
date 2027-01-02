@@ -988,7 +988,8 @@ test("each diagnostic history entry copies its complete record when tapped", () 
 });
 
 test("advanced settings toggle preserves all navigation items and shares the topbar with search", () => {
-  assert.match(indexSource, /class="settingsTopbar"[\s\S]*?id="btnCloseSettingsPage"[\s\S]*?class="settingsSearchControl"[\s\S]*?id="settingsSearch"[\s\S]*?id="btnAdvancedSettingsToggle"/);\n  assert.match(indexSource, /id="advancedSettingsToggleLabel">詳細表示/);
+  assert.match(indexSource, /class="settingsTopbar"[\s\S]*?id="btnCloseSettingsPage"[\s\S]*?class="settingsSearchControl"[\s\S]*?id="settingsSearch"[\s\S]*?id="btnAdvancedSettingsToggle"/);
+  assert.match(indexSource, /id="advancedSettingsToggleLabel">詳細表示/);
   assert.match(storageSource, /advancedSettings: "mp_advanced_settings_enabled_v1"/);
   assert.match(uiSource, /\["inputSection", "🎤", "入力設定"[^\]]*, true\]/);
   assert.match(uiSource, /\["delaySection", "⏱️", "遅延"[^\]]*, true\]/);
