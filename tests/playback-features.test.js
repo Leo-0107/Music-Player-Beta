@@ -209,6 +209,35 @@ test("smart-playlist actions enqueue only new current matches and persist the qu
   ]);
 });
 
+test("queue actions append to the end or explicitly place a track next", () => {
+  const queueSource = extractBetween(
+    librarySource,
+    "  function normalizeQueue()",
+    "\n  function getPlannedQueue("
+  );
+  const calls = [];
+  const sandbox = {
+    state: {
+      playlist: ["A", "B", "C"].map(name => ({ name })),
+      queue: ["A", "B"]
+    },
+    saveState() { calls.push("save"); },
+    renderQueue() { calls.push("render"); },
+    toast(message) { calls.push(message); }
+  };
+  vm.runInNewContext(queueSource + `
+    addToQueue("C");
+    addToQueueNext("A");
+    result = state.queue;`, sandbox);
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.result)), ["A", "B", "C"]);
+  assert.deepEqual(calls, [
+    "save", "render", "キューの最後に追加しました",
+    "save", "render", "次に再生する曲に設定しました"
+  ]);
+  assert.match(librarySource, /attachLongPressReorder\\([\\s\\S]*?queuePreviewRow/);
+  assert.match(librarySource, /btnQueueSavePlaylist/);
+});
+
 test("quick playback check identifies actionable output and underrun problems", () => {
   assert.match(indexSource, /id="mpDiagnosticsQuickCheck"/);
   const checkSource = extractBetween(
