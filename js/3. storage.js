@@ -48,6 +48,7 @@
     playlistSettings: "mp_playlist_settings_v12",
     smartPlaylistRules: "mp_smart_playlist_rules_v1",
     homeLayout: "mp_home_layout_v1",
+    advancedSettings: "mp_advanced_settings_enabled_v1",
     lastSong: "mp_last_song_v12",
     lastPosition: "mp_last_position_v1",
     resumePosition: "mp_resume_position_v1",
