@@ -563,6 +563,7 @@
     localStorage.setItem(STORAGE.playbackMonthly, JSON.stringify(state.playbackMonthly || {}));
     localStorage.setItem(STORAGE.playbackDaily, JSON.stringify(state.playbackDaily || {}));
     localStorage.setItem(STORAGE.playbackEvents, JSON.stringify((state.playbackEvents || []).slice(-3000)));
+    localStorage.setItem(STORAGE.bookmarks, JSON.stringify(state.bookmarks || {}));
     localStorage.setItem(STORAGE.eqState, JSON.stringify(state.eqState));
     localStorage.setItem(STORAGE.volume, String(currentVolumeTarget));
     localStorage.setItem(STORAGE.pitch, String(state.pitchSemitones));
