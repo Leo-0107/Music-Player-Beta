@@ -428,8 +428,8 @@ test("background track start never advances media while AudioContext remains sus
 
   const recoverySource = extractBetween(
     audioSource,
-    "  async function recoverBackgroundPlayback()",
-    "\n  audio.addEventListener(\"play\", () => {"
+    "  async function recoverBackgroundPlayback(forceRetry = false)",
+    "\n  window.__musicPlayerRecoverBackgroundPlayback = recoverBackgroundPlayback;, () => {"
   );
   assert.match(recoverySource, /if \(audioCtx && audioCtx\.state !== "running"\)/);
   assert.match(recoverySource, /audio\.pause\(\)[\s\S]*?updateMediaSessionPosition\(true\)/);
@@ -447,8 +447,8 @@ test("background track start never advances media while AudioContext remains sus
 test("foreground recovery verifies actual media-time progress and never bypasses output safety", () => {
   const recoverySource = extractBetween(
     audioSource,
-    "  async function recoverBackgroundPlayback()",
-    "\n  audio.addEventListener(\"play\""
+    "  async function recoverBackgroundPlayback(forceRetry = false)",
+    "\n  window.__musicPlayerRecoverBackgroundPlayback = recoverBackgroundPlayback;"
   );
   assert.match(recoverySource, /document\.visibilityState === "visible"/);
   assert.match(recoverySource, /audio\.currentTime/);
@@ -463,8 +463,8 @@ test("foreground recovery verifies actual media-time progress and never bypasses
 test("wireless pause during background recovery cannot be overridden by a delayed resume", () => {
   const recoverySource = extractBetween(
     audioSource,
-    "  async function recoverBackgroundPlayback()",
-    "\n  audio.addEventListener(\"play\""
+    "  async function recoverBackgroundPlayback(forceRetry = false)",
+    "\n  window.__musicPlayerRecoverBackgroundPlayback = recoverBackgroundPlayback;"
   );
   const playEventSource = extractBetween(
     audioSource,
@@ -684,8 +684,8 @@ test("track start and background recovery verify the main output bridge before m
 
   const recoverySource = extractBetween(
     audioSource,
-    "  async function recoverBackgroundPlayback()",
-    "\n  audio.addEventListener(\"play\""
+    "  async function recoverBackgroundPlayback(forceRetry = false)",
+    "\n  window.__musicPlayerRecoverBackgroundPlayback = recoverBackgroundPlayback;"
   );
   assert.ok(
     recoverySource.indexOf("await ensureMainOutputBridgeReady()") >= 0 &&
