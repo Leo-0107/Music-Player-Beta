@@ -799,3 +799,54 @@ test("saved queues persist multiple named snapshots and load only tracks present
   vm.runInNewContext(availableSource + "\nresult = getAvailableSavedQueueTracks({ tracks: ['A', 'B', 'A', 'C'] }, [{ name: 'A' }, { name: 'C' }]);", sandbox);
   assert.deepEqual(Array.from(sandbox.result), ["A", "C"]);
 });
+
+
+
+test("ten-band EQ migrates legacy five-band settings and preserves ten-band values", () => {
+  const loaderSource = extractBetween(
+    stateSource,
+    "  function loadEqState(",
+    "\n  function loadCustomTheme("
+  );
+  const normalizeStoredNumber = (value, fallback = 0, min = 0, max = Number.MAX_SAFE_INTEGER) => {
+    if (typeof value !== "number" && !(typeof value === "string" && value.trim() !== "")) return fallback;
+    const number = Number(value);
+    return Number.isFinite(number) ? Math.max(min, Math.min(max, number)) : fallback;
+  };
+  const runLoader = stored => {
+    const sandbox = {
+      loadJSON(_key, fallback) { return stored ?? fallback; },
+      normalizeStoredNumber
+    };
+    vm.runInNewContext(loaderSource + "\nresult = loadEqState('eq', { preset: 'Normal', gains: Array(10).fill(0) });", sandbox);
+    return JSON.parse(JSON.stringify(sandbox.result));
+  };
+
+  const legacy = runLoader({ preset: "Custom", gains: [2, 4, 6, 8, 10] });
+  assert.equal(legacy.gains.length, 10);
+  assert.deepEqual([legacy.gains[1], legacy.gains[3], legacy.gains[5], legacy.gains[7], legacy.gains[9]], [2, 4, 6, 8, 10]);
+  assert.ok(legacy.gains.every(value => Number.isFinite(value) && value >= -24 && value <= 24));
+
+  const currentValues = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  assert.deepEqual(runLoader({ preset: "Custom", gains: currentValues }).gains, currentValues);
+  assert.equal(runLoader({ preset: "Custom", gains: [1, 2, 3] }).gains.length, 10);
+  assert.match(storageSource, /"Vocal": \[-2,-1,0,2,3,3,2,1,0,-1\]/);
+  assert.match(audioSource, /const freqs = \[31, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 12000\]/);
+  assert.match(audioSource, /const labels = \["31Hz", "60Hz", "125Hz", "250Hz", "500Hz", "1kHz", "2kHz", "4kHz", "8kHz", "12kHz"\]/);
+  const workerSource = fs.readFileSync(path.join(root, "js/10. pcm-processing-worker.js"), "utf8");
+  const engineSource = fs.readFileSync(path.join(root, "js/9. buffered-playback-engine.js"), "utf8");
+  assert.match(workerSource, /BAND_FREQUENCIES = \[31, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 12000\]/);
+  assert.match(engineSource, /state\.eqState\.gains\.slice\(0, 10\)/);
+  assert.match(styleSource, /grid-template-columns:\s*repeat\(5,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(styleSource, /grid-template-columns:\s*repeat\(10,\s*minmax\(0,\s*1fr\)\)/);
+});
+
+test("metadata manager searches genre and year as well as existing fields", () => {
+  const managerSource = extractBetween(
+    librarySource,
+    "  function renderTrackMetadataManager()",
+    "\n  document.getElementById(\"trackMetadataManagerSearch\")"
+  );
+  assert.match(managerSource, /\[song\.title, song\.artist, song\.album, song\.genre, song\.year, song\.name\]/);
+  assert.match(managerSource, /\[song\.artist, song\.album, song\.genre, song\.year\]/);
+});
