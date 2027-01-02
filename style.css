@@ -4508,7 +4508,7 @@ body { min-height: 100%; }
   #homeElements.home-layout-play .homeLayout,
   #homeElements.home-layout-play-simple .homeLayout {
     display: grid;
-    grid-template-columns: minmax(240px, min(34vw, 400px)) minmax(0, min(620px, 1fr));
+    grid-template-columns: minmax(240px, min(34vw, 400px)) minmax(0, 1fr);
     align-items: center;
     justify-content: center;
     gap: clamp(24px, 3vw, 40px);
