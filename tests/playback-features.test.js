@@ -932,3 +932,16 @@ test("output-device snapshot fallback runs on all foreground platforms", () => {
   assert.doesNotMatch(snapshotSource, /Android/i);
   assert.match(outputSource, /setInterval\(\(\) => \{ void checkOutputDeviceSnapshot\("poll"\); \}, 2000\)/);
 });
+
+test("AudioContext running transition recovers a paused track without racing an active track start", () => {
+  const stateChangeSource = extractBetween(
+    audioSource,
+    'audioCtx.addEventListener("statechange", () => {',
+    "\\n        });"
+  );
+  assert.match(stateChangeSource, /audioCtx\.state === "running" && audio\.paused/);
+  assert.match(stateChangeSource, /window\.__musicPlayerTrackStartPending !== true/);
+  assert.match(librarySource, /pendingTrackStartRequestId = requestId;[\s\S]*?window\.__musicPlayerTrackStartPending = true;/);
+  assert.match(librarySource, /function cancelPendingTrackStart\(\)[\s\S]*?window\.__musicPlayerTrackStartPending = false;/);
+  assert.match(librarySource, /finally \{[\s\S]*?pendingTrackStartRequestId = null;[\s\S]*?window\.__musicPlayerTrackStartPending = false;/);
+});
