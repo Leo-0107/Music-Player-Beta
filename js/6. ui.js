@@ -140,6 +140,7 @@
     renderQueue();
     renderPlaylists();
     renderStats();
+    renderTrackMetadataManager();
   }
 
   audio.addEventListener("loadstart", () => {
@@ -1293,6 +1294,13 @@ function updateSpatialAudioFromClock(isPlaying) {
         ["visualizerDetailSection", "📈", "ビジュアライザー詳細", "モード別設定・FPS・描画負荷"],
         ["layoutSection", "▦", "ホームレイアウト", "デフォルトまたはシンプルを選択"],
         ["themeSection", "🎨", "テーマ", "システム・ダーク・ライト・カスタムを選択"]
+      ]
+    },
+    library: {
+      icon: "🎵",
+      title: "ライブラリ",
+      items: [
+        ["metadataSection", "🏷️", "タグ・ジャケット編集", "曲情報・アルバム・ジャンル・ジャケットの編集とMP3書き出し"]
       ]
     },
     history: {
