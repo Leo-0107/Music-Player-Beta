@@ -1414,6 +1414,7 @@
     if (pendingTrackStartTimer !== null) clearTimeout(pendingTrackStartTimer);
     pendingTrackStartTimer = null;
     pendingTrackStartRequestId = null;
+    window.__musicPlayerTrackStartPending = false;
     if (masterGain?.gain && audioCtx) {
       const now = audioCtx.currentTime;
       masterGain.gain.cancelScheduledValues(now);
@@ -1434,6 +1435,7 @@
     ensureGraph();
     const requestId = ++trackStartGeneration;
     pendingTrackStartRequestId = requestId;
+    window.__musicPlayerTrackStartPending = true;
     if (pendingTrackStartTimer !== null) {
       clearTimeout(pendingTrackStartTimer);
       pendingTrackStartTimer = null;
@@ -1541,7 +1543,10 @@
         updatePlayPauseUI();
       }
     } finally {
-      if (pendingTrackStartRequestId === requestId) pendingTrackStartRequestId = null;
+      if (pendingTrackStartRequestId === requestId) {
+        pendingTrackStartRequestId = null;
+        window.__musicPlayerTrackStartPending = false;
+      }
     }
   }
 
