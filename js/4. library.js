@@ -2432,6 +2432,100 @@
     });
   }
 
+  function encodeId3SynchsafeSize(size) {
+    return new Uint8Array([
+      (size >> 21) & 0x7f,
+      (size >> 14) & 0x7f,
+      (size >> 7) & 0x7f,
+      size & 0x7f
+    ]);
+  }
+
+  function createId3Frame(frameId, payload) {
+    const header = new Uint8Array(10);
+    for (let i = 0; i < 4; i++) header[i] = frameId.charCodeAt(i);
+    header.set(encodeId3SynchsafeSize(payload.length), 4);
+    return new Blob([header, payload]);
+  }
+
+  async function downloadEditedMp3(song, metadata) {
+    if (!song || song.mediaType === "youtube") return false;
+    const isMp3 = /\.mp3$/i.test(String(song.name || "")) ||
+      String(song.mimeType || "").toLowerCase().split(";")[0] === "audio/mpeg";
+    if (!isMp3) {
+      toast("埋め込みタグ付きファイルの書き出しは現在MP3のみ対応しています");
+      return false;
+    }
+    const tracks = await loadTracksFromDB();
+    const stored = Array.isArray(tracks) ? tracks.find(track => track.name === song.name) : null;
+    if (!(stored?.blob instanceof Blob)) {
+      toast("元の音声ファイルを読み込めませんでした");
+      return false;
+    }
+    const values = {
+      title: String(metadata.title || song.title || song.name).trim(),
+      artist: String(metadata.artist || song.artist || "").trim(),
+      album: String(metadata.album ?? song.album ?? "").trim(),
+      genre: String(metadata.genre ?? song.genre ?? "").trim(),
+      year: String(metadata.year ?? song.year ?? "").trim(),
+      coverBlob: Object.prototype.hasOwnProperty.call(metadata, "coverBlob")
+        ? metadata.coverBlob
+        : stored.coverBlob
+    };
+    const encoder = new TextEncoder();
+    const frames = [];
+    const addText = (id, value) => {
+      if (!value) return;
+      const textBytes = encoder.encode(String(value));
+      frames.push(createId3Frame(id, new Uint8Array([3, ...textBytes])));
+    };
+    addText("TIT2", values.title);
+    addText("TPE1", values.artist);
+    addText("TALB", values.album);
+    addText("TCON", values.genre);
+    addText("TDRC", values.year);
+    if (values.coverBlob instanceof Blob && values.coverBlob.size > 0) {
+      const mime = values.coverBlob.type || "image/jpeg";
+      const imageBytes = new Uint8Array(await values.coverBlob.arrayBuffer());
+      const mimeBytes = encoder.encode(mime);
+      const payload = new Uint8Array(1 + mimeBytes.length + 1 + 1 + 1 + imageBytes.length);
+      let offset = 0;
+      payload[offset++] = 3;
+      payload.set(mimeBytes, offset); offset += mimeBytes.length;
+      payload[offset++] = 0;
+      payload[offset++] = 3;
+      payload[offset++] = 0;
+      payload.set(imageBytes, offset);
+      frames.push(createId3Frame("APIC", payload));
+    }
+    const frameBlob = new Blob(frames);
+    const tagSize = frameBlob.size;
+    const tagHeader = new Uint8Array(10);
+    tagHeader.set([0x49, 0x44, 0x33, 4, 0, 0], 0);
+    tagHeader.set(encodeId3SynchsafeSize(tagSize), 6);
+    const original = new Uint8Array(await stored.blob.arrayBuffer());
+    let start = 0;
+    if (original.length >= 10 && original[0] === 0x49 && original[1] === 0x44 && original[2] === 0x33) {
+      const oldSize = ((original[6] & 0x7f) << 21) | ((original[7] & 0x7f) << 14) |
+        ((original[8] & 0x7f) << 7) | (original[9] & 0x7f);
+      start = Math.min(original.length, 10 + oldSize + ((original[5] & 0x10) ? 10 : 0));
+    }
+    let end = original.length;
+    if (end - start >= 128 && original[end - 128] === 0x54 && original[end - 127] === 0x41 &&
+        original[end - 126] === 0x47) end -= 128;
+    const output = new Blob([tagHeader, frameBlob, original.slice(start, end)], { type: "audio/mpeg" });
+    const url = URL.createObjectURL(output);
+    const link = document.createElement("a");
+    const baseName = String(song.name || "audio.mp3").replace(/\.mp3$/i, "");
+    link.href = url;
+    link.download = baseName + " (edited).mp3";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    return true;
+  }
+
   function editTrackMetadata(song) {
     if (!song) return;
     if (song.mediaType === "youtube") {
@@ -2517,6 +2611,29 @@
     };
     const showMessage = text => { message.textContent = text; };
 
+    modal.querySelector("[data-metadata-download]")?.addEventListener("click", async () => {
+      const title = titleInput.value.trim();
+      if (!title) { showMessage("曲名を入力してください。"); titleInput.focus(); return; }
+      const button = modal.querySelector("[data-metadata-download]");
+      button.disabled = true;
+      showMessage("MP3を書き出しています...");
+      try {
+        const downloaded = await downloadEditedMp3(song, {
+          title,
+          artist: artistInput.value.trim() || "不明なアーティスト",
+          album: albumInput.value,
+          genre: genreInput.value,
+          year: yearInput.value,
+          coverBlob: coverChanged ? coverBlob : undefined
+        });
+        showMessage(downloaded ? "編集済みMP3を保存しました。" : "MP3を書き出せませんでした。");
+      } catch (error) {
+        console.warn("Edited MP3 export failed:", error);
+        showMessage("MP3を書き出せませんでした。");
+      } finally {
+        button.disabled = false;
+      }
+    });
     modal.querySelector("[data-cover-select]").addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", async () => {
       const file = fileInput.files?.[0];
