@@ -35,7 +35,9 @@
   let playbackIntent = loadStr(STORAGE.lastPlayback, "") === "playing";
   let backgroundAudioShouldContinue = false;
   let backgroundPlaybackRecovery = false;
+  let backgroundPlaybackRecoverySong = null;
   let backgroundPlaybackRecoveryPending = false;
+  let backgroundPlaybackRecoveryPendingSong = null;
   const truePeakLimiterStates = new WeakMap();
   const activeTruePeakLimiterStates = new Set();
   const TRUE_PEAK_WORKLET_PROTOCOL_VERSION = 1;
@@ -223,17 +225,22 @@
     }
   }
 
-  async function recoverBackgroundPlayback() {
+  async function recoverBackgroundPlayback(forceRetry = false) {
     // YouTubeはIFrame Playerが再生を担当するため、Audio要素の自動復帰対象から除外する。
     if (state.currentSong?.mediaType === "youtube" || String(state.currentSong?.name || "").startsWith("yt:")) return false;
     if (!playbackIntent || !state.currentSong) return false;
     if (backgroundPlaybackRecovery) {
-      // hidden移行時の復旧が残っている間にforeground復帰要求が来たら捨てずに予約する。
-      if (document.visibilityState === "visible") backgroundPlaybackRecoveryPending = true;
+      // 現在の復旧対象が変わった場合や、曲開始失敗から明示的に再要求された場合は保留する。
+      const requestedSong = state.currentSong;
+      if (forceRetry || document.visibilityState === "visible" || requestedSong !== backgroundPlaybackRecoverySong) {
+        backgroundPlaybackRecoveryPending = true;
+        backgroundPlaybackRecoveryPendingSong = requestedSong;
+      }
       return false;
     }
     backgroundPlaybackRecovery = true;
     const recoverySong = state.currentSong;
+    backgroundPlaybackRecoverySong = recoverySong;
     const recoveryStillWanted = () => playbackIntent && state.currentSong === recoverySong &&
       state.speakerSettings?.outputRoutingBlocked !== true &&
       state.speakerSettings?.bluetoothOutputSafetyBlocked !== true;
@@ -366,14 +373,19 @@
       return !audio.paused;
     } finally {
       backgroundPlaybackRecovery = false;
+      if (backgroundPlaybackRecoverySong === recoverySong) backgroundPlaybackRecoverySong = null;
       if (backgroundPlaybackRecoveryPending) {
+        const pendingSong = backgroundPlaybackRecoveryPendingSong;
         backgroundPlaybackRecoveryPending = false;
-        if (document.visibilityState === "visible" && playbackIntent && state.currentSong === recoverySong) {
+        backgroundPlaybackRecoveryPendingSong = null;
+        if (playbackIntent && pendingSong && state.currentSong === pendingSong) {
           Promise.resolve().then(() => recoverBackgroundPlayback().catch(() => {}));
         }
       }
     }
   }
+
+  window.__musicPlayerRecoverBackgroundPlayback = recoverBackgroundPlayback;
 
   audio.addEventListener("play", () => {
     // Recovery中に届いたremote pauseを、遅れて発火したplayイベントで上書きしない。
