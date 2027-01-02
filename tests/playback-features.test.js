@@ -853,6 +853,7 @@ test("metadata manager searches genre and year as well as existing fields", () =
 
 
 
+
 test("pausing cancels a pending crossfade or asynchronous track start", () => {
   const transitionSource = extractBetween(
     librarySource,
@@ -872,19 +873,16 @@ test("pausing cancels a pending crossfade or asynchronous track start", () => {
     },
     currentVolumeTarget: 0.65
   };
-  vm.runInNewContext(transitionSource + \`
-    trackStartGeneration = 8;
-    pendingTrackStartRequestId = 8;
-    pendingTrackStartTimer = 123;
-    const cancelled = cancelPendingTrackStart();
-    const afterCancel = {
-      generation: trackStartGeneration,
-      requestId: pendingTrackStartRequestId,
-      timer: pendingTrackStartTimer
-    };
-    const cancelledAgain = cancelPendingTrackStart();
-    result = { cancelled, afterCancel, cancelledAgain };
-  \`, sandbox);
+  const setupSource = [
+    "trackStartGeneration = 8;",
+    "pendingTrackStartRequestId = 8;",
+    "pendingTrackStartTimer = 123;",
+    "const cancelled = cancelPendingTrackStart();",
+    "const afterCancel = { generation: trackStartGeneration, requestId: pendingTrackStartRequestId, timer: pendingTrackStartTimer };",
+    "const cancelledAgain = cancelPendingTrackStart();",
+    "result = { cancelled, afterCancel, cancelledAgain };"
+  ].join("\n");
+  vm.runInNewContext(transitionSource + "\n" + setupSource, sandbox);
   assert.deepEqual(JSON.parse(JSON.stringify(sandbox.result)), {
     cancelled: true,
     afterCancel: { generation: 9, requestId: null, timer: null },
