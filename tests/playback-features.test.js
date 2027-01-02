@@ -989,3 +989,14 @@ test("artist-group spacing is modestly reduced without changing individual song-
   assert.match(styleSource, /\.songArtistGroup \+ \.songArtistGroup \{ margin-top: 6px; \}/);
   assert.match(styleSource, /\.songArtistGroupHeader \{ padding-top: 7px; padding-bottom: 7px; \}/);
 });
+
+
+test("advanced settings OFF keeps all categories visible and search shares the top row", () => {
+  assert.match(indexSource, /class="settingsTopbar"[\s\S]*?id="btnCloseSettingsPage"[\s\S]*?class="settingsSearchControl"[\s\S]*?id="settingsSearch"[\s\S]*?id="btnAdvancedSettingsToggle"/);
+  assert.doesNotMatch(indexSource, /class="settingsSidebarHeader"/);
+  assert.match(uiSource, /cards\.forEach\(card => \{ card\.hidden = false; \}\)/);
+  assert.match(uiSource, /group\.hidden = cards\.length === 0/);
+  assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar \{[\s\S]*?gap: 24px/);
+  assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > \.settingsSearchControl \{[\s\S]*?flex: 1 1 0/);
+  assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > \.advancedSettingsToggle \{[\s\S]*?flex: 0 0 auto/);
+});
