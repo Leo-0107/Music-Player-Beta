@@ -242,6 +242,11 @@
             <span><strong>クロスフェード</strong></span>
             <input id="btnCrossfade" type="checkbox" role="switch" aria-label="クロスフェード" checked>
           </label>
+          <div class="field crossfadeDurationField">
+            <label for="crossfadeDuration">曲切替時のフェード時間 <strong id="crossfadeDurationValue">200ms</strong></label>
+            <input id="crossfadeDuration" type="range" min="50" max="5000" step="50" value="200">
+            <div class="settingsHelpText">現在の実装は前の曲をフェードアウトしてから次の曲を開始します。2曲を同時に重ねるDJ型AutoMixとは異なります。</div>
+          </div>
           <label class="settingCheckRow settingToggleRow">
             <span><strong>無音スキップ</strong></span>
             <input id="btnSilenceSkip" type="checkbox" role="switch" aria-label="無音スキップ" checked>
