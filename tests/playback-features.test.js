@@ -864,6 +864,7 @@ test("pausing cancels a pending crossfade or asynchronous track start", () => {
   const clearedTimers = [];
   const gainEvents = [];
   const sandbox = {
+    window: {},
     clearTimeout(id) { clearedTimers.push(id); },
     audioCtx: { currentTime: 12.5 },
     masterGain: {
@@ -937,7 +938,7 @@ test("AudioContext running transition recovers a paused track without racing an 
   const stateChangeSource = extractBetween(
     audioSource,
     'audioCtx.addEventListener("statechange", () => {',
-    "\\n        });"
+    "\n        });"
   );
   assert.match(stateChangeSource, /audioCtx\.state === "running" && audio\.paused/);
   assert.match(stateChangeSource, /window\.__musicPlayerTrackStartPending !== true/);
