@@ -241,7 +241,7 @@
             <span><strong>クロスフェード</strong></span>
             <input id="btnCrossfade" type="checkbox" role="switch" aria-label="クロスフェード" checked>
           </label>
-          <div class="field crossfadeDurationField">
+          <div class="field crossfadeDurationField settingDetailField">
             <label for="crossfadeDuration">曲切替時のフェード時間 <strong id="crossfadeDurationValue">200ms</strong></label>
             <input id="crossfadeDuration" type="range" min="50" max="5000" step="50" value="200">
             <div class="settingsHelpText">現在の実装は前の曲をフェードアウトしてから次の曲を開始します。2曲を同時に重ねるDJ型AutoMixとは異なります。</div>
@@ -250,6 +250,11 @@
             <span><strong>無音スキップ</strong></span>
             <input id="btnSilenceSkip" type="checkbox" role="switch" aria-label="無音スキップ" checked>
           </label>
+          <div class="field settingDetailField" id="silenceSkipThresholdField">
+            <label for="silenceSkipThresholdDb">無音と判定する音量 <strong id="silenceSkipThresholdDbText">-60 dBFS</strong></label>
+            <input id="silenceSkipThresholdDb" type="range" min="-90" max="-20" step="1" value="-60">
+            <div class="settingsHelpText">この音量以下が約2秒続くと、再生位置を少し先へ進めます。dBFSはデジタル音声の最大レベルを0dBとした値です。</div>
+          </div>
           <label class="settingCheckRow settingToggleRow">
             <span><strong>前回の再生位置から再開</strong></span>
             <input id="resumePosition" type="checkbox" role="switch" aria-label="前回の再生位置から再開">
@@ -258,6 +263,11 @@
             <span><strong>音割れ防止</strong></span>
             <input id="btnClippingProtection" type="checkbox" role="switch" aria-label="音割れ防止" checked>
           </label>
+          <div class="field settingDetailField" id="clippingProtectionStrengthField">
+            <label for="clippingProtectionStrength">音割れ防止の強度 <strong id="clippingProtectionStrengthText">45%</strong></label>
+            <input id="clippingProtectionStrength" type="range" min="0" max="100" step="1" value="45">
+            <div class="settingsHelpText">強くするほど大きなピークを抑えます。強度を上げると音量変化や音質への影響も大きくなります。</div>
+          </div>
         </div>
         <div class="sectionCard">
           <div class="sectionTitle">立体音響</div>
