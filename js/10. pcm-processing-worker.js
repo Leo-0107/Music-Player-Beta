@@ -5,8 +5,8 @@
 const PCM_WORKER_PROTOCOL_VERSION = 1;
 
 const SAMPLE_RATE_DEFAULT = 48000;
-const BAND_FREQUENCIES = [60, 250, 1000, 4000, 12000];
-const BAND_TYPES = ["lowshelf", "peaking", "peaking", "peaking", "highshelf"];
+const BAND_FREQUENCIES = [31, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 12000];
+const BAND_TYPES = ["lowshelf", "peaking", "peaking", "peaking", "peaking", "peaking", "peaking", "peaking", "peaking", "highshelf"];
 
 let sampleRate = SAMPLE_RATE_DEFAULT;
 let filters = [];
