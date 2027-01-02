@@ -302,7 +302,7 @@
     const getResponse = async () => {
       try {
         if ('caches' in window) {
-          const cache = await caches.open('music-player-app-v7.7.22-r21');
+          const cache = await caches.open('music-player-app-v7.7.22-r22');
           const cached = await cache.match(url) || await cache.match(url, { ignoreSearch: true });
           if (cached) return cached;
         }
@@ -323,7 +323,7 @@
           await new Promise(resolve => setTimeout(resolve, 500));
           return loadScriptPart(file, attempt + 1);
         }
-        const cached = await caches.open('music-player-app-v7.7.22-r21').then(cache => cache.match(url, { ignoreSearch: true }));
+        const cached = await caches.open('music-player-app-v7.7.22-r22').then(cache => cache.match(url, { ignoreSearch: true }));
         if (!cached) throw error;
         console.warn(`Music Player JS cache fallback: ${file}`);
         const text = await cached.text();
