@@ -1307,9 +1307,9 @@ function updateSpatialAudioFromClock(isPlaying) {
       title: "音声",
       items: [
         ["speakerSection", "🔊", "出力設定", "スピーカー・出力先・左右音量など"],
-        ["inputSection", "🎤", "入力設定", "マイク・モニター・ハウリング防止など"],
-        ["delaySection", "⏱️", "遅延", "スピーカーの遅延測定・自動補正"],
-        ["audioInfoSection", "ℹ️", "音声情報", "再生形式・AudioContext・出力経路・音声処理"]
+        ["inputSection", "🎤", "入力設定", "マイク・モニター・ハウリング防止など", true],
+        ["delaySection", "⏱️", "遅延", "スピーカーの遅延測定・自動補正", true],
+        ["audioInfoSection", "ℹ️", "音声情報", "再生形式・AudioContext・出力経路・音声処理", true]
       ]
     },
     display: {
@@ -1317,7 +1317,7 @@ function updateSpatialAudioFromClock(isPlaying) {
       title: "表示",
       items: [
         ["waveSection", "〰️", "波形", "3D・2Dを含む全10種類の波形表示から選択"],
-        ["visualizerDetailSection", "📈", "ビジュアライザー詳細", "モード別設定・FPS・描画負荷"],
+        ["visualizerDetailSection", "📈", "ビジュアライザー詳細", "モード別設定・FPS・描画負荷", true],
         ["layoutSection", "▦", "ホームレイアウト", "デフォルトまたはシンプルを選択"],
         ["themeSection", "🎨", "テーマ", "システム・ダーク・ライト・カスタムを選択"]
       ]
@@ -1334,7 +1334,7 @@ function updateSpatialAudioFromClock(isPlaying) {
       title: "履歴",
       items: [
         ["statsSection", "📊", "再生履歴・統計", "再生回数・よく聴く曲・月間統計など"],
-        ["diagnosticsSection", "📋", "診断情報の履歴", "アプリで記録されたエラー・診断ログを確認"]
+        ["diagnosticsSection", "📋", "診断情報の履歴", "アプリで記録されたエラー・診断ログを確認", true]
       ]
     },
     other: {
@@ -1384,7 +1384,7 @@ function updateSpatialAudioFromClock(isPlaying) {
     box.hidden = !query;
     if (!query) return;
     const matches = [...settingsCategoryHome.querySelectorAll(".settingsSectionNav")]
-      .filter(card => card.dataset.search.includes(query));
+      .filter(card => !card.hidden && card.dataset.search.includes(query));
     if (!matches.length) {
       const empty = document.createElement("div");
       empty.className = "settingsSuggestionEmpty";
@@ -1443,11 +1443,12 @@ function updateSpatialAudioFromClock(isPlaying) {
         groupTitle.className = "settingsNavGroupTitle";
         groupTitle.textContent = category.title;
         group.appendChild(groupTitle);
-        category.items.forEach(([sectionId, icon, title, description = ""]) => {
+        category.items.forEach(([sectionId, icon, title, description = "", isAdvanced = false]) => {
           const card = document.createElement("button");
           card.type = "button";
           card.className = "settingsCategoryCard settingsSectionNav";
           card.dataset.settingsSection = sectionId;
+          card.dataset.settingsAdvanced = isAdvanced ? "true" : "false";
           card.setAttribute("aria-current", "false");
           card.dataset.search = [category.title, title, description, sectionId]
             .join(" ").toLocaleLowerCase("ja");
@@ -1530,6 +1531,48 @@ function updateSpatialAudioFromClock(isPlaying) {
   }
 
   let activeSettingsDetail = null;
+  const advancedSettingsToggle = document.getElementById("btnAdvancedSettingsToggle");
+  let advancedSettingsEnabled = false;
+  try {
+    advancedSettingsEnabled = localStorage.getItem(STORAGE.advancedSettings) === "true";
+  } catch {}
+
+  function applyAdvancedSettingsVisibility(enabled, persist = true) {
+    advancedSettingsEnabled = enabled === true;
+    if (!advancedSettingsEnabled && activeSettingsDetail?.dataset.settingsAdvanced === "true") {
+      restoreSettingsDetail();
+    }
+
+    settingsCategoryHome?.querySelectorAll(".settingsNavGroup").forEach(group => {
+      const cards = [...group.querySelectorAll(".settingsSectionNav")];
+      cards.forEach(card => {
+        card.hidden = card.dataset.settingsAdvanced === "true" && !advancedSettingsEnabled;
+      });
+      group.hidden = !cards.some(card => !card.hidden);
+    });
+
+    if (advancedSettingsToggle) {
+      const label = document.getElementById("advancedSettingsToggleLabel");
+      advancedSettingsToggle.setAttribute("aria-pressed", String(advancedSettingsEnabled));
+      advancedSettingsToggle.setAttribute("aria-label", advancedSettingsEnabled ? "詳細設定を非表示" : "詳細設定を表示");
+      advancedSettingsToggle.title = advancedSettingsEnabled ? "詳細設定を非表示" : "詳細設定を表示";
+      advancedSettingsToggle.classList.toggle("active", advancedSettingsEnabled);
+      if (label) label.textContent = advancedSettingsEnabled ? "詳細ON" : "詳細OFF";
+    }
+
+    const suggestions = document.getElementById("settingsSearchSuggestions");
+    if (suggestions) suggestions.hidden = true;
+    if (persist) {
+      try { localStorage.setItem(STORAGE.advancedSettings, advancedSettingsEnabled ? "true" : "false"); } catch {}
+    }
+    return advancedSettingsEnabled;
+  }
+
+  if (advancedSettingsToggle) {
+    advancedSettingsToggle.addEventListener("click", () => {
+      applyAdvancedSettingsVisibility(!advancedSettingsEnabled, true);
+    });
+  }
 
   function restoreSettingsDetail() {
     if (!activeSettingsDetail) return;
@@ -1558,6 +1601,7 @@ function updateSpatialAudioFromClock(isPlaying) {
       group.hidden = false;
       group.querySelectorAll(".settingsSectionNav").forEach(card => { card.hidden = false; });
     });
+    applyAdvancedSettingsVisibility(advancedSettingsEnabled, false);
     if (settingsCategoryTitle) {
       settingsCategoryTitle.textContent = "左側から設定項目を選択してください";
       settingsCategoryTitle.hidden = false;
@@ -1597,6 +1641,7 @@ function updateSpatialAudioFromClock(isPlaying) {
   }
 
   renderSettingsStructure();
+  applyAdvancedSettingsVisibility(advancedSettingsEnabled, false);
 
   if (btnMenuCategoryBack) {
     btnMenuCategoryBack.addEventListener("click", () => {
@@ -1637,10 +1682,11 @@ function updateSpatialAudioFromClock(isPlaying) {
     });
   }
 
-  const HOME_LAYOUTS = ["default", "play", "simple", "play-simple"];
+  const HOME_LAYOUTS = ["default", "simple", "play-simple"];
 
   function normalizeHomeLayout(value) {
-    const mode = String(value || "default");
+    const storedMode = String(value || "default");
+    const mode = storedMode === "play" ? "play-simple" : storedMode;
     return HOME_LAYOUTS.includes(mode) ? mode : "default";
   }
 
@@ -1653,7 +1699,7 @@ function updateSpatialAudioFromClock(isPlaying) {
 
     home.classList.toggle("home-layout-default", mode === "default");
     home.classList.toggle("home-layout-simple", mode === "simple");
-    home.classList.toggle("home-layout-play", mode === "play");
+    home.classList.remove("home-layout-play");
     home.classList.toggle("home-layout-play-simple", mode === "play-simple");
     settingsButtons.forEach(button => {
       const active = button.dataset.homeLayout === mode;
@@ -1676,7 +1722,7 @@ function updateSpatialAudioFromClock(isPlaying) {
       button.addEventListener("click", () => {
         const mode = normalizeHomeLayout(button.dataset.homeLayout);
         applyHomeLayout(mode, true);
-        toast("ホームレイアウトを「" + (mode === "simple" ? "シンプル" : mode === "play-simple" ? "プレイビュー（シンプル）" : mode === "play" ? "プレイビュー（デフォルト）" : "デフォルト") + "」に変更しました");
+        toast("ホームレイアウトを「" + (mode === "simple" ? "シンプル" : mode === "play-simple" ? "プレイビュー" : "デフォルト") + "」に変更しました");
       });
     });
 
