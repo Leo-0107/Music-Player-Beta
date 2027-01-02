@@ -3719,19 +3719,24 @@
   }
 
   async function checkOutputDeviceSnapshot(reason = "poll") {
-    if (!/Android/i.test(navigator.userAgent || "") || document.visibilityState !== "visible" ||
-        androidOutputSnapshotCheckInFlight || !navigator.mediaDevices?.enumerateDevices) return;
-    androidOutputSnapshotCheckInFlight = true;
+    if (document.visibilityState !== "visible" ||
+        outputDeviceSnapshotCheckInFlight || !navigator.mediaDevices?.enumerateDevices) return;
+    outputDeviceSnapshotCheckInFlight = true;
+    const observedChangeSequence = outputDeviceChangeSequence;
     try {
       const outputs = await enumerateAudioOutputs();
       if (!latestOutputEnumerationSucceeded) return;
-      const signature = getAndroidOutputSnapshotSignature(outputs);
-      if (!lastAndroidOutputSnapshotSignature) {
-        lastAndroidOutputSnapshotSignature = signature;
+      const signature = getOutputDeviceSnapshotSignature(outputs);
+      if (observedChangeSequence !== outputDeviceChangeSequence) {
+        lastOutputDeviceSnapshotSignature = signature;
         return;
       }
-      if (signature === lastAndroidOutputSnapshotSignature) return;
-      lastAndroidOutputSnapshotSignature = signature;
+      if (!lastOutputDeviceSnapshotSignature) {
+        lastOutputDeviceSnapshotSignature = signature;
+        return;
+      }
+      if (signature === lastOutputDeviceSnapshotSignature) return;
+      lastOutputDeviceSnapshotSignature = signature;
       recordOutputRoutingDiagnostic("output-device-snapshot-changed", {
         detectionReason: String(reason).slice(0, 32),
         outputCount: outputs.filter(device => device?.kind === "audiooutput").length
@@ -3740,23 +3745,22 @@
         navigator.mediaDevices.dispatchEvent(new Event("devicechange"));
       }
     } catch (error) {
-      recordOutputRoutingDiagnostic("android-output-snapshot-check-failed", {
+      recordOutputRoutingDiagnostic("output-device-snapshot-check-failed", {
         lastDeviceChangeErrorName: error?.name ? String(error.name).slice(0, 80) : "UnknownError"
       });
     } finally {
-      androidOutputSnapshotCheckInFlight = false;
+      outputDeviceSnapshotCheckInFlight = false;
     }
   }
 
-  if (/Android/i.test(navigator.userAgent || "")) {
-    // Android Chrome／PWAではBluetooth route変更時にdevicechangeが届かない端末があるため、
-    // foreground中だけ出力一覧を低頻度で照合し、イベント欠落を補う。
-    setInterval(() => { void checkAndroidOutputSnapshot("poll"); }, 2000);
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") void checkAndroidOutputSnapshot("visible");
-    });
-    window.addEventListener("focus", () => { void checkAndroidOutputSnapshot("focus"); });
-  }
+  // 一部ブラウザーでは物理出力routeの変更時にdevicechangeが届かないため、
+  // foreground中は全プラットフォームでaudiooutput一覧を照合してイベント欠落を補う。
+  // hidden中のpollingはOSにより停止・大幅制限されるため、実イベント経路も併用する。
+  setInterval(() => { void checkOutputDeviceSnapshot("poll"); }, 2000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void checkOutputDeviceSnapshot("visible");
+  });
+  window.addEventListener("focus", () => { void checkOutputDeviceSnapshot("focus"); });
 
   if (navigator.mediaDevices?.addEventListener) {
     navigator.mediaDevices.addEventListener("devicechange", () => {
@@ -3796,8 +3800,8 @@
       outputDeviceChangeQueue = outputDeviceChangeQueue.then(async () => {
         if (sequence !== outputDeviceChangeSequence) return;
         const outputs = await enumerateAudioOutputs();
-        if (/Android/i.test(navigator.userAgent || "") && latestOutputEnumerationSucceeded) {
-          lastAndroidOutputSnapshotSignature = getAndroidOutputSnapshotSignature(outputs);
+        if (latestOutputEnumerationSucceeded) {
+          lastOutputDeviceSnapshotSignature = getOutputDeviceSnapshotSignature(outputs);
         }
         if (sequence !== outputDeviceChangeSequence) return;
         recordOutputRoutingDiagnostic("devicechange-processing", {
@@ -3937,7 +3941,7 @@
     );
     knownPhysicalOutputDeviceIds = new Set(physicalOutputs.map(device => device.deviceId));
     hasOutputDeviceBaseline = outputs.some(device => device?.kind === "audiooutput");
-    if (/Android/i.test(navigator.userAgent || "")) lastAndroidOutputSnapshotSignature = getAndroidOutputSnapshotSignature(outputs);
+    if (/Android/i.test(navigator.userAgent || "")) lastOutputDeviceSnapshotSignature = getOutputDeviceSnapshotSignature(outputs);
     const defaultPhysical = getDefaultPhysicalOutput(outputs);
     lastSystemDefaultOutputDeviceId = defaultPhysical?.deviceId || "";
     lastSystemDefaultOutputDevice = defaultPhysical;
