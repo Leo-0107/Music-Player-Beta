@@ -5167,9 +5167,9 @@ test("persisted EQ, playlist and visualizer values are normalized without droppi
     helperSource + "\nthis.loadEqState = loadEqState; this.loadPlaylists = loadPlaylists; this.loadPlaylistSettings = loadPlaylistSettings; this.loadVisualizerModeSettings = loadVisualizerModeSettings; this.loadVisualizerSettings = loadVisualizerSettings; this.loadCustomTheme = loadCustomTheme; this.loadNonNegativeNumberMap = loadNonNegativeNumberMap; this.loadPlayStatsMap = loadPlayStatsMap;",
     sandbox
   );
-  const fallbackEq = vm.runInNewContext("({ preset: 'Normal', gains: [0,0,0,0,0] })", sandbox);
+  const fallbackEq = vm.runInNewContext("({ preset: 'Normal', gains: [0,0,0,0,0,0,0,0,0,0] })", sandbox);
   const eq = sandbox.loadEqState("eq", fallbackEq);
-  assert.equal(JSON.stringify(eq.gains), "[-24,-12,0,12,24]");
+  assert.equal(JSON.stringify(eq.gains), "[-24,-24,-17.8,-12,-6,0,6,12,19.6,24]");
   assert.equal(JSON.stringify(sandbox.loadEqState("badEq", fallbackEq)), JSON.stringify(fallbackEq));
   assert.equal(JSON.stringify(sandbox.loadPlaylists("playlists")), "{\"Favorites\":[\"song-a\",\"song-b\"]}");
   const settings = sandbox.loadPlaylistSettings("playlistSettings");
