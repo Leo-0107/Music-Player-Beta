@@ -1625,6 +1625,9 @@ function updateSpatialAudioFromClock(isPlaying) {
 
     restoreSettingsDetail();
     activeSettingsDetail = target;
+    const activeNavCard = [...(settingsCategoryHome?.querySelectorAll(".settingsSectionNav") || [])]
+      .find(card => card.dataset.settingsSection === secId);
+    target.dataset.settingsAdvanced = activeNavCard?.dataset.settingsAdvanced === "true" ? "true" : "false";
     settingsSectionHost.querySelectorAll(".panelSection").forEach(section => {
       section.classList.remove("active");
     });
