@@ -967,8 +967,8 @@ test("desktop PlayView uses a two-column player layout while smaller screens sta
   assert.match(styleSource, /#homeElements\.home-layout-play-simple #nowCoverBox[\s\S]*?aspect-ratio: 1/);
 });
 
-test("advanced settings toggle stays in the sidebar header and only hides advanced navigation", () => {
-  assert.match(indexSource, /class="settingsSidebarHeader"[\s\S]*?id="btnCloseSettingsPage"[\s\S]*?id="btnAdvancedSettingsToggle"/);
+test("advanced settings toggle preserves all navigation items and shares the topbar with search", () => {
+  assert.match(indexSource, /class="settingsTopbar"[\s\S]*?id="btnCloseSettingsPage"[\s\S]*?class="settingsSearchControl"[\s\S]*?id="settingsSearch"[\s\S]*?id="btnAdvancedSettingsToggle"/);
   assert.match(storageSource, /advancedSettings: "mp_advanced_settings_enabled_v1"/);
   assert.match(uiSource, /\["inputSection", "🎤", "入力設定"[^\]]*, true\]/);
   assert.match(uiSource, /\["delaySection", "⏱️", "遅延"[^\]]*, true\]/);
@@ -976,12 +976,12 @@ test("advanced settings toggle stays in the sidebar header and only hides advanc
   assert.match(uiSource, /\["visualizerDetailSection", "📈", "ビジュアライザー詳細"[^\]]*, true\]/);
   assert.match(uiSource, /\["diagnosticsSection", "📋", "診断情報の履歴"[^\]]*, true\]/);
   assert.match(uiSource, /function applyAdvancedSettingsVisibility\(enabled, persist = true\)/);
-  assert.match(uiSource, /card\.hidden = card\.dataset\.settingsAdvanced === "true" && !advancedSettingsEnabled/);
+  assert.match(uiSource, /cards\.forEach\(card => \{ card\.hidden = false; \}\)/);
+  assert.match(uiSource, /group\.hidden = cards\.length === 0/);
   assert.match(uiSource, /filter\(card => !card\.hidden && card\.dataset\.search\.includes\(query\)\)/);
-  assert.match(uiSource, /activeSettingsDetail\?\.dataset\.settingsAdvanced === "true"/);
   assert.match(uiSource, /localStorage\.setItem\(STORAGE\.advancedSettings, advancedSettingsEnabled \? "true" : "false"\)/);
-  assert.match(styleSource, /\.settingsSidebarHeader \{[\s\S]*?justify-content: space-between/);
-  assert.match(styleSource, /#settingsTabContainer \.settingsSidebarHeader #btnCloseSettingsPage[\s\S]*?margin: 0/);
+  assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar \{[\s\S]*?gap: 24px/);
+  assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > \.settingsSearchControl \{[\s\S]*?flex: 1 1 0/);
 });
 
 test("artist-group spacing is modestly reduced without changing individual song-row spacing", () => {
