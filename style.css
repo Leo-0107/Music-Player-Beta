@@ -4648,3 +4648,10 @@ body { min-height: 100%; }
     font-size: .75rem;
   }
 }
+
+/* 再生機能の詳細設定：ON/OFFと操作可否を連動 */
+.crossfadeDurationField{margin-top:18px}
+.settingDetailField{margin:14px 0 10px}
+.settingDetailField.is-disabled{opacity:.46}
+.settingDetailField input:disabled{cursor:not-allowed}
+.settingDetailField[aria-disabled="true"] .settingsHelpText{opacity:.8}
