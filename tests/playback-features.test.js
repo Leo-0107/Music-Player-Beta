@@ -972,6 +972,15 @@ test("settings back navigation has no visible frame in the topbar", () => {
   assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > #btnCloseSettingsPage:hover,[\s\S]*?background: transparent/);
 });
 
+test("each diagnostic history entry copies its complete record when tapped", () => {
+  assert.match(indexSource, /copyHint\.textContent = "タップでコピー"/);
+  assert.match(indexSource, /summary\.addEventListener\("click", \(\) => \{\s*copyDiagnosticEntry\(entry, item\);/);
+  assert.match(indexSource, /"Music Player 診断ログ\\\\n" \+ JSON\.stringify\(entry, null, 2\)/);
+  assert.match(indexSource, /navigator\.clipboard\.writeText\(value\)/);
+  assert.match(indexSource, /document\.execCommand\("copy"\)/);
+  assert.match(indexSource, /hint\.textContent = copied \? "コピーしました" : "コピーできませんでした"/);
+});
+
 test("advanced settings toggle preserves all navigation items and shares the topbar with search", () => {
   assert.match(indexSource, /class="settingsTopbar"[\s\S]*?id="btnCloseSettingsPage"[\s\S]*?class="settingsSearchControl"[\s\S]*?id="settingsSearch"[\s\S]*?id="btnAdvancedSettingsToggle"/);
   assert.match(storageSource, /advancedSettings: "mp_advanced_settings_enabled_v1"/);
