@@ -161,12 +161,14 @@ test("installed app name follows the current release version", () => {
     /"short_name": "Music Player v\$\{shortVersion\}"/);
 });
 
-test("home layout supports default, play, simple and play-simple modes", () => {
+test("home layout supports default, simple and PlayView modes with legacy migration", () => {
   assert.match(indexSource, /id="homeElements" class="home-layout-default"/);
   assert.match(indexSource, /data-home-layout="default"/);
   assert.match(indexSource, /data-home-layout="simple"/);
-  assert.doesNotMatch(indexSource, /data-home-layout="[1-5]"/);
-  assert.match(uiSource, /const HOME_LAYOUTS = \["default", "play", "simple", "play-simple"\]/);
+  assert.match(indexSource, /data-home-layout="play-simple"/);
+  assert.doesNotMatch(indexSource, /data-home-layout="play"/);
+  assert.doesNotMatch(indexSource, /プレイビュー（デフォルト）|プレイビュー（シンプル）/);
+  assert.match(uiSource, /const HOME_LAYOUTS = \["default", "simple", "play-simple"\]/);
   const normalizeStart = uiSource.indexOf("  const HOME_LAYOUTS =");
   const normalizeEnd = uiSource.indexOf("\n  function applyHomeLayout", normalizeStart);
   assert.ok(normalizeStart >= 0 && normalizeEnd > normalizeStart);
@@ -174,7 +176,7 @@ test("home layout supports default, play, simple and play-simple modes", () => {
   vm.runInNewContext(uiSource.slice(normalizeStart, normalizeEnd) +
     "\nthis.normalizeHomeLayout = normalizeHomeLayout;", sandbox);
   assert.equal(sandbox.normalizeHomeLayout("simple"), "simple");
-  assert.equal(sandbox.normalizeHomeLayout("play"), "play");
+  assert.equal(sandbox.normalizeHomeLayout("play"), "play-simple");
   assert.equal(sandbox.normalizeHomeLayout("play-simple"), "play-simple");
   assert.equal(sandbox.normalizeHomeLayout("default"), "default");
   assert.equal(sandbox.normalizeHomeLayout("4"), "default");
