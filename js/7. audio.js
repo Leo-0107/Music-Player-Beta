@@ -1239,10 +1239,10 @@ let mainOutputUsesNativeDestination = false;
         sourceNode = audioCtx.createMediaElementSource(mediaElement);
       }
       
-      const freqs = [60, 250, 1000, 4000, 12000];
+      const freqs = [31, 60, 125, 250, 500, 1000, 2000, 4000, 8000, 12000];
       filters = freqs.map((f, i) => {
         const node = audioCtx.createBiquadFilter();
-        node.type = i === 0 ? "lowshelf" : i === 4 ? "highshelf" : "peaking";
+        node.type = i === 0 ? "lowshelf" : i === freqs.length - 1 ? "highshelf" : "peaking";
         node.frequency.value = f;
         node.gain.value = Number(state.eqState.gains[i] || 0);
         return node;
@@ -2772,7 +2772,7 @@ let mainOutputUsesNativeDestination = false;
     });
 
     el.eqBands.innerHTML = "";
-    const labels = ["60Hz", "250Hz", "1kHz", "4kHz", "12kHz"];
+    const labels = ["31Hz", "60Hz", "125Hz", "250Hz", "500Hz", "1kHz", "2kHz", "4kHz", "8kHz", "12kHz"];
     labels.forEach((lbl, idx) => {
       const gainVal = Math.max(-24, Math.min(24, Number(state.eqState.gains[idx]) || 0));
       state.eqState.gains[idx] = Math.round(gainVal * 10) / 10;
@@ -2907,7 +2907,7 @@ let mainOutputUsesNativeDestination = false;
   if (el.btnEqReset) {
     el.btnEqReset.addEventListener("click", () => {
       state.eqState.preset = "Normal";
-      animateEqPreset([0,0,0,0,0]);
+      animateEqPreset([0,0,0,0,0,0,0,0,0,0]);
       updatePresetButtonsUI();
     });
   }
