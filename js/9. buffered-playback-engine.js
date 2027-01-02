@@ -1538,7 +1538,7 @@ class BufferedPlaybackEngine {
     worker.onerror = event => failWorker(new Error(event.message || "PCM processing worker failed"));
     worker.onmessageerror = () => failWorker(new Error("PCM processing worker message could not be deserialized"));
     const sampleRate = this.buffer?.sampleRate || audioCtx?.sampleRate || 48000;
-    const eqGains = Array.isArray(settings.eqGains) ? settings.eqGains.slice(0, 5) : state.eqState.gains.slice(0, 5);
+    const eqGains = Array.isArray(settings.eqGains) ? settings.eqGains.slice(0, 10) : state.eqState.gains.slice(0, 10);
     const pitch = Number.isFinite(Number(settings.pitch))
       ? Number(settings.pitch)
       : Math.pow(2, Number(state.pitchSemitones || 0) / 12) / Math.max(0.1, this.playbackRate);
@@ -1592,7 +1592,7 @@ class BufferedPlaybackEngine {
     const sampleRate = this.buffer.sampleRate;
     const chunkFrames = Math.max(1024, Math.min(32768, Math.round(Number(options.chunkFrames) || 8192)));
     const startFrame = Math.max(0, Math.min(this.buffer.length, Math.floor(Number(options.startFrame) || 0)));
-    const eqGains = Array.isArray(options.eqGains) ? options.eqGains.slice(0, 5) : state.eqState.gains.slice(0, 5);
+    const eqGains = Array.isArray(options.eqGains) ? options.eqGains.slice(0, 10) : state.eqState.gains.slice(0, 10);
     const pitch = Number.isFinite(Number(options.pitch))
       ? Number(options.pitch)
       : Math.pow(2, Number(state.pitchSemitones || 0) / 12) / Math.max(0.1, this.playbackRate);
@@ -1872,7 +1872,7 @@ class BufferedPlaybackEngine {
       startFrame,
       chunkFrames,
       capacityFrames,
-      eqGains: Array.isArray(state.eqState?.gains) ? state.eqState.gains.slice(0, 5) : [0, 0, 0, 0, 0],
+      eqGains: Array.isArray(state.eqState?.gains) ? state.eqState.gains.slice(0, 10) : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       pitch: compensatedPitch
     });
   }
