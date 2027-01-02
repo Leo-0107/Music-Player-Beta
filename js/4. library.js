@@ -1548,6 +1548,9 @@
     const monthKey = localDateKey(new Date()).slice(0, 7);
     if (!state.playbackMonthly || typeof state.playbackMonthly !== "object") state.playbackMonthly = {};
     state.playbackMonthly[monthKey] = Math.max(0, Number(state.playbackMonthly[monthKey]) || 0) + deltaSeconds;
+    const dayKey = localDateKey();
+    if (!state.playbackDaily || typeof state.playbackDaily !== "object") state.playbackDaily = {};
+    state.playbackDaily[dayKey] = Math.max(0, Number(state.playbackDaily[dayKey]) || 0) + deltaSeconds;
     saveState();
   }
 
@@ -1575,6 +1578,14 @@
 
     const today = localDateKey();
     state.playHistory[today] = (state.playHistory[today] || 0) + 1;
+    if (!Array.isArray(state.playbackEvents)) state.playbackEvents = [];
+    state.playbackEvents.push({
+      time: Date.now(),
+      name: songName,
+      title: String(state.currentSong.title || songName).slice(0, 160),
+      artist: String(state.currentSong.artist || "").slice(0, 160)
+    });
+    if (state.playbackEvents.length > 3000) state.playbackEvents.splice(0, state.playbackEvents.length - 3000);
 
     saveState();
     renderStats();
@@ -3348,6 +3359,61 @@
     return h > 0 ? `${h}時間${m}分${sec}秒` : `${m}分${sec}秒`;
   }
 
+  function renderPlaybackInsights() {
+    const events = Array.isArray(state.playbackEvents) ? state.playbackEvents : [];
+    const now = Date.now();
+    const weekStart = now - 7 * 86400000;
+    const weeklyEvents = events.filter(event => Number(event.time) >= weekStart && Number(event.time) <= now);
+    const weeklySeconds = Object.entries(state.playbackDaily || {}).reduce((sum, [date, seconds]) => {
+      const day = new Date(date + "T00:00:00");
+      const age = (new Date().setHours(0, 0, 0, 0) - day.getTime()) / 86400000;
+      return age >= 0 && age < 7 ? sum + Math.max(0, Number(seconds) || 0) : sum;
+    }, 0);
+    const trackCounts = new Map();
+    const artistCounts = new Map();
+    weeklyEvents.forEach(event => {
+      trackCounts.set(event.title || event.name, (trackCounts.get(event.title || event.name) || 0) + 1);
+      if (event.artist) artistCounts.set(event.artist, (artistCounts.get(event.artist) || 0) + 1);
+    });
+    const topTrack = [...trackCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const topArtist = [...artistCounts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const weekly = document.getElementById("weeklyPlaybackReport");
+    if (weekly) {
+      weekly.textContent = `直近7日：${weeklyEvents.length}回再生・${formatPlaybackDuration(weeklySeconds)} / よく聴いた曲：${topTrack ? topTrack[0] + " (" + topTrack[1] + "回)" : "データなし"} / アーティスト：${topArtist ? topArtist[0] + " (" + topArtist[1] + "回)" : "データなし"}`;
+    }
+    const timeline = document.getElementById("playbackTimelineList");
+    if (!timeline) return;
+    timeline.replaceChildren();
+    const recent = events.slice(-30).reverse();
+    if (!recent.length) {
+      const empty = document.createElement("div");
+      empty.className = "statEmpty";
+      empty.textContent = "再生履歴はまだありません";
+      timeline.appendChild(empty);
+      return;
+    }
+    recent.forEach(event => {
+      const row = document.createElement("div");
+      row.className = "statTrackRow";
+      const main = document.createElement("div");
+      main.className = "statTrackMain";
+      const title = document.createElement("strong");
+      title.textContent = event.title || event.name;
+      const detail = document.createElement("small");
+      detail.textContent = [event.artist, new Date(event.time).toLocaleString("ja-JP")].filter(Boolean).join(" ・ ");
+      main.append(title, detail);
+      const playButton = document.createElement("button");
+      playButton.type = "button";
+      playButton.className = "btn small ghost";
+      playButton.textContent = "再生";
+      const song = state.playlist.find(item => item.name === event.name);
+      playButton.disabled = !song;
+      if (song) playButton.addEventListener("click", () => playSong(song));
+      row.append(main, playButton);
+      timeline.appendChild(row);
+    });
+  }
+
   function renderStats(){
     let totalPlays = 0;
     let totalPlayback = 0;
@@ -3442,6 +3508,8 @@
         el.statsMonthlyList.appendChild(row);
       }
     }
+
+    renderPlaybackInsights();
 
     if(!el.playHistoryChart) return;
     const ctx = el.playHistoryChart.getContext("2d");
