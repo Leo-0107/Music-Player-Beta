@@ -341,6 +341,21 @@
           <button class="btn small" id="btnQueueSavePlaylist" disabled>プレイリストに保存</button>
           <button class="btn small danger" id="btnQueueClear">全消去</button>
         </div>
+        <div class="sectionCard savedQueueManager">
+          <div class="sectionTitle">保存したキュー</div>
+          <div class="savedQueueControls">
+            <input type="text" id="savedQueueName" class="inSitePromptInput" maxlength="60" placeholder="保存名を入力" aria-label="保存するキューの名前">
+            <button class="btn small" id="btnSaveQueueSnapshot" type="button" disabled>現在のキューを保存</button>
+          </div>
+          <div class="savedQueueControls">
+            <select id="savedQueueSelect" class="inSitePromptInput" aria-label="保存したキューを選択">
+              <option value="">保存したキューを選択</option>
+            </select>
+            <button class="btn small" id="btnLoadSavedQueue" type="button" disabled>読み込む</button>
+            <button class="btn small danger" id="btnDeleteSavedQueue" type="button" disabled>削除</button>
+          </div>
+          <div id="savedQueueStatus" class="settingsHelpText" role="status" aria-live="polite"></div>
+        </div>
         <div id="queueSummary" class="queueSummary" aria-live="polite">キュー 0曲</div>
         <div id="queueList" class="songList"></div>
       </div>
