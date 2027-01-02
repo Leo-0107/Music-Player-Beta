@@ -6985,18 +6985,19 @@ test("PCM scheduler warps to the newest buffered frame after a long background s
   scheduler.stop();
 });
 
-test("Android Chrome and PWA detect output changes when Bluetooth devicechange events are missing", () => {
-  assert.match(outputSource, /function getAndroidOutputSnapshotSignature\(outputs\)/);
-  assert.match(outputSource, /async function checkAndroidOutputSnapshot\(reason = "poll"\)/);
-  assert.match(outputSource, /if \(!\/Android\/i\.test\(navigator\.userAgent \|\| ""\) \|\| document\.visibilityState !== "visible"/);
-  assert.match(outputSource, /setInterval\(\(\) => \{ void checkAndroidOutputSnapshot\("poll"\); \}, 2000\)/);
-  assert.match(outputSource, /visibilitychange[\s\S]*?checkAndroidOutputSnapshot\("visible"\)/);
-  assert.match(outputSource, /lastAndroidOutputSnapshotSignature = signature[\s\S]*?dispatchEvent\(new Event\("devicechange"\)\)/);
-  assert.match(outputSource, /lastAndroidOutputSnapshotSignature = getAndroidOutputSnapshotSignature\(outputs\)/);
-  assert.doesNotMatch(outputSource.slice(
-    outputSource.indexOf("async function checkAndroidOutputSnapshot"),
-    outputSource.indexOf('if (/Android/i.test(navigator.userAgent || "")) {', outputSource.indexOf("async function checkAndroidOutputSnapshot"))
-  ), /\.play\s*\(|setPlaybackIntent\(true\)/);
+test("foreground browsers detect output changes when Bluetooth devicechange events are missing", () => {
+  assert.match(outputSource, /function getOutputDeviceSnapshotSignature\(outputs\)/);
+  assert.match(outputSource, /async function checkOutputDeviceSnapshot\(reason = "poll"\)/);
+  assert.match(outputSource, /if \(document\.visibilityState !== "visible"/);
+  assert.match(outputSource, /setInterval\(\(\) => \{ void checkOutputDeviceSnapshot\("poll"\); \}, 2000\)/);
+  assert.match(outputSource, /visibilitychange[\s\S]*?checkOutputDeviceSnapshot\("visible"\)/);
+  assert.match(outputSource, /lastOutputDeviceSnapshotSignature = signature[\s\S]*?dispatchEvent\(new Event\("devicechange"\)\)/);
+  assert.match(outputSource, /lastOutputDeviceSnapshotSignature = getOutputDeviceSnapshotSignature\(outputs\)/);
+  const snapshotSource = outputSource.slice(
+    outputSource.indexOf("async function checkOutputDeviceSnapshot"),
+    outputSource.indexOf('if (navigator.mediaDevices?.addEventListener', outputSource.indexOf("async function checkOutputDeviceSnapshot"))
+  );
+  assert.doesNotMatch(snapshotSource, /\.play\s*\(|setPlaybackIntent\(true\)/);
 });
 
 test("file import warns against cumulative saved media and recovers after an interrupted import", () => {
