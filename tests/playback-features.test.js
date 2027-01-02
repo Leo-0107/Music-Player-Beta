@@ -850,3 +850,64 @@ test("metadata manager searches genre and year as well as existing fields", () =
   assert.match(managerSource, /\[song\.title, song\.artist, song\.album, song\.genre, song\.year, song\.name\]/);
   assert.match(managerSource, /\[song\.artist, song\.album, song\.genre, song\.year\]/);
 });
+
+
+
+test("pausing cancels a pending crossfade or asynchronous track start", () => {
+  const transitionSource = extractBetween(
+    librarySource,
+    "  let trackStartGeneration = 0;",
+    "\n  function playSong("
+  );
+  const clearedTimers = [];
+  const gainEvents = [];
+  const sandbox = {
+    clearTimeout(id) { clearedTimers.push(id); },
+    audioCtx: { currentTime: 12.5 },
+    masterGain: {
+      gain: {
+        cancelScheduledValues(time) { gainEvents.push(["cancel", time]); },
+        setTargetAtTime(value, time, constant) { gainEvents.push(["target", value, time, constant]); }
+      }
+    },
+    currentVolumeTarget: 0.65
+  };
+  vm.runInNewContext(transitionSource + \`
+    trackStartGeneration = 8;
+    pendingTrackStartRequestId = 8;
+    pendingTrackStartTimer = 123;
+    const cancelled = cancelPendingTrackStart();
+    const afterCancel = {
+      generation: trackStartGeneration,
+      requestId: pendingTrackStartRequestId,
+      timer: pendingTrackStartTimer
+    };
+    const cancelledAgain = cancelPendingTrackStart();
+    result = { cancelled, afterCancel, cancelledAgain };
+  \`, sandbox);
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.result)), {
+    cancelled: true,
+    afterCancel: { generation: 9, requestId: null, timer: null },
+    cancelledAgain: false
+  });
+  assert.deepEqual(clearedTimers, [123]);
+  assert.deepEqual(gainEvents, [
+    ["cancel", 12.5],
+    ["target", 0.65, 12.5, 0.04]
+  ]);
+
+  const playPauseSource = extractBetween(
+    librarySource,
+    "  async function playPause(){",
+    "\n  function prevTrack(){"
+  );
+  assert.match(playPauseSource, /pendingTrackStartRequestId !== null/);
+  assert.match(playPauseSource, /cancelPendingTrackStart\(\)/);
+
+  const startSource = extractBetween(
+    librarySource,
+    "  async function startNewSong(",
+    "\n  // --- DOMのピンポイント更新 ---"
+  );
+  assert.match(startSource, /finally\s*\{\s*if\s*\(pendingTrackStartRequestId === requestId\)\s*pendingTrackStartRequestId = null;/);
+});
