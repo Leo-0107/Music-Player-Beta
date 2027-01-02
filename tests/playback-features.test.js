@@ -480,16 +480,17 @@ test("wireless pause during background recovery cannot be overridden by a delaye
 });
 
 
-test("foreground recovery request is queued while hidden recovery is still running", () => {
+test("foreground and newer-track recovery requests are queued while recovery is running", () => {
   assert.match(audioSource, /let backgroundPlaybackRecoveryPending = false/);
+  assert.match(audioSource, /let backgroundPlaybackRecoveryPendingSong = null/);
   const recoverySource = extractBetween(
     audioSource,
-    "  async function recoverBackgroundPlayback()",
-    "\n  audio.addEventListener(\"play\""
+    "  async function recoverBackgroundPlayback(forceRetry = false)",
+    "\n  window.__musicPlayerRecoverBackgroundPlayback = recoverBackgroundPlayback;"
   );
-  assert.match(recoverySource, /if \(backgroundPlaybackRecovery\) \{[\s\S]*?backgroundPlaybackRecoveryPending = true;[\s\S]*?return false;/);
-  assert.match(recoverySource, /if \(backgroundPlaybackRecoveryPending\) \{\s*backgroundPlaybackRecoveryPending = false;/);
-  assert.match(recoverySource, /document\.visibilityState === "visible" && playbackIntent && state\.currentSong === recoverySong/);
+  assert.match(recoverySource, /forceRetry \|\| document\.visibilityState === "visible" \|\| requestedSong !== backgroundPlaybackRecoverySong/);
+  assert.match(recoverySource, /backgroundPlaybackRecoveryPendingSong = requestedSong/);
+  assert.match(recoverySource, /if \(playbackIntent && pendingSong && state\.currentSong === pendingSong\)/);
   assert.match(recoverySource, /Promise\.resolve\(\)\.then\(\(\) => recoverBackgroundPlayback\(\)\.catch\(\(\) => \{\}\)\)/);
 });
 
@@ -500,8 +501,8 @@ test("output-device changes fade the shared mix before muting and pausing physic
     "\n  function muteAllAppOutputsForRoutingFailure("
   );
   assert.match(transitionSource, /finalMixGainNode\?\.gain/);
-  assert.match(transitionSource, /linearRampToValueAtTime\(0, now \+ 0\.008\)/);
-  assert.match(transitionSource, /outputDeviceTransitionMuteTimer = setTimeout\([\s\S]*?\}, 12\)/);
+  assert.match(transitionSource, /linearRampToValueAtTime\(0, now \+ 0\.02\)/);
+  assert.match(transitionSource, /outputDeviceTransitionMuteTimer = setTimeout\([\s\S]*?\}, 24\)/);
   assert.match(transitionSource, /if \(!playbackIntent\)[\s\S]*?audio\.pause\(\)/);
   assert.match(transitionSource, /outputDeviceTransitionFadeGain/);
   assert.match(transitionSource, /linearRampToValueAtTime\(outputDeviceTransitionFadeGain, now \+ 0\.01\)/);
@@ -908,4 +909,26 @@ test("pausing cancels a pending crossfade or asynchronous track start", () => {
     "\n  // --- DOMのピンポイント更新 ---"
   );
   assert.match(startSource, /finally\s*\{\s*if\s*\(pendingTrackStartRequestId === requestId\)\s*pendingTrackStartRequestId = null;/);
+});
+
+test("hidden next-track start failure explicitly requests background recovery", () => {
+  const startSource = extractBetween(
+    librarySource,
+    "  async function startNewSong(",
+    "\n  // --- DOMのピンポイント更新 ---"
+  );
+  assert.match(startSource, /__musicPlayerRecoverBackgroundPlayback\?\.\(true\)/);
+  assert.match(audioSource, /window\.__musicPlayerRecoverBackgroundPlayback = recoverBackgroundPlayback/);
+});
+
+test("output-device snapshot fallback runs on all foreground platforms", () => {
+  const snapshotSource = extractBetween(
+    outputSource,
+    "  function getOutputDeviceSnapshotSignature(",
+    "\n  if (navigator.mediaDevices?.addEventListener)"
+  );
+  assert.match(snapshotSource, /document\.visibilityState !== "visible"/);
+  assert.match(snapshotSource, /new Event\("devicechange"\)/);
+  assert.doesNotMatch(snapshotSource, /Android/i);
+  assert.match(outputSource, /setInterval\(\(\) => \{ void checkOutputDeviceSnapshot\("poll"\); \}, 2000\)/);
 });
