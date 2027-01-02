@@ -1405,6 +1405,10 @@
 
   function playSong(song, pushHistory = true, options = {}){
     if(!song) return;
+    if (activeAbRepeat.songName && activeAbRepeat.songName !== song.name) {
+      activeAbRepeat = { songName: null, start: null, end: null, enabled: false };
+      updateAbRepeatStatus();
+    }
     // 曲切替中は通知の再生状態を維持し、実際の再生状態が変わったときだけ更新する。
     updatePlayPauseUI(null, true);
     if (!options.preservePlaylistContext) clearPlaylistContext();
