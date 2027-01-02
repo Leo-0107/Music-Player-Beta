@@ -770,6 +770,20 @@
     })).filter(rule => rule.conditions.length > 0);
   }
 
+  function loadPlaybackEvents(k) {
+    const stored = loadJSON(k, []);
+    if (!Array.isArray(stored)) return [];
+    return stored.filter(event =>
+      event && typeof event.name === "string" && event.name.length > 0 &&
+      Number.isFinite(Number(event.time)) && Number(event.time) > 0
+    ).slice(-3000).map(event => ({
+      time: Number(event.time),
+      name: event.name.slice(0, 1024),
+      title: String(event.title || event.name).slice(0, 160),
+      artist: String(event.artist || "").slice(0, 160)
+    }));
+  }
+
   function loadPlaylistSettings(k) {
     const stored = loadJSON(k, {});
     const entries = [];
@@ -888,6 +902,8 @@
     playHistory: loadNonNegativeNumberMap(STORAGE.playHistory),
     playStats: loadPlayStatsMap(STORAGE.playStats),
     playbackMonthly: loadNonNegativeNumberMap(STORAGE.playbackMonthly),
+    playbackDaily: loadNonNegativeNumberMap(STORAGE.playbackDaily),
+    playbackEvents: loadPlaybackEvents(STORAGE.playbackEvents),
     eqState: loadEqState(STORAGE.eqState, { preset: "Normal", gains: [0,0,0,0,0] }),
     shuffle: loadBool(STORAGE.shuffle, true),
     repeat: loadBool(STORAGE.repeat, false),
