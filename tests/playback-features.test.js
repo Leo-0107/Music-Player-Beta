@@ -179,7 +179,7 @@ test("custom smart playlists combine favorite, artist, play count and duration r
   const smartPlaylistSource = extractBetween(
     librarySource,
     "  function getSmartPlaylistSongs(",
-    "\\n  function addSmartPlaylistToQueue("
+    "\n  function addSmartPlaylistToQueue("
   );
   const sandbox = {
     state: {
