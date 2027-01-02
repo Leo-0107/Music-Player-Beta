@@ -142,6 +142,8 @@
     renderStats();
     renderTrackMetadataManager();
     renderAudioInfo();
+    renderPlaybackBookmarks();
+    updateAbRepeatStatus();
   }
 
   audio.addEventListener("loadstart", () => {
@@ -1295,6 +1297,7 @@ function updateSpatialAudioFromClock(isPlaying) {
       title: "再生",
       items: [
         ["optionsSection", "🎛️", "再生設定", "速度・ピッチ・再生機能・立体音響"],
+        ["playbackToolsSection", "🔁", "区間リピート・ブックマーク", "A-Bリピートと再生位置の保存"],
         ["eqSection", "🎚️", "音質調整", "イコライザー・周波数帯を調整"],
         ["timerSection", "⏱️", "スリープタイマー", "再生を自動停止する時間を設定"]
       ]
