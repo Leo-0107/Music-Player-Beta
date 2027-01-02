@@ -953,3 +953,39 @@ test("AudioContext running transition recovers a paused track without racing an 
   assert.match(librarySource, /function cancelPendingTrackStart\(\)[\s\S]*?window\.__musicPlayerTrackStartPending = false;/);
   assert.match(librarySource, /finally \{[\s\S]*?pendingTrackStartRequestId = null;[\s\S]*?window\.__musicPlayerTrackStartPending = false;/);
 });
+
+
+test("desktop PlayView uses a two-column player layout while smaller screens stay stacked", () => {
+  assert.match(indexSource, /id="homeElements" class="home-layout-default"/);
+  assert.match(indexSource, /data-home-layout="play-simple"[^>]*>[\s\S]*?<span>プレイビュー<\/span>/);
+  assert.doesNotMatch(indexSource, /data-home-layout="play"/);
+  assert.doesNotMatch(indexSource, /プレイビュー（デフォルト）|プレイビュー（シンプル）/);
+  assert.match(uiSource, /const HOME_LAYOUTS = \["default", "simple", "play-simple"\]/);
+  assert.match(uiSource, /storedMode === "play" \? "play-simple" : storedMode/);
+  assert.match(styleSource, /@media \(min-width: 961px\)[\s\S]*?#homeElements\.home-layout-play-simple \.homeLayout \{[\s\S]*?display: grid/);
+  assert.match(styleSource, /grid-template-columns: minmax\(240px, min\(34vw, 400px\)\) minmax\(0, min\(620px, 1fr\)\)/);
+  assert.match(styleSource, /#homeElements\.home-layout-play-simple #nowCoverBox[\s\S]*?aspect-ratio: 1/);
+});
+
+test("advanced settings toggle stays in the sidebar header and only hides advanced navigation", () => {
+  assert.match(indexSource, /class="settingsSidebarHeader"[\s\S]*?id="btnCloseSettingsPage"[\s\S]*?id="btnAdvancedSettingsToggle"/);
+  assert.match(storageSource, /advancedSettings: "mp_advanced_settings_enabled_v1"/);
+  assert.match(uiSource, /\["inputSection", "🎤", "入力設定"[^\]]*, true\]/);
+  assert.match(uiSource, /\["delaySection", "⏱️", "遅延"[^\]]*, true\]/);
+  assert.match(uiSource, /\["audioInfoSection", "ℹ️", "音声情報"[^\]]*, true\]/);
+  assert.match(uiSource, /\["visualizerDetailSection", "📈", "ビジュアライザー詳細"[^\]]*, true\]/);
+  assert.match(uiSource, /\["diagnosticsSection", "📋", "診断情報の履歴"[^\]]*, true\]/);
+  assert.match(uiSource, /function applyAdvancedSettingsVisibility\(enabled, persist = true\)/);
+  assert.match(uiSource, /card\.hidden = card\.dataset\.settingsAdvanced === "true" && !advancedSettingsEnabled/);
+  assert.match(uiSource, /filter\(card => !card\.hidden && card\.dataset\.search\.includes\(query\)\)/);
+  assert.match(uiSource, /activeSettingsDetail\?\.dataset\.settingsAdvanced === "true"/);
+  assert.match(uiSource, /localStorage\.setItem\(STORAGE\.advancedSettings, advancedSettingsEnabled \? "true" : "false"\)/);
+  assert.match(styleSource, /\.settingsSidebarHeader \{[\s\S]*?justify-content: space-between/);
+  assert.match(styleSource, /#settingsTabContainer \.settingsSidebarHeader #btnCloseSettingsPage[\s\S]*?margin: 0/);
+});
+
+test("artist-group spacing is modestly reduced without changing individual song-row spacing", () => {
+  assert.match(styleSource, /\.songArtistGroup \{ gap: 5px; \}/);
+  assert.match(styleSource, /\.songArtistGroup \+ \.songArtistGroup \{ margin-top: 6px; \}/);
+  assert.match(styleSource, /\.songArtistGroupHeader \{ padding-top: 7px; padding-bottom: 7px; \}/);
+});
