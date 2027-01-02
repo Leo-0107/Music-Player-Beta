@@ -698,3 +698,64 @@ test("track start and background recovery verify the main output bridge before m
   );
   assert.match(bridgeStartSource, /await ensureMainOutputBridgeReady\(\)/);
 });
+
+
+test("custom smart playlists filter by album, genre, and year and retain those rules", () => {
+  const smartPlaylistSource = extractBetween(
+    librarySource,
+    "  function getSmartPlaylistSongs(",
+    "\\n  function addSmartPlaylistToQueue("
+  );
+  const sandbox = {
+    state: {
+      playlist: [
+        { name: "A", title: "Track A", artist: "Artist", album: "Blue EP", genre: "J-Pop", year: "2024" },
+        { name: "B", title: "Track B", artist: "Artist", album: "Red Album", genre: "Jazz", year: "1998" },
+        { name: "C", title: "Track C", artist: "Other", album: "Blue EP", genre: "Jazz", year: "2024" }
+      ],
+      favorites: [],
+      playCounts: {},
+      playStats: {},
+      smartPlaylistRules: [
+        { id: "all", name: "Blue J-Pop", match: "all", conditions: [
+          { field: "album", operator: "equals", value: "Blue EP" },
+          { field: "genre", operator: "contains", value: "pop" },
+          { field: "year", operator: "equals", value: "2024" }
+        ] },
+        { id: "any", name: "Jazz or old", match: "any", conditions: [
+          { field: "genre", operator: "equals", value: "Jazz" },
+          { field: "year", operator: "equals", value: "1998" }
+        ] }
+      ]
+    }
+  };
+  vm.runInNewContext(smartPlaylistSource + "\\nresult = { all: getSmartPlaylistSongs('custom:all').map(song => song.name), any: getSmartPlaylistSongs('custom:any').map(song => song.name) };", sandbox);
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.result)), {
+    all: ["A"],
+    any: ["B", "C"]
+  });
+
+  const ruleLoader = extractBetween(
+    stateSource,
+    "  function loadSmartPlaylistRules(",
+    "\\n  function loadBookmarks("
+  );
+  const storedRules = [{
+    id: "metadata",
+    name: "Metadata",
+    match: "all",
+    conditions: [
+      { field: "album", operator: "contains", value: "Blue" },
+      { field: "genre", operator: "equals", value: "Pop" },
+      { field: "year", operator: "equals", value: "2024" }
+    ]
+  }];
+  const loaderSandbox = {
+    loadJSON(key, fallback) { return key === "rules" ? storedRules : fallback; }
+  };
+  vm.runInNewContext(ruleLoader + "\\nresult = loadSmartPlaylistRules('rules');", loaderSandbox);
+  assert.deepEqual(JSON.parse(JSON.stringify(loaderSandbox.result[0].conditions)), storedRules[0].conditions);
+  assert.match(librarySource, /<option value="album">アルバム<\\/option>/);
+  assert.match(librarySource, /<option value="genre">ジャンル<\\/option>/);
+  assert.match(librarySource, /<option value="year">年<\\/option>/);
+});
