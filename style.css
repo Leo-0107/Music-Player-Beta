@@ -4655,3 +4655,6 @@ body { min-height: 100%; }
 .settingDetailField.is-disabled{opacity:.46}
 .settingDetailField input:disabled{cursor:not-allowed}
 .settingDetailField[aria-disabled="true"] .settingsHelpText{opacity:.8}
+
+/* 詳細設定の共通余白より、クロスフェード時間欄の間隔指定を優先 */
+.settingDetailField.crossfadeDurationField{margin-top:18px}
