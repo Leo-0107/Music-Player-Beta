@@ -1839,6 +1839,8 @@
       if (openPlaylistTrackSheetName) renderPlaylistTrackSheet(openPlaylistTrackSheetName);
     } else if (selector === ".song") {
       renderSongList();
+    } else if (selector === '.queuePreviewRow[data-queue-manual="true"]') {
+      renderQueue();
     }
   }
 
@@ -2555,6 +2557,7 @@
             <div class="songMenuWrap">
               <button class="songMenuBtn" type="button" aria-label="曲の操作" aria-expanded="false">︙</button>
               <div class="songMenuPopup" hidden>
+                <button class="songMenuItem playNextTrackBtn" type="button">次に再生</button>
                 <button class="songMenuItem addPlBtn" type="button">リスト追加</button>
                 <button class="songMenuItem renameTrackBtn" type="button">曲情報・ジャケット編集</button>
                 <button class="songMenuItem delTrackBtn" type="button">🗑 削除</button>
@@ -2585,6 +2588,7 @@
             action();
           });
         };
+        bindMenuAction(".playNextTrackBtn", () => addToQueueNext(song.name));
         bindMenuAction(".addPlBtn", () => addSongToPlaylist(song.name));
         bindMenuAction(".renameTrackBtn", () => editTrackMetadata(song));
         bindMenuAction(".delTrackBtn", () => deleteSingleTrack(song));
@@ -2661,16 +2665,21 @@
 
     // シャッフルOFFは現在のキュー順を維持して末尾へ追加。
     // シャッフルONは既存キューを並べ替えず、新規曲だけをランダムな位置へ追加する。
-    if (state.shuffle && state.queue.length > 0) {
-      const insertIndex = Math.floor(Math.random() * (state.queue.length + 1));
-      state.queue.splice(insertIndex, 0, name);
-    } else {
-      state.queue.push(name);
-    }
+    state.queue.push(name);
 
     saveState();
     renderQueue();
-    toast(state.shuffle ? "シャッフル設定に従ってキューへ追加しました" : "キューの末尾に追加しました");
+    toast("キューの最後に追加しました");
+  }
+
+  function addToQueueNext(name) {
+    normalizeQueue();
+    if (!name || !state.playlist.some(song => song.name === name)) return;
+    state.queue = state.queue.filter(item => item !== name);
+    state.queue.unshift(name);
+    saveState();
+    renderQueue();
+    toast("次に再生する曲に設定しました");
   }
 
   function getPlannedQueue(limit = 10) {
@@ -2784,6 +2793,7 @@
       row.className = "song queuePreviewRow";
       row.draggable = isManual;
       row.dataset.queueName = name;
+      row.dataset.queueManual = String(isManual);
       row.innerHTML = `
         <div class="songMain">
           <div class="songName">${escapeHTML(s.title)}</div>
@@ -2897,7 +2907,29 @@
         renderQueue();
       });
       el.queueList.appendChild(row);
+      if (isManual) {
+        attachLongPressReorder(
+          row,
+          el.queueList,
+          '.queuePreviewRow[data-queue-manual="true"]',
+          item => item.dataset.queueName,
+          orderedNames => {
+            state.queue = orderedNames.filter(queueName => state.playlist.some(song => song.name === queueName));
+            saveState();
+          }
+        );
+      }
     });
+    const summary = document.getElementById("queueSummary");
+    if (summary) {
+      const totalSeconds = state.queue.reduce((sum, queueName) => {
+        const track = state.playlist.find(song => song.name === queueName);
+        return sum + Math.max(0, Number(track?.duration) || 0);
+      }, 0);
+      summary.textContent = `キュー ${state.queue.length}曲・合計 ${formatPlaybackDuration(totalSeconds)}`;
+    }
+    const saveButton = document.getElementById("btnQueueSavePlaylist");
+    if (saveButton) saveButton.disabled = state.queue.length === 0;
   }
 
   function toggleFav(name){
@@ -2914,6 +2946,26 @@
         el.btnFav.classList.toggle("active", state.favorites.includes(name));
       }
     }
+  }
+
+  const queueSaveButton = document.getElementById("btnQueueSavePlaylist");
+  if (queueSaveButton) {
+    queueSaveButton.addEventListener("click", () => {
+      normalizeQueue();
+      if (!state.queue.length) return;
+      const suggestedName = "キュー " + new Date().toLocaleDateString("ja-JP");
+      const name = window.prompt("保存するプレイリスト名を入力してください", suggestedName)?.trim();
+      if (!name) return;
+      if (Object.prototype.hasOwnProperty.call(state.playlists, name)) {
+        toast("同じ名前のプレイリストが既にあります");
+        return;
+      }
+      state.playlists[name] = state.queue.slice();
+      if (!state.playlistOrder.includes(name)) state.playlistOrder.push(name);
+      saveState();
+      renderPlaylists();
+      toast("キューをプレイリストとして保存しました");
+    });
   }
 
   if (el.btnQueueClear) {
