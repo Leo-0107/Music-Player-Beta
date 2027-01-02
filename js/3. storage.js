@@ -24,6 +24,8 @@
     crossfade: "mp_crossfade_v12",
     crossfadeDuration: "mp_crossfade_duration_v1",
     silenceSkip: "mp_silenceskip_v12",
+    silenceSkipThresholdDb: "mp_silence_skip_threshold_db_v1",
+    clippingProtectionStrength: "mp_clipping_protection_strength_v1",
     dMode: "mp_dmode_v12",
     waveMode: "mp_wavemode_v12",
     clippingProtection: "mp_clipping_v12",
