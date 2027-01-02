@@ -744,6 +744,32 @@
     return Object.fromEntries(entries);
   }
 
+  function loadSmartPlaylistRules(k) {
+    const stored = loadJSON(k, []);
+    if (!Array.isArray(stored)) return [];
+    return stored.filter(rule =>
+      rule && typeof rule.id === "string" && rule.id.length <= 80 &&
+      typeof rule.name === "string" && rule.name.trim().length > 0 &&
+      ["all", "any"].includes(rule.match) &&
+      Array.isArray(rule.conditions) && rule.conditions.length > 0 && rule.conditions.length <= 12
+    ).map(rule => ({
+      id: rule.id,
+      name: rule.name.trim().slice(0, 80),
+      match: rule.match,
+      conditions: rule.conditions.filter(condition =>
+        condition && ["favorite", "artist", "title", "plays", "lastPlayedDays", "duration"].includes(condition.field) &&
+        ["contains", "equals", "gte", "lte"].includes(condition.operator)
+      ).slice(0, 12).map(condition => ({
+        field: condition.field,
+        operator: condition.operator,
+        value: typeof condition.value === "boolean" ? condition.value :
+          (typeof condition.value === "number" && Number.isFinite(condition.value)
+            ? Math.max(0, Math.min(1000000, condition.value))
+            : String(condition.value ?? "").slice(0, 120))
+      }))
+    })).filter(rule => rule.conditions.length > 0);
+  }
+
   function loadPlaylistSettings(k) {
     const stored = loadJSON(k, {});
     const entries = [];
@@ -907,6 +933,7 @@
     mainOutputDeviceId: loadStr(STORAGE.mainOutputDevice, ""),
     speakerSettings: loadSpeakerSettings(STORAGE.speakerSettings, { multipleOutputEnabled: false, outputRoutingBlocked: false, bluetoothOutputSafetyBlocked: false, mainEnabled: true, channelMode: "stereo", autoDelayEnabled: true }),
     playlistSettings: loadPlaylistSettings(STORAGE.playlistSettings),
+    smartPlaylistRules: loadSmartPlaylistRules(STORAGE.smartPlaylistRules),
     activePlaylistName: null,
     playlistCycleOrder: [],
     playlistCycleIndex: -1,
