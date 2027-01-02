@@ -847,20 +847,20 @@
 
       <div id="settingsTabContainer" style="display:none;">
         
-        <div class="settingsHome">
-          <aside class="settingsSidebar">
-          <div class="settingsSidebarHeader">
-            <button class="settingsBackButton sectionTitle" id="btnCloseSettingsPage" type="button">← 設定</button>
-            <button class="btn small ghost advancedSettingsToggle" id="btnAdvancedSettingsToggle" type="button" aria-pressed="false" aria-label="詳細設定を表示" title="詳細設定を表示"><span aria-hidden="true">⚙</span><span id="advancedSettingsToggleLabel">詳細OFF</span></button>
-          </div>
-            <div id="settingsCategoryHome" class="settingsCategoryHome"></div>
-          </aside>
-          <main class="settingsContent">
+        <div class="settingsTopbar">
+          <button class="settingsBackButton sectionTitle" id="btnCloseSettingsPage" type="button">← 設定</button>
           <div class="settingsSearchControl">
             <input type="search" id="settingsSearch" placeholder="設定を検索..." aria-label="設定名や説明から項目を検索" autocomplete="off" aria-controls="settingsSearchSuggestions">
             <button class="settingsSearchClear" id="settingsSearchClear" type="button" aria-label="検索文字を消去" hidden>✕</button>
             <div id="settingsSearchSuggestions" class="settingsSearchSuggestions" hidden></div>
           </div>
+          <button class="btn small ghost advancedSettingsToggle" id="btnAdvancedSettingsToggle" type="button" aria-pressed="false" aria-label="詳細設定を表示" title="詳細設定を表示"><span aria-hidden="true">⚙</span><span id="advancedSettingsToggleLabel">詳細OFF</span></button>
+        </div>
+        <div class="settingsHome">
+          <aside class="settingsSidebar">
+            <div id="settingsCategoryHome" class="settingsCategoryHome"></div>
+          </aside>
+          <main class="settingsContent">
             <div id="settingsCategoryView" class="settingsCategoryView">
               <button class="settingsBackButton settingsCategoryTitle settingsCategoryBackTitle" id="btnSettingsCategoryBack" type="button" hidden>← 設定</button>
               <div class="settingsCategoryTitle" id="settingsCategoryTitle">左側から設定項目を選択してください</div>
