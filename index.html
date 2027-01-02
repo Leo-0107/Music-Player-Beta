@@ -521,6 +521,17 @@
         </div>
       </div>
 
+      <div class="panelSection" id="audioInfoSection">
+        <div class="sectionCard">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <div class="sectionTitle" style="margin:0;">音声情報</div>
+            <button class="btn small ghost" id="btnRefreshAudioInfo" type="button">更新</button>
+          </div>
+          <div class="settingsHelpText">再生中の音声経路とアプリ内処理を表示します。ブラウザから取得できない元音源のビット深度などは推測せず「取得不可」と表示します。</div>
+          <div id="audioInfoContent" class="audioInfoList" aria-live="polite"></div>
+        </div>
+      </div>
+
       <div class="panelSection" id="metadataSection">
         <div class="sectionCard">
           <div class="sectionTitle">タグ・ジャケット編集</div>
