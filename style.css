@@ -4535,3 +4535,8 @@ body { min-height: 100%; }
     max-width: 620px;
   }
 }
+
+@media (max-width: 600px) {
+  .advancedSettingsToggle { width: 34px; min-width: 34px; padding: 4px; }
+  .advancedSettingsToggle span:last-child { display: none; }
+}
