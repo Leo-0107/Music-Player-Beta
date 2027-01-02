@@ -3300,6 +3300,127 @@
     if (saveButton) saveButton.disabled = state.queue.length === 0;
   }
 
+  let activeAbRepeat = { songName: null, start: null, end: null, enabled: false };
+
+  function updateAbRepeatStatus() {
+    const status = document.getElementById("abRepeatStatus");
+    if (!status) return;
+    if (!activeAbRepeat.songName || activeAbRepeat.start === null) status.textContent = "A点・B点は未設定です";
+    else if (activeAbRepeat.end === null) status.textContent = "A点 " + formatTrackDuration(activeAbRepeat.start) + " を設定済み。B点を指定してください";
+    else status.textContent = (activeAbRepeat.enabled ? "区間リピート中：" : "区間設定：") +
+      formatTrackDuration(activeAbRepeat.start) + " ～ " + formatTrackDuration(activeAbRepeat.end);
+  }
+
+  function setAbRepeatPoint(point) {
+    if (!state.currentSong || !Number.isFinite(Number(audio.currentTime))) {
+      toast("先に曲を再生してください");
+      return;
+    }
+    const songName = state.currentSong.name;
+    const position = Math.max(0, Number(audio.currentTime) || 0);
+    if (point === "A") {
+      activeAbRepeat = { songName, start: position, end: null, enabled: false };
+      toast("A点を設定しました");
+    } else {
+      if (activeAbRepeat.songName !== songName || activeAbRepeat.start === null) {
+        toast("先にA点を設定してください");
+        return;
+      }
+      if (position <= activeAbRepeat.start + 0.1) {
+        toast("B点はA点より後に設定してください");
+        return;
+      }
+      activeAbRepeat.end = position;
+      activeAbRepeat.enabled = true;
+      toast("A-Bリピートを開始しました");
+    }
+    updateAbRepeatStatus();
+  }
+
+  document.getElementById("btnSetRepeatA")?.addEventListener("click", () => setAbRepeatPoint("A"));
+  document.getElementById("btnSetRepeatB")?.addEventListener("click", () => setAbRepeatPoint("B"));
+  document.getElementById("btnClearRepeatAB")?.addEventListener("click", () => {
+    activeAbRepeat = { songName: null, start: null, end: null, enabled: false };
+    updateAbRepeatStatus();
+    toast("A-Bリピートを解除しました");
+  });
+  audio.addEventListener("timeupdate", () => {
+    if (!activeAbRepeat.enabled || activeAbRepeat.songName !== state.currentSong?.name ||
+        activeAbRepeat.end === null || activeAbRepeat.start === null) return;
+    if (Number(audio.currentTime) >= activeAbRepeat.end) {
+      try { audio.currentTime = activeAbRepeat.start; } catch {}
+    }
+  });
+
+  function addPlaybackBookmark() {
+    const song = state.currentSong;
+    if (!song || !Number.isFinite(Number(audio.currentTime))) {
+      toast("先に曲を再生してください");
+      return;
+    }
+    const position = Math.max(0, Number(audio.currentTime) || 0);
+    const label = window.prompt("ブックマーク名（空欄でも保存できます）", formatTrackDuration(position));
+    if (label === null) return;
+    if (!state.bookmarks || typeof state.bookmarks !== "object") state.bookmarks = {};
+    const items = Array.isArray(state.bookmarks[song.name]) ? state.bookmarks[song.name] : [];
+    items.push({ id: "bookmark-" + Date.now().toString(36), time: position, label: label.trim().slice(0, 100) });
+    state.bookmarks[song.name] = items.slice(-50);
+    saveState();
+    renderPlaybackBookmarks();
+    toast("再生位置をブックマークしました");
+  }
+
+  function renderPlaybackBookmarks() {
+    const container = document.getElementById("playbackBookmarksList");
+    if (!container) return;
+    container.replaceChildren();
+    const entries = Object.entries(state.bookmarks || {}).flatMap(([name, items]) =>
+      (Array.isArray(items) ? items : []).map(item => ({ name, ...item }))
+    ).sort((a, b) => b.time - a.time);
+    if (!entries.length) {
+      const empty = document.createElement("div");
+      empty.className = "statEmpty";
+      empty.textContent = "ブックマークはありません";
+      container.appendChild(empty);
+      return;
+    }
+    entries.forEach(bookmark => {
+      const song = state.playlist.find(item => item.name === bookmark.name);
+      const row = document.createElement("div");
+      row.className = "statTrackRow";
+      const main = document.createElement("div");
+      main.className = "statTrackMain";
+      const title = document.createElement("strong");
+      title.textContent = song?.title || bookmark.name;
+      const detail = document.createElement("small");
+      detail.textContent = (bookmark.label || "ブックマーク") + " ・ " + formatTrackDuration(bookmark.time);
+      main.append(title, detail);
+      const actions = document.createElement("div");
+      actions.className = "trackMetadataCoverActions";
+      const play = document.createElement("button");
+      play.type = "button";
+      play.className = "btn small";
+      play.textContent = "ここから再生";
+      play.disabled = !song;
+      if (song) play.addEventListener("click", () => playSong(song, true, { startPosition: bookmark.time }));
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "btn small danger";
+      remove.textContent = "削除";
+      remove.addEventListener("click", () => {
+        state.bookmarks[bookmark.name] = (state.bookmarks[bookmark.name] || []).filter(item => item.id !== bookmark.id);
+        if (!state.bookmarks[bookmark.name].length) delete state.bookmarks[bookmark.name];
+        saveState();
+        renderPlaybackBookmarks();
+      });
+      actions.append(play, remove);
+      row.append(main, actions);
+      container.appendChild(row);
+    });
+  }
+
+  document.getElementById("btnAddPlaybackBookmark")?.addEventListener("click", addPlaybackBookmark);
+
   function toggleFav(name){
     const idx = state.favorites.indexOf(name);
     if(idx >= 0) state.favorites.splice(idx, 1);
