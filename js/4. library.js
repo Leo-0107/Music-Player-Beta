@@ -1530,6 +1530,10 @@
           } catch (mediaSessionError) {}
           savePlaybackMemory?.(true);
           updatePlayPauseUI();
+          // hidden中の再生開始失敗を復旧処理へ明示的に引き継ぐ。
+          try {
+            Promise.resolve(window.__musicPlayerRecoverBackgroundPlayback?.(true)).catch(() => {});
+          } catch (recoveryError) {}
           return;
         }
         setPlaybackIntent(false);
