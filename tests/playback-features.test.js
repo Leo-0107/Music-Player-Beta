@@ -11,6 +11,7 @@ const root = path.resolve(__dirname, "..");
 const audioSource = fs.readFileSync(path.join(root, "js/7. audio.js"), "utf8");
 const outputSource = fs.readFileSync(path.join(root, "js/11. audio-output.js"), "utf8");
 const stateSource = fs.readFileSync(path.join(root, "js/2. state.js"), "utf8");
+const storageSource = fs.readFileSync(path.join(root, "js/3. storage.js"), "utf8");
 const indexSource = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const librarySource = fs.readFileSync(path.join(root, "js/4. library.js"), "utf8");
 const uiSource = fs.readFileSync(path.join(root, "js/6. ui.js"), "utf8");
@@ -758,4 +759,43 @@ test("custom smart playlists filter by album, genre, and year and retain those r
   assert.match(librarySource, /<option value="album">アルバム<\/option>/);
   assert.match(librarySource, /<option value="genre">ジャンル<\/option>/);
   assert.match(librarySource, /<option value="year">年<\/option>/);
+});
+
+
+test("saved queues persist multiple named snapshots and load only tracks present in the library", () => {
+  assert.match(storageSource, /savedQueues: "mp_saved_queues_v1"/);
+  assert.match(indexSource, /id="savedQueueSelect"/);
+  assert.match(indexSource, /id="btnSaveQueueSnapshot"/);
+  assert.match(librarySource, /btnLoadSavedQueue/);
+  assert.match(librarySource, /btnDeleteSavedQueue/);
+  assert.match(audioSource, /localStorage\.removeItem\(STORAGE\.savedQueues\)/);
+
+  const loadSource = extractBetween(
+    librarySource,
+    "  function loadSavedQueues(",
+    "\n  function persistSavedQueues("
+  );
+  const stored = [
+    { id: "evening", name: "Evening", tracks: ["A", "B", "A", "", 4], savedAt: 10 },
+    { id: "empty", name: "Empty", tracks: [] },
+    { id: "", name: "Invalid", tracks: ["A"] },
+    { id: "weekend", name: "Weekend", tracks: ["C"] }
+  ];
+  const sandbox = {
+    STORAGE: { savedQueues: "saved-queues" },
+    localStorage: { getItem(key) { return key === "saved-queues" ? JSON.stringify(stored) : null; } }
+  };
+  vm.runInNewContext(loadSource + "\nresult = loadSavedQueues();", sandbox);
+  assert.deepEqual(JSON.parse(JSON.stringify(sandbox.result)), [
+    { id: "evening", name: "Evening", tracks: ["A", "B"], savedAt: 10 },
+    { id: "weekend", name: "Weekend", tracks: ["C"], savedAt: 0 }
+  ]);
+
+  const availableSource = extractBetween(
+    librarySource,
+    "  function getAvailableSavedQueueTracks(",
+    "\n  function updateQueueSummary("
+  );
+  vm.runInNewContext(availableSource + "\nresult = getAvailableSavedQueueTracks({ tracks: ['A', 'B', 'A', 'C'] }, [{ name: 'A' }, { name: 'C' }]);", sandbox);
+  assert.deepEqual(Array.from(sandbox.result), ["A", "C"]);
 });
