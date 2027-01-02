@@ -3079,6 +3079,7 @@ let mainOutputUsesNativeDestination = false;
     state.playbackMonthly = {};
     state.playbackDaily = {};
     state.playbackEvents = [];
+    state.bookmarks = {};
     state.playlists = {};
     state.smartPlaylistRules = [];
     state.playlistSettings = {};
