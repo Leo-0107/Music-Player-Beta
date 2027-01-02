@@ -591,6 +591,8 @@
     localStorage.setItem(STORAGE.crossfade, String(state.crossfade));
     localStorage.setItem(STORAGE.crossfadeDuration, String(state.crossfadeDurationMs));
     localStorage.setItem(STORAGE.silenceSkip, String(state.silenceSkip));
+    localStorage.setItem(STORAGE.silenceSkipThresholdDb, String(state.silenceSkipThresholdDb));
+    localStorage.setItem(STORAGE.clippingProtectionStrength, String(state.clippingProtectionStrength));
     localStorage.setItem(STORAGE.resumePosition, String(state.resumePosition === true));
     localStorage.setItem(STORAGE.dMode, state.dMode);
     localStorage.setItem(STORAGE.waveMode, state.waveMode);
@@ -1370,6 +1372,7 @@ let mainOutputUsesNativeDestination = false;
       limiterNode.ratio.setValueAtTime(2.5, audioCtx.currentTime);
       limiterNode.attack.setValueAtTime(0.005, audioCtx.currentTime);
       limiterNode.release.setValueAtTime(0.2, audioCtx.currentTime);
+      window.__musicPlayerApplyClippingProtectionStrengthToNode?.(limiterNode);
 
       trackLoudnessAnalyser = audioCtx.createAnalyser();
       trackLoudnessAnalyser.fftSize = 4096;
