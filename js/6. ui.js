@@ -141,6 +141,7 @@
     renderPlaylists();
     renderStats();
     renderTrackMetadataManager();
+    renderAudioInfo();
   }
 
   audio.addEventListener("loadstart", () => {
@@ -1283,7 +1284,8 @@ function updateSpatialAudioFromClock(isPlaying) {
       items: [
         ["speakerSection", "🔊", "出力設定", "スピーカー・出力先・左右音量など"],
         ["inputSection", "🎤", "入力設定", "マイク・モニター・ハウリング防止など"],
-        ["delaySection", "⏱️", "遅延", "スピーカーの遅延測定・自動補正"]
+        ["delaySection", "⏱️", "遅延", "スピーカーの遅延測定・自動補正"],
+        ["audioInfoSection", "ℹ️", "音声情報", "再生形式・AudioContext・出力経路・音声処理"]
       ]
     },
     display: {
