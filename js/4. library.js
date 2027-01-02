@@ -1432,10 +1432,18 @@
     // 曲切替中は通知の再生状態を維持し、実際の再生状態が変わったときだけ更新する。
     updatePlayPauseUI(null, true);
     if (!options.preservePlaylistContext) clearPlaylistContext();
-    ensureGraph();
     const requestId = ++trackStartGeneration;
     pendingTrackStartRequestId = requestId;
     window.__musicPlayerTrackStartPending = true;
+    try {
+      ensureGraph();
+    } catch (error) {
+      if (pendingTrackStartRequestId === requestId) {
+        pendingTrackStartRequestId = null;
+        window.__musicPlayerTrackStartPending = false;
+      }
+      throw error;
+    }
     if (pendingTrackStartTimer !== null) {
       clearTimeout(pendingTrackStartTimer);
       pendingTrackStartTimer = null;
