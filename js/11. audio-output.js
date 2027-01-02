@@ -305,8 +305,50 @@
     return state.speakerSettings?.autoDelayEnabled === false ? 0 : clampSpeakerDelay(delayMs);
   }
 
+  function getClippingProtectionDynamicsSettings(value = state.clippingProtectionStrength) {
+    const strength = Math.max(0, Math.min(100, Number(value) || 0));
+    return {
+      threshold: -1 - strength / 9,
+      knee: 24,
+      ratio: 1 + strength / 30,
+      attack: 0.005,
+      release: 0.2
+    };
+  }
+
+  function applyClippingProtectionStrengthToNode(node) {
+    if (!node || !audioCtx) return;
+    const settings = getClippingProtectionDynamicsSettings();
+    const now = audioCtx.currentTime;
+    const set = (param, value) => {
+      if (typeof param?.setTargetAtTime === "function") param.setTargetAtTime(value, now, 0.04);
+      else if (typeof param?.setValueAtTime === "function") param.setValueAtTime(value, now);
+      else if (param) param.value = value;
+    };
+    set(node.threshold, settings.threshold);
+    set(node.knee, settings.knee);
+    set(node.ratio, settings.ratio);
+    set(node.attack, settings.attack);
+    set(node.release, settings.release);
+  }
+
+  function applyClippingProtectionStrength(value = state.clippingProtectionStrength, persist = true) {
+    const parsed = Number(value);
+    state.clippingProtectionStrength = Math.max(0, Math.min(100, Math.round(Number.isFinite(parsed) ? parsed : 45)));
+    if (el.clippingProtectionStrength) el.clippingProtectionStrength.value = String(state.clippingProtectionStrength);
+    if (el.clippingProtectionStrengthText) el.clippingProtectionStrengthText.textContent = state.clippingProtectionStrength + "%";
+    applyClippingProtectionStrengthToNode(limiterNode);
+    for (const runtime of additionalOutputRuntimes.values()) applyClippingProtectionStrengthToNode(runtime.limiterNode);
+    if (persist) saveState();
+  }
+
+  window.__musicPlayerApplyClippingProtectionStrengthToNode = applyClippingProtectionStrengthToNode;
+  window.__musicPlayerSetClippingProtectionStrength = applyClippingProtectionStrength;
+  applyClippingProtectionStrength(state.clippingProtectionStrength, false);
+
   function applyAdditionalOutputRouteGraph(runtime, delayMs) {
     if (!runtime?.merger || !runtime.destination || !runtime.truePeakLimiterNode) return;
+    applyClippingProtectionStrengthToNode(runtime.limiterNode);
     const effectiveDelayMs = getEffectiveSpeakerDelay(delayMs);
     const useLimiter = state.clippingProtection === true && !!runtime.limiterNode;
     const target = effectiveDelayMs > 0 && runtime.delayNode ? runtime.delayNode : runtime.destination;
@@ -2800,11 +2842,7 @@
     const rightGain = audioCtx.createGain();
     const merger = audioCtx.createChannelMerger(2);
     const routeLimiterNode = audioCtx.createDynamicsCompressor();
-    routeLimiterNode.threshold.setValueAtTime(-6.0, audioCtx.currentTime);
-    routeLimiterNode.knee.setValueAtTime(24, audioCtx.currentTime);
-    routeLimiterNode.ratio.setValueAtTime(2.5, audioCtx.currentTime);
-    routeLimiterNode.attack.setValueAtTime(0.005, audioCtx.currentTime);
-    routeLimiterNode.release.setValueAtTime(0.2, audioCtx.currentTime);
+    applyClippingProtectionStrengthToNode(routeLimiterNode);
     const routeTruePeakLimiterNode = createTruePeakLimiterNode(audioCtx);
     await waitForTruePeakLimiterWorklets(audioCtx);
     if (outputDeviceChangeSequence !== lastProcessedOutputDeviceChangeSequence ||
@@ -3968,6 +4006,7 @@
 
     // 音声グラフの実際の構成に合わせ、L/R合成後のメイン出力経路だけを切り替える。
     // finalMixGainNode -> speakerBusNode は追加スピーカーを含む共通経路なので変更しない。
+    applyClippingProtectionStrengthToNode(limiterNode);
     if (audioCtx && channelMerger && outputSplitter && analyser && limiterNode && truePeakLimiterNode) {
       try {
         try { channelMerger.disconnect(limiterNode); } catch (e) {}
