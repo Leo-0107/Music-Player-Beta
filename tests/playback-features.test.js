@@ -704,7 +704,7 @@ test("custom smart playlists filter by album, genre, and year and retain those r
   const smartPlaylistSource = extractBetween(
     librarySource,
     "  function getSmartPlaylistSongs(",
-    "\\n  function addSmartPlaylistToQueue("
+    "\n  function addSmartPlaylistToQueue("
   );
   const sandbox = {
     state: {
@@ -729,7 +729,7 @@ test("custom smart playlists filter by album, genre, and year and retain those r
       ]
     }
   };
-  vm.runInNewContext(smartPlaylistSource + "\\nresult = { all: getSmartPlaylistSongs('custom:all').map(song => song.name), any: getSmartPlaylistSongs('custom:any').map(song => song.name) };", sandbox);
+  vm.runInNewContext(smartPlaylistSource + "\nresult = { all: getSmartPlaylistSongs('custom:all').map(song => song.name), any: getSmartPlaylistSongs('custom:any').map(song => song.name) };", sandbox);
   assert.deepEqual(JSON.parse(JSON.stringify(sandbox.result)), {
     all: ["A"],
     any: ["B", "C"]
@@ -738,7 +738,7 @@ test("custom smart playlists filter by album, genre, and year and retain those r
   const ruleLoader = extractBetween(
     stateSource,
     "  function loadSmartPlaylistRules(",
-    "\\n  function loadBookmarks("
+    "\n  function loadBookmarks("
   );
   const storedRules = [{
     id: "metadata",
@@ -753,9 +753,9 @@ test("custom smart playlists filter by album, genre, and year and retain those r
   const loaderSandbox = {
     loadJSON(key, fallback) { return key === "rules" ? storedRules : fallback; }
   };
-  vm.runInNewContext(ruleLoader + "\\nresult = loadSmartPlaylistRules('rules');", loaderSandbox);
+  vm.runInNewContext(ruleLoader + "\nresult = loadSmartPlaylistRules('rules');", loaderSandbox);
   assert.deepEqual(JSON.parse(JSON.stringify(loaderSandbox.result[0].conditions)), storedRules[0].conditions);
-  assert.match(librarySource, /<option value="album">アルバム<\\/option>/);
-  assert.match(librarySource, /<option value="genre">ジャンル<\\/option>/);
-  assert.match(librarySource, /<option value="year">年<\\/option>/);
+  assert.match(librarySource, /<option value="album">アルバム<\/option>/);
+  assert.match(librarySource, /<option value="genre">ジャンル<\/option>/);
+  assert.match(librarySource, /<option value="year">年<\/option>/);
 });
