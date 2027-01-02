@@ -4540,3 +4540,44 @@ body { min-height: 100%; }
   .advancedSettingsToggle { width: 34px; min-width: 34px; padding: 4px; }
   .advancedSettingsToggle span:last-child { display: none; }
 }
+
+
+/* Settings topbar: one shared row for back navigation, search and detail mode. */
+#settingsTabContainer > .settingsTopbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px 12px;
+}
+#settingsTabContainer > .settingsTopbar > #btnCloseSettingsPage {
+  flex: 0 0 auto;
+  width: fit-content;
+  min-width: max-content;
+  margin: 0;
+  padding: 4px 2px;
+}
+#settingsTabContainer > .settingsTopbar > .settingsSearchControl {
+  position: relative;
+  flex: 1 1 0;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  margin: 0;
+}
+#settingsTabContainer > .settingsTopbar #settingsSearch {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#settingsTabContainer > .settingsTopbar > .advancedSettingsToggle {
+  flex: 0 0 auto;
+}
+#settingsTabContainer .settingsContent .settingsSearchControl {
+  display: none;
+}
+@media (max-width: 600px) {
+  #settingsTabContainer > .settingsTopbar { gap: 10px; padding-inline: 8px; }
+  #settingsTabContainer > .settingsTopbar > #btnCloseSettingsPage { font-size: .9rem; }
+}
