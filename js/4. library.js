@@ -2772,7 +2772,7 @@
     const query = String(document.getElementById("trackMetadataManagerSearch")?.value || "").trim().toLocaleLowerCase("ja");
     const tracks = state.playlist.filter(song => {
       if (song.mediaType === "youtube") return false;
-      return !query || [song.title, song.artist, song.album, song.name].some(value =>
+      return !query || [song.title, song.artist, song.album, song.genre, song.year, song.name].some(value =>
         String(value || "").toLocaleLowerCase("ja").includes(query)
       );
     });
@@ -2794,7 +2794,7 @@
       const title = document.createElement("strong");
       title.textContent = song.title || song.name;
       const artist = document.createElement("small");
-      artist.textContent = [song.artist, song.album].filter(Boolean).join(" ・ ") || "情報未設定";
+      artist.textContent = [song.artist, song.album, song.genre, song.year].filter(Boolean).join(" ・ ") || "情報未設定";
       main.append(title, artist);
       const button = document.createElement("button");
       button.type = "button";
