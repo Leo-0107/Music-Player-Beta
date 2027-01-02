@@ -921,6 +921,7 @@
     playlists: loadPlaylists(STORAGE.playlists),
     playlistOrder: loadStringArray(STORAGE.playlistOrder),
     crossfade: loadBool(STORAGE.crossfade, false),
+    crossfadeDurationMs: Math.max(50, Math.min(5000, loadNum(STORAGE.crossfadeDuration, 200))),
     silenceSkip: loadBool(STORAGE.silenceSkip, false),
     resumePosition: loadBool(STORAGE.resumePosition, false),
     dMode: loadSpatialMode(),
