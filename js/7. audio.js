@@ -576,6 +576,7 @@
     localStorage.setItem(STORAGE.smartPlaylistRules, JSON.stringify(state.smartPlaylistRules || []));
     localStorage.setItem(STORAGE.playlistOrder, JSON.stringify(state.playlistOrder || []));
     localStorage.setItem(STORAGE.crossfade, String(state.crossfade));
+    localStorage.setItem(STORAGE.crossfadeDuration, String(state.crossfadeDurationMs));
     localStorage.setItem(STORAGE.silenceSkip, String(state.silenceSkip));
     localStorage.setItem(STORAGE.resumePosition, String(state.resumePosition === true));
     localStorage.setItem(STORAGE.dMode, state.dMode);
