@@ -1042,6 +1042,9 @@
       if (condition.field === "favorite") actual = (state.favorites || []).includes(song.name);
       else if (condition.field === "artist") actual = String(song.artist || "");
       else if (condition.field === "title") actual = String(song.title || song.name || "");
+      else if (condition.field === "album") actual = String(song.album || "");
+      else if (condition.field === "genre") actual = String(song.genre || "");
+      else if (condition.field === "year") actual = String(song.year || "");
       else if (condition.field === "plays") actual = Math.max(0, Number(state.playCounts?.[song.name]) || 0);
       else if (condition.field === "lastPlayedDays") {
         const lastPlayed = Number(songStats.lastPlayed) || 0;
@@ -1049,7 +1052,7 @@
       } else if (condition.field === "duration") actual = Math.max(0, Number(song.duration) || 0);
       else return false;
 
-      if (condition.field === "artist" || condition.field === "title") {
+      if (["artist", "title", "album", "genre", "year"].includes(condition.field)) {
         const expected = String(condition.value ?? "").trim().toLocaleLowerCase("ja");
         const value = String(actual).toLocaleLowerCase("ja");
         if (condition.operator === "equals") return value === expected;
@@ -1172,6 +1175,7 @@
       row.innerHTML = `
         <select aria-label="条件項目" data-rule-field>
           <option value="favorite">お気に入り</option><option value="artist">アーティスト</option><option value="title">曲名</option>
+          <option value="album">アルバム</option><option value="genre">ジャンル</option><option value="year">年</option>
           <option value="plays">再生回数</option><option value="lastPlayedDays">最終再生からの日数</option><option value="duration">曲の長さ（秒）</option>
         </select>
         <select aria-label="条件" data-rule-operator>
@@ -1183,7 +1187,7 @@
       const operator = row.querySelector("[data-rule-operator]");
       const value = row.querySelector("[data-rule-value]");
       const sync = () => {
-        const textField = ["artist", "title"].includes(field.value);
+        const textField = ["artist", "title", "album", "genre", "year"].includes(field.value);
         if (field.value === "favorite") {
           operator.value = "equals";
           operator.disabled = true;
