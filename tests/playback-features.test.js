@@ -988,7 +988,7 @@ test("each diagnostic history entry copies its complete record when tapped", () 
 });
 
 test("advanced settings toggle preserves all navigation items and shares the topbar with search", () => {
-  assert.match(indexSource, /class="settingsTopbar"[\s\S]*?id="btnCloseSettingsPage"[\s\S]*?class="settingsSearchControl"[\s\S]*?id="settingsSearch"[\s\S]*?id="btnAdvancedSettingsToggle"/);
+  assert.match(indexSource, /class="settingsTopbar"[\s\S]*?id="btnCloseSettingsPage"[\s\S]*?class="settingsSearchControl"[\s\S]*?id="settingsSearch"[\s\S]*?id="btnAdvancedSettingsToggle"/);\n  assert.match(indexSource, /id="advancedSettingsToggleLabel">詳細表示/);
   assert.match(storageSource, /advancedSettings: "mp_advanced_settings_enabled_v1"/);
   assert.match(uiSource, /\["inputSection", "🎤", "入力設定"[^\]]*, true\]/);
   assert.match(uiSource, /\["delaySection", "⏱️", "遅延"[^\]]*, true\]/);
@@ -1001,6 +1001,9 @@ test("advanced settings toggle preserves all navigation items and shares the top
   assert.match(uiSource, /filter\(card => !card\.hidden && card\.dataset\.search\.includes\(query\)\)/);
   assert.match(uiSource, /localStorage\.setItem\(STORAGE\.advancedSettings, advancedSettingsEnabled \? "true" : "false"\)/);
   assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar \{[\s\S]*?gap: 24px/);
+  assert.match(styleSource, /padding: 8px 18px 12px/);
+  assert.match(styleSource, /margin: 0 8px/);
+  assert.match(styleSource, /flex: 0 0 104px/);
   assert.match(styleSource, /#settingsTabContainer > \.settingsTopbar > \.settingsSearchControl \{[\s\S]*?flex: 1 1 0/);
 });
 
