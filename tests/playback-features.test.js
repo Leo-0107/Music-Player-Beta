@@ -963,7 +963,7 @@ test("desktop PlayView uses a two-column player layout while smaller screens sta
   assert.match(uiSource, /const HOME_LAYOUTS = \["default", "simple", "play-simple"\]/);
   assert.match(uiSource, /storedMode === "play" \? "play-simple" : storedMode/);
   assert.match(styleSource, /@media \(min-width: 961px\)[\s\S]*?#homeElements\.home-layout-play-simple \.homeLayout \{[\s\S]*?display: grid/);
-  assert.match(styleSource, /grid-template-columns: minmax\(240px, min\(34vw, 400px\)\) minmax\(0, min\(620px, 1fr\)\)/);
+  assert.match(styleSource, /grid-template-columns: minmax\(240px, min\(34vw, 400px\)\) minmax\(0, 1fr\)/);
   assert.match(styleSource, /#homeElements\.home-layout-play-simple #nowCoverBox[\s\S]*?aspect-ratio: 1/);
 });
 
