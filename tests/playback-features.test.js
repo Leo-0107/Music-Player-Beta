@@ -909,7 +909,7 @@ test("pausing cancels a pending crossfade or asynchronous track start", () => {
     "  async function startNewSong(",
     "\n  // --- DOMのピンポイント更新 ---"
   );
-  assert.match(startSource, /finally\s*\{\s*if\s*\(pendingTrackStartRequestId === requestId\)\s*pendingTrackStartRequestId = null;/);
+  assert.match(startSource, /finally\s*\{\s*if\s*\(pendingTrackStartRequestId === requestId\)\s*\{\s*pendingTrackStartRequestId = null;\s*window\.__musicPlayerTrackStartPending = false;/);
 });
 
 test("hidden next-track start failure explicitly requests background recovery", () => {
