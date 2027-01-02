@@ -1041,6 +1041,7 @@ test("crossfade duration is disabled while crossfade is off and receives additio
   assert.ok(uiSource.includes("crossfadeDurationInput.disabled = !enabled"));
   assert.ok(uiSource.includes("updateCrossfadeDurationAvailability()"));
   assert.ok(styleSource.includes(".crossfadeDurationField{margin-top:18px}"));
+  assert.ok(styleSource.includes(".settingDetailField.crossfadeDurationField{margin-top:18px}"));
 });
 
 test("clipping protection strength updates main and additional output compressors consistently", () => {
