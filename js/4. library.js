@@ -1025,7 +1025,49 @@
           !(Number(songStats.partialPlays) > 0);
       });
     }
-    return [];
+    return getCustomSmartPlaylistSongs(playlistId);
+  }
+
+  function getCustomSmartPlaylistSongs(playlistId) {
+    if (!String(playlistId || "").startsWith("custom:")) return [];
+    const rule = (state.smartPlaylistRules || []).find(item => "custom:" + item.id === playlistId);
+    if (!rule?.conditions?.length) return [];
+    const now = Date.now();
+    const matches = (song, condition) => {
+      const songStats = state.playStats?.[song.name] || {};
+      let actual;
+      if (condition.field === "favorite") actual = (state.favorites || []).includes(song.name);
+      else if (condition.field === "artist") actual = String(song.artist || "");
+      else if (condition.field === "title") actual = String(song.title || song.name || "");
+      else if (condition.field === "plays") actual = Math.max(0, Number(state.playCounts?.[song.name]) || 0);
+      else if (condition.field === "lastPlayedDays") {
+        const lastPlayed = Number(songStats.lastPlayed) || 0;
+        actual = lastPlayed > 0 ? Math.max(0, Math.floor((now - lastPlayed) / 86400000)) : Number.POSITIVE_INFINITY;
+      } else if (condition.field === "duration") actual = Math.max(0, Number(song.duration) || 0);
+      else return false;
+
+      if (condition.field === "artist" || condition.field === "title") {
+        const expected = String(condition.value ?? "").trim().toLocaleLowerCase("ja");
+        const value = String(actual).toLocaleLowerCase("ja");
+        if (condition.operator === "equals") return value === expected;
+        if (condition.operator === "contains") return !!expected && value.includes(expected);
+        return false;
+      }
+      if (condition.field === "favorite") {
+        const expected = condition.value === true || String(condition.value).toLowerCase() === "true";
+        return condition.operator === "equals" && actual === expected;
+      }
+      const expected = Number(condition.value);
+      if (!Number.isFinite(expected)) return false;
+      if (condition.operator === "gte") return actual >= expected;
+      if (condition.operator === "lte") return actual <= expected;
+      if (condition.operator === "equals") return actual === expected;
+      return false;
+    };
+    return state.playlist.filter(song => {
+      const results = rule.conditions.map(condition => matches(song, condition));
+      return rule.match === "any" ? results.some(Boolean) : results.every(Boolean);
+    });
   }
 
   function addSmartPlaylistToQueue(playlistId) {
@@ -1051,7 +1093,13 @@
       { id: "favorites", title: "お気に入り", description: "お気に入り登録した曲" },
       { id: "recent", title: "最近再生", description: "最近再生した曲から" },
       { id: "popular", title: "よく聴く曲", description: "再生回数の多い順" },
-      { id: "unplayed", title: "未再生", description: "まだ再生していない曲" }
+      { id: "unplayed", title: "未再生", description: "まだ再生していない曲" },
+      ...(state.smartPlaylistRules || []).map(rule => ({
+        id: "custom:" + rule.id,
+        title: rule.name,
+        description: rule.match === "all" ? "すべての条件に一致" : "いずれかの条件に一致",
+        custom: true
+      }))
     ];
     container.replaceChildren();
     definitions.forEach(definition => {
@@ -1075,9 +1123,124 @@
       addButton.disabled = songs.length === 0;
       addButton.addEventListener("click", () => addSmartPlaylistToQueue(definition.id));
       card.append(details, count, addButton);
+      if (definition.custom) {
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "btn small ghost danger";
+        deleteButton.textContent = "削除";
+        deleteButton.setAttribute("aria-label", definition.title + "を削除");
+        deleteButton.addEventListener("click", () => {
+          state.smartPlaylistRules = (state.smartPlaylistRules || []).filter(rule => "custom:" + rule.id !== definition.id);
+          saveState();
+          renderSmartPlaylists();
+          toast("スマートプレイリストを削除しました");
+        });
+        card.appendChild(deleteButton);
+      }
       container.appendChild(card);
     });
   }
+
+  function createSmartPlaylistRule() {
+    document.getElementById("smartPlaylistRuleModal")?.remove();
+    const modal = document.createElement("div");
+    modal.id = "smartPlaylistRuleModal";
+    modal.className = "inSiteConfirmModal";
+    modal.innerHTML = `
+      <div class="inSiteConfirmCard smartPlaylistRuleCard" role="dialog" aria-modal="true" aria-labelledby="smartPlaylistRuleTitle">
+        <div class="sectionTitle" id="smartPlaylistRuleTitle">条件式スマートプレイリスト</div>
+        <label class="trackMetadataField">名前<input class="inSitePromptInput" data-rule-name maxlength="80" placeholder="例：最近聴いていないお気に入り"></label>
+        <label class="trackMetadataField">条件の組み合わせ
+          <select class="inSitePromptInput" data-rule-match><option value="all">すべての条件に一致</option><option value="any">いずれかの条件に一致</option></select>
+        </label>
+        <div class="smartRuleConditions" data-rule-conditions></div>
+        <button type="button" class="btn small" data-rule-add>＋ 条件を追加</button>
+        <div class="trackMetadataMessage" data-rule-message role="status"></div>
+        <div class="inSiteConfirmActions">
+          <button type="button" class="btn small" data-rule-cancel>キャンセル</button>
+          <button type="button" class="btn small" data-rule-save>作成</button>
+        </div>
+      </div>`;
+    const conditions = modal.querySelector("[data-rule-conditions]");
+    const addCondition = () => {
+      if (conditions.children.length >= 8) return;
+      const row = document.createElement("div");
+      row.className = "smartRuleCondition";
+      row.innerHTML = `
+        <select aria-label="条件項目" data-rule-field>
+          <option value="favorite">お気に入り</option><option value="artist">アーティスト</option><option value="title">曲名</option>
+          <option value="plays">再生回数</option><option value="lastPlayedDays">最終再生からの日数</option><option value="duration">曲の長さ（秒）</option>
+        </select>
+        <select aria-label="条件" data-rule-operator>
+          <option value="contains">含む</option><option value="equals">一致</option><option value="gte">以上</option><option value="lte">以下</option>
+        </select>
+        <input type="text" data-rule-value aria-label="条件値" placeholder="値">
+        <button type="button" class="btn small danger" data-rule-remove aria-label="条件を削除">×</button>`;
+      const field = row.querySelector("[data-rule-field]");
+      const operator = row.querySelector("[data-rule-operator]");
+      const value = row.querySelector("[data-rule-value]");
+      const sync = () => {
+        const textField = ["artist", "title"].includes(field.value);
+        if (field.value === "favorite") {
+          operator.value = "equals";
+          operator.disabled = true;
+          value.value = "true";
+          value.placeholder = "true / false";
+        } else {
+          operator.disabled = false;
+          if (!textField && ["contains"].includes(operator.value)) operator.value = "gte";
+          if (textField && ["gte", "lte"].includes(operator.value)) operator.value = "contains";
+          value.placeholder = textField ? "文字列" : "数値";
+        }
+      };
+      field.addEventListener("change", sync);
+      row.querySelector("[data-rule-remove]").addEventListener("click", () => row.remove());
+      sync();
+      conditions.appendChild(row);
+    };
+    const close = () => {
+      modal.remove();
+      if (!document.querySelector(".inSiteConfirmModal")) document.body.classList.remove("site-modal-open");
+    };
+    modal.querySelector("[data-rule-add]").addEventListener("click", addCondition);
+    modal.querySelector("[data-rule-cancel]").addEventListener("click", close);
+    modal.addEventListener("click", event => { if (event.target === modal) close(); });
+    modal.querySelector("[data-rule-save]").addEventListener("click", () => {
+      const name = modal.querySelector("[data-rule-name]").value.trim();
+      const message = modal.querySelector("[data-rule-message]");
+      const rows = [...conditions.querySelectorAll(".smartRuleCondition")];
+      if (!name) { message.textContent = "プレイリスト名を入力してください。"; return; }
+      if (!rows.length) { message.textContent = "条件を1つ以上追加してください。"; return; }
+      const parsed = [];
+      for (const row of rows) {
+        const field = row.querySelector("[data-rule-field]").value;
+        const operator = row.querySelector("[data-rule-operator]").value;
+        const raw = row.querySelector("[data-rule-value]").value.trim();
+        if (!raw) { message.textContent = "すべての条件に値を入力してください。"; return; }
+        if (["plays", "lastPlayedDays", "duration"].includes(field) && (!Number.isFinite(Number(raw)) || Number(raw) < 0)) {
+          message.textContent = "数値条件には0以上の数値を入力してください。"; return;
+        }
+        if (field === "favorite" && !["true", "false"].includes(raw.toLowerCase())) {
+          message.textContent = "お気に入りの値はtrueまたはfalseにしてください。"; return;
+        }
+        parsed.push({ field, operator, value: ["plays", "lastPlayedDays", "duration"].includes(field) ? Number(raw) : (field === "favorite" ? raw.toLowerCase() === "true" : raw) });
+      }
+      const id = "rule-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      state.smartPlaylistRules = [...(state.smartPlaylistRules || []), {
+        id, name: name.slice(0, 80), match: modal.querySelector("[data-rule-match]").value, conditions: parsed
+      }].slice(-100);
+      saveState();
+      close();
+      renderSmartPlaylists();
+      toast("スマートプレイリストを作成しました");
+    });
+    addCondition();
+    document.body.appendChild(modal);
+    document.body.classList.add("site-modal-open");
+    requestAnimationFrame(() => modal.querySelector("[data-rule-name]")?.focus());
+  }
+
+  document.getElementById("btnCreateSmartPlaylist")?.addEventListener("click", createSmartPlaylistRule);
 
   function getPlaylistNames(pName) {
     const raw = Array.isArray(state.playlists[pName]) ? state.playlists[pName] : [];
